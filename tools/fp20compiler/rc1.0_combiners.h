@@ -5,16 +5,32 @@
 #include "rc1.0_final.h"
 
 class CombinersStruct {
-public:
+  public:
     void Init(GeneralCombinersStruct _gcs, FinalCombinerStruct _fc, ConstColorStruct _cc0, ConstColorStruct _cc1)
-    { generals = _gcs; final = _fc; cc[0] = _cc0; cc[1] = _cc1; numConsts = 2;}
+    {
+        generals = _gcs;
+        final = _fc;
+        cc[0] = _cc0;
+        cc[1] = _cc1;
+        numConsts = 2;
+    }
     void Init(GeneralCombinersStruct _gcs, FinalCombinerStruct _fc, ConstColorStruct _cc0)
-    { generals = _gcs; final = _fc; cc[0] = _cc0; numConsts = 1;}
+    {
+        generals = _gcs;
+        final = _fc;
+        cc[0] = _cc0;
+        numConsts = 1;
+    }
     void Init(GeneralCombinersStruct _gcs, FinalCombinerStruct _fc)
-    { generals = _gcs; final = _fc; numConsts = 0;}
+    {
+        generals = _gcs;
+        final = _fc;
+        numConsts = 0;
+    }
     void Validate();
     void Invoke();
-private:
+
+  private:
     GeneralCombinersStruct generals;
     FinalCombinerStruct final;
     ConstColorStruct cc[2];

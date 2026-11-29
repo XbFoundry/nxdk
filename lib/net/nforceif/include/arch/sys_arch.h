@@ -77,13 +77,12 @@ typedef struct {
 
 typedef struct {
     volatile int first, last;
-    void * volatile msgs[SYS_MBOX_SIZE];
+    void *volatile msgs[SYS_MBOX_SIZE];
     sys_sem_t read_sem;
     sys_sem_t write_sem;
     int valid;
 } sys_mbox_t;
 
-typedef void * sys_thread_t;
+typedef void *sys_thread_t;
 
 #endif /* LWIP_ARCH_SYS_ARCH_H */
-

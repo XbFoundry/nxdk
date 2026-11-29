@@ -31,11 +31,10 @@ int main(void)
     }
     debugPrint("Drive bitmask: 0x%lx\n\n", driveBits);
 
-
     // Reserve buffer long enough for all possible drive strings plus null-terminator
     char buffer[26 * 4 + 1];
     // IMPORTANT: The size passed to GetLogicalDriveStringsA is WITHOUT the null-terminator, even though it gets written
-    DWORD charsWritten = GetLogicalDriveStringsA(sizeof(buffer)-1, buffer);
+    DWORD charsWritten = GetLogicalDriveStringsA(sizeof(buffer) - 1, buffer);
     if (charsWritten == 0) {
         // Additional error info can be retrieved with GetLastError()
         debugPrint("Failed to retrieve drive strings!\n");
@@ -54,11 +53,12 @@ int main(void)
     char *drive = buffer;
     while (drive < buffer + charsWritten) {
         debugPrint("%s\n", drive);
-        while(*drive++);
+        while (*drive++)
+            ;
     }
     debugPrint("\ndone");
 
-    while(1) {
+    while (1) {
         Sleep(2000);
     }
 

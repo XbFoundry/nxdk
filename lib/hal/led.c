@@ -13,11 +13,13 @@
 #define SMC_REG_LEDMODE 0x07
 #define SMC_REG_LEDSEQ  0x08
 
-void XResetLED(void) {
+void XResetLED(void)
+{
     HalWriteSMBusValue(0x20, SMC_REG_LEDMODE, FALSE, LED_MODE_AUTO);
 }
 
-void XSetCustomLED(XLEDColor t1, XLEDColor t2, XLEDColor t3, XLEDColor t4) {
+void XSetCustomLED(XLEDColor t1, XLEDColor t2, XLEDColor t3, XLEDColor t4)
+{
     HalWriteSMBusValue(0x20, SMC_REG_LEDMODE, FALSE, LED_MODE_MANUAL);
 
     ULONG colorScheme =

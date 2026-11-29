@@ -9,8 +9,7 @@
 
 #define FATX_SIGNATURE 'XTAF'
 
-typedef struct _FATX_SUPERBLOCK
-{
+typedef struct _FATX_SUPERBLOCK {
     uint32_t Signature;
     uint32_t VolumeId;
     uint32_t SectorsPerCluster;

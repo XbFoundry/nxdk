@@ -4,14 +4,15 @@
 #include "ts1.0_inst.h"
 
 typedef class InstList {
-public:
+  public:
     InstList();
     ~InstList();
     int Size();
-    InstList& operator+=(InstPtr t);
+    InstList &operator+=(InstPtr t);
     void Validate();
     void Invoke();
-private:
+
+  private:
     InstPtr list;
     int size;
     int max;

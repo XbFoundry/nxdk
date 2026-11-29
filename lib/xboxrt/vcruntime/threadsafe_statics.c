@@ -10,7 +10,6 @@
 #include <limits.h>
 #include <windows.h>
 
-
 long _Init_global_epoch = LONG_MIN;
 __declspec(thread) long _Init_thread_epoch = LONG_MIN;
 
@@ -25,7 +24,7 @@ __declspec(thread) long _Init_thread_epoch = LONG_MIN;
     if it is -1 it will continue with the initialization, otherwise the
     initialization must be complete and will be skipped.
 */
-void _Init_thread_header (volatile int *ptss)
+void _Init_thread_header(volatile int *ptss)
 {
     while (1) {
         /* Try to acquire the first initialization lock */
@@ -47,13 +46,13 @@ void _Init_thread_header (volatile int *ptss)
     }
 }
 
-void _Init_thread_footer (volatile int *ptss)
+void _Init_thread_footer(volatile int *ptss)
 {
     /* Initialization is complete */
     _Init_thread_epoch = *ptss = _InterlockedIncrement(&_Init_global_epoch);
 }
 
-void _Init_thread_abort (volatile int *ptss)
+void _Init_thread_abort(volatile int *ptss)
 {
     /* Abort the initialization */
     _InterlockedAnd((volatile long *)ptss, 0);

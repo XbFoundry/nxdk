@@ -28,29 +28,29 @@ static char http_body[78];
 void *get_in_addr(struct sockaddr *sa)
 {
     if (sa->sa_family == AF_INET) {
-        return &(((struct sockaddr_in*)sa)->sin_addr);
+        return &(((struct sockaddr_in *)sa)->sin_addr);
     }
 
-    return &(((struct sockaddr_in6*)sa)->sin6_addr);
+    return &(((struct sockaddr_in6 *)sa)->sin6_addr);
 }
 
-void
-http_server_bsd(void) {
-    fd_set master;    // master file descriptor list
-    fd_set read_fds;  // temp file descriptor list for select()
-    int fdmax;        // maximum file descriptor number
+void http_server_bsd(void)
+{
+    fd_set master;   // master file descriptor list
+    fd_set read_fds; // temp file descriptor list for select()
+    int fdmax;       // maximum file descriptor number
 
-    int listener;     // listening socket descriptor
-    int newfd;        // newly accept()ed socket descriptor
+    int listener;                       // listening socket descriptor
+    int newfd;                          // newly accept()ed socket descriptor
     struct sockaddr_storage remoteaddr; // client address
     socklen_t addrlen;
 
-    char buf[512];    // buffer for client data
+    char buf[512]; // buffer for client data
     int nbytes;
 
     char remoteIP[INET6_ADDRSTRLEN];
 
-    int yes=1;        // for setsockopt() SO_REUSEADDR, below
+    int yes = 1; // for setsockopt() SO_REUSEADDR, below
     int i, j, rv;
 
     LARGE_INTEGER time;
@@ -58,7 +58,7 @@ http_server_bsd(void) {
 
     struct addrinfo hints, *ai, *p;
 
-    FD_ZERO(&master);    // clear the master and temp sets
+    FD_ZERO(&master); // clear the master and temp sets
     FD_ZERO(&read_fds);
 
     // get us a socket and bind it
@@ -71,7 +71,7 @@ http_server_bsd(void) {
         exit(1);
     }
 
-    for(p = ai; p != NULL; p = p->ai_next) {
+    for (p = ai; p != NULL; p = p->ai_next) {
         listener = socket(p->ai_family, p->ai_socktype, p->ai_protocol);
         if (listener < 0) {
             continue;
@@ -109,15 +109,15 @@ http_server_bsd(void) {
     fdmax = listener; // so far, it's this one
 
     // main loop
-    for(;;) {
+    for (;;) {
         read_fds = master; // copy it
-        if (select(fdmax+1, &read_fds, NULL, NULL, NULL) == -1) {
+        if (select(fdmax + 1, &read_fds, NULL, NULL, NULL) == -1) {
             debugPrint("Error: select\n");
             exit(4);
         }
 
         // run through the existing connections looking for data to read
-        for(i = 0; i <= fdmax; i++) {
+        for (i = 0; i <= fdmax; i++) {
             if (FD_ISSET(i, &read_fds)) { // we got one!!
                 if (i == listener) {
                     // handle new connections
@@ -136,7 +136,7 @@ http_server_bsd(void) {
                         printf("selectserver: new connection from %s on "
                                "socket %d\n",
                                inet_ntop(remoteaddr.ss_family,
-                                         get_in_addr((struct sockaddr*)&remoteaddr),
+                                         get_in_addr((struct sockaddr *)&remoteaddr),
                                          remoteIP, INET6_ADDRSTRLEN),
                                newfd);
                     }
@@ -150,19 +150,19 @@ http_server_bsd(void) {
                         } else {
                             printf("Error: recv\n");
                         }
-                        close(i); // bye!
+                        close(i);           // bye!
                         FD_CLR(i, &master); // remove from master set
                     } else if (nbytes >= 4) {
-                        if (buf[nbytes-4] == '\r' &&
-                            buf[nbytes-3] == '\n' &&
-                            buf[nbytes-2] == '\r' &&
-                            buf[nbytes-1] == '\n') {
+                        if (buf[nbytes - 4] == '\r' &&
+                            buf[nbytes - 3] == '\n' &&
+                            buf[nbytes - 2] == '\r' &&
+                            buf[nbytes - 1] == '\n') {
                             KeQuerySystemTime(&time);
                             RtlTimeToTimeFields(&time, &tfields);
                             sprintf(http_body, http_body_template, tfields.Year, tfields.Month,
                                     tfields.Day, tfields.Hour, tfields.Minute, tfields.Second);
-                            send(i, http_html_hdr, sizeof http_html_hdr-1, 0);
-                            send(i, http_body, sizeof http_body-1, 0);
+                            send(i, http_html_hdr, sizeof http_html_hdr - 1, 0);
+                            send(i, http_body, sizeof http_body - 1, 0);
                         }
                     }
                 } // END handle data from client

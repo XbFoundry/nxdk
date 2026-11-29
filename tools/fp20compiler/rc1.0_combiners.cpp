@@ -31,10 +31,10 @@ void CombinersStruct::Invoke()
 
     assert(numConsts <= 2);
     for (int i = 0; i < numConsts; i++) {
-    //     glCombinerParameterfvNV(cc[i].reg.bits.name, &(cc[i].v[0]));
-        const char* general_cmd = NULL;
-        const char* final_cmd = NULL;
-        switch(cc[i].reg.bits.name) {
+        //     glCombinerParameterfvNV(cc[i].reg.bits.name, &(cc[i].v[0]));
+        const char *general_cmd = NULL;
+        const char *final_cmd = NULL;
+        switch (cc[i].reg.bits.name) {
         case REG_CONSTANT_COLOR0:
             general_cmd = "NV097_SET_COMBINER_FACTOR0";
             final_cmd = "NV097_SET_SPECULAR_FOG_FACTOR + 0";
@@ -81,7 +81,6 @@ void CombinersStruct::Invoke()
         printf("p += 2;\n");
     }
 
-
     generals.Invoke();
 
     final.Invoke();
@@ -90,15 +89,14 @@ void CombinersStruct::Invoke()
     printf("#pragma pop_macro(\"MASK\")\n");
 }
 
-bool is_rc10(const char * s)
+bool is_rc10(const char *s)
 {
-    return ! strncmp(s, "!!RC1.0", 7);
+    return !strncmp(s, "!!RC1.0", 7);
 }
-
 
 bool rc10_init_more()
 {
-    
+
     errors.reset();
     line_number = 1;
 

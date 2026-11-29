@@ -1,3 +1,4 @@
+// clang-format off: Preserve the embedded asset layout.
 // Converted from http://pelulamu.net/unscii/ (unscii-16.hex)
 // License: Public Domain.
 

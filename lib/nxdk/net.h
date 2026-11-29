@@ -7,15 +7,13 @@ extern "C" {
 
 #include <stdint.h>
 
-typedef enum nx_net_mode_t_
-{
+typedef enum nx_net_mode_t_ {
     NX_NET_AUTO = 0,
     NX_NET_DHCP,
     NX_NET_STATIC
 } nx_net_mode_t;
 
-typedef struct nx_net_parameters_t_
-{
+typedef struct nx_net_parameters_t_ {
     nx_net_mode_t ipv4_mode;
     nx_net_mode_t ipv6_mode;
 

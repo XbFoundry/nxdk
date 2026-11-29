@@ -9,17 +9,15 @@
 #ifndef HAL_XBOX_H
 #define HAL_XBOX_H
 
-
 #if defined(__cplusplus)
-extern "C"
-{
+extern "C" {
 #endif
 
 void XReboot(void);
 
 /**
  * Retrieves information persisted by the process that launched the current XBE.
- * 
+ *
  * launchDataType will (likely) be one of the LDT_* defines in xboxkrnl.h
  *
  * Returns non-zero in the case of failure.

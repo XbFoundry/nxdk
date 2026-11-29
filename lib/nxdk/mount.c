@@ -8,7 +8,7 @@
 #include <winbase.h>
 #include <xboxkrnl/xboxkrnl.h>
 
-bool nxIsDriveMounted (char driveLetter)
+bool nxIsDriveMounted(char driveLetter)
 {
     NTSTATUS status;
     HANDLE handle;
@@ -29,7 +29,7 @@ bool nxIsDriveMounted (char driveLetter)
     return false;
 }
 
-bool nxMountDrive (char driveLetter, const char *path)
+bool nxMountDrive(char driveLetter, const char *path)
 {
     NTSTATUS status;
     ANSI_STRING drivePath;
@@ -50,7 +50,7 @@ bool nxMountDrive (char driveLetter, const char *path)
     return true;
 }
 
-bool nxUnmountDrive (char driveLetter)
+bool nxUnmountDrive(char driveLetter)
 {
     NTSTATUS status;
     ANSI_STRING drivePath;

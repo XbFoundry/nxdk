@@ -27,7 +27,7 @@ int InstList::Size()
     return size;
 }
 
-InstList& InstList::operator+=(InstPtr t)
+InstList &InstList::operator+=(InstPtr t)
 {
     if (size == max) {
         /* Extend list size by instListInc amount */
@@ -43,7 +43,7 @@ static unsigned int FloatToRaw(float value)
     assert(sizeof(float) == 4);
     assert(sizeof(unsigned int) == 4);
 
-    return *(unsigned int*)&value;
+    return *(unsigned int *)&value;
 }
 
 void InstList::Invoke()
@@ -57,22 +57,24 @@ void InstList::Invoke()
 
     assert(size > 1);
     printf("pb_push1(p, NV097_SET_SHADER_OTHER_STAGE_INPUT,\n    ");
-    for (i=1; i<size; i++) {
-        if (i != 1) printf("    | ");
+    for (i = 1; i < size; i++) {
+        if (i != 1)
+            printf("    | ");
         int previousTexture = 0;
         if (list[i].opcode.bits.dependent)
             previousTexture = (int)list[i].args[0];
         printf("MASK(NV097_SET_SHADER_OTHER_STAGE_INPUT_STAGE%d, %d)",
-            i, previousTexture);
-        if (i != size-1) printf("\n");
+               i, previousTexture);
+        if (i != size - 1)
+            printf("\n");
     }
     printf(");\n");
     printf("p += 2;\n");
 
     printf("pb_push1(p, NV097_SET_SHADER_STAGE_PROGRAM,\n    ");
-    for (i=0; i<size; i++) {
-        const char* op = NULL;
-        switch(list[i].opcode.word) {
+    for (i = 0; i < size; i++) {
+        const char *op = NULL;
+        switch (list[i].opcode.word) {
         case TSP_NOP:
             op = "PROGRAM_NONE";
             break;
@@ -219,26 +221,27 @@ void InstList::Invoke()
             assert(false);
             break;
         }
-        if (i != 0) printf("    | ");
+        if (i != 0)
+            printf("    | ");
         printf("MASK(NV097_SET_SHADER_STAGE_PROGRAM_STAGE%d, NV097_SET_SHADER_STAGE_PROGRAM_STAGE%d_%s)",
                i, i, op);
-        if (i != size-1) printf("\n");
+        if (i != size - 1)
+            printf("\n");
     }
     printf(");\n");
     printf("p += 2;\n");
 
     // Process texture stage mode arguments
-    for (i=0; i<size; i++) {
-        switch(list[i].opcode.word) {
+    for (i = 0; i < size; i++) {
+        switch (list[i].opcode.word) {
         case TSP_CULL_FRAGMENT: {
             assert(false); /* Unimplemented */
             break;
         }
         case TSP_OFFSET_2D_SCALE: {
-            float matrix[2*2] = {
+            float matrix[2 * 2] = {
                 list[i].args[1], list[i].args[2],
-                list[i].args[3], list[i].args[4]
-            };
+                list[i].args[3], list[i].args[4]};
             float offset = list[i].args[5];
             float scale = list[i].args[6];
 
@@ -253,10 +256,9 @@ void InstList::Invoke()
             break;
         }
         case TSP_OFFSET_2D: {
-            float matrix[2*2] = {
+            float matrix[2 * 2] = {
                 list[i].args[1], list[i].args[2],
-                list[i].args[3], list[i].args[4]
-            };
+                list[i].args[3], list[i].args[4]};
 
             printf("/* NV097_SET_TEXTURE_SET_BUMP_ENV_MAT */\n");
             printf("pb_push(p++, NV097_SET_TEXTURE_SET_BUMP_ENV_MAT + %d * 64, 4);\n", i);
@@ -305,8 +307,8 @@ void InstList::Validate()
         if (stage > 0) {
             if (i <= 0)
                 errors.set("previous stage is missing", list[i].line_number);
-            else if (list[i-1].opcode.bits.instruction != instruction ||
-                     list[i-1].opcode.bits.stage != stage-1)
+            else if (list[i - 1].opcode.bits.instruction != instruction ||
+                     list[i - 1].opcode.bits.stage != stage - 1)
                 errors.set("previous stage does not match", list[i].line_number);
         }
         if (list[i].opcode.bits.dependent) {
@@ -320,11 +322,11 @@ void InstList::Validate()
                     errors.set("no output on referenced texture", list[i].line_number);
             }
         }
-        if (stage < stageCounts[instruction]-1) {
-            if (i+1 >= size)
+        if (stage < stageCounts[instruction] - 1) {
+            if (i + 1 >= size)
                 errors.set("next stage is missing", list[i].line_number);
-            else if (list[i+1].opcode.bits.instruction != instruction ||
-                     list[i+1].opcode.bits.stage != stage+1)
+            else if (list[i + 1].opcode.bits.instruction != instruction ||
+                     list[i + 1].opcode.bits.stage != stage + 1)
                 errors.set("next stage does not match", list[i].line_number);
         }
     }
@@ -337,9 +339,9 @@ void InstList::Validate()
     }
 }
 
-bool is_ts10(const char * s)
+bool is_ts10(const char *s)
 {
-    return ! strncmp(s, "!!TS1.0", 7);
+    return !strncmp(s, "!!TS1.0", 7);
 }
 
 bool ts10_init_more()
@@ -384,6 +386,6 @@ bool ts10_init_more()
         ts10_init(instring+7);
         ts10_parse();
     }
-    
+
 
   */

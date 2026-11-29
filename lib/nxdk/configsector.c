@@ -29,7 +29,7 @@ typedef struct
     CHAR data[NXDK_CONFIG_DATA_SIZE];
     DWORD checksum;
     DWORD footer;
-}  __attribute__ ((packed)) NXDK_CONFIG_SECTOR;
+} __attribute__((packed)) NXDK_CONFIG_SECTOR;
 
 _Static_assert(sizeof(NXDK_CONFIG_SECTOR) == NXDK_HDD_SECTOR_SIZE, "NXDK_CONFIG_SECTOR size mismatch");
 _Static_assert(sizeof(nxdk_network_config_sector_t) == NXDK_CONFIG_DATA_SIZE, "nxdk_network_config_sector_t size mismatch");
@@ -37,7 +37,7 @@ _Static_assert(sizeof(nxdk_network_config_sector_t) == NXDK_CONFIG_DATA_SIZE, "n
 #define NXDK_NETWORK_CONFIG_HEADERV2 'XBV2'
 #define NXDK_NETWORK_CONFIG_FOOTER 'XBCP'
 
-HANDLE nxOpenConfigPartition ()
+HANDLE nxOpenConfigPartition()
 {
     ANSI_STRING str;
     RtlInitAnsiString(&str, "\\Device\\Harddisk0\\partition0");
@@ -56,7 +56,7 @@ HANDLE nxOpenConfigPartition ()
     return hPartition;
 }
 
-void nxCloseConfigPartition (HANDLE hPartition)
+void nxCloseConfigPartition(HANDLE hPartition)
 {
     if (hPartition != INVALID_HANDLE_VALUE) {
         NtClose(hPartition);
@@ -65,7 +65,7 @@ void nxCloseConfigPartition (HANDLE hPartition)
 
 DWORD nxNetworkConfigChecksum(NXDK_CONFIG_SECTOR *sectorData, UINT size)
 {
-    DWORD* data = (DWORD *)sectorData;
+    DWORD *data = (DWORD *)sectorData;
 
     DWORD sum = 0;
     DWORD carry = 0;
@@ -117,7 +117,7 @@ bool nxLoadNetworkConfigSector(HANDLE hPartition, UINT sectorIndex, BYTE *buffer
 
     DWORD checksum = configSector.checksum;
     configSector.checksum = 0;
-    DWORD newChecksum =  ~nxNetworkConfigChecksum(&configSector, NXDK_HDD_SECTOR_SIZE);
+    DWORD newChecksum = ~nxNetworkConfigChecksum(&configSector, NXDK_HDD_SECTOR_SIZE);
     if (checksum != newChecksum) {
         return false;
     }

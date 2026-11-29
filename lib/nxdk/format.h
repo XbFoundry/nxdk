@@ -2,7 +2,6 @@
 
 // SPDX-FileCopyrightText: 2021 Stefan Schmidt
 
-
 #ifndef __NXDK_FORMAT_H__
 #define __NXDK_FORMAT_H__
 
@@ -23,7 +22,7 @@ extern "C" {
  * @param bytesPerCluster Specifies the number of bytes per cluster, pass 0 for default
  * @return True on success, false on error. When false, additional error information is available from GetLastError()
  */
-bool nxFormatVolume (const char *volumePath, uint32_t bytesPerCluster);
+bool nxFormatVolume(const char *volumePath, uint32_t bytesPerCluster);
 
 #ifdef __cplusplus
 }

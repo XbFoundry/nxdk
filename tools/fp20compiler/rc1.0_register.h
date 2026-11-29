@@ -2,16 +2,14 @@
 #define _RC10_REGISTER_H
 
 #if !defined(MACOS)
-# ifndef BYTE_ORDER
-# define BYTE_ORDER !BIG_ENDIAN
-# endif
+#ifndef BYTE_ORDER
+#define BYTE_ORDER !BIG_ENDIAN
 #endif
-
+#endif
 
 #include <cstdlib>
 #include <cstdio>
 #include <cassert>
-
 
 #define RCP_NUM_GENERAL_COMBINERS 8
 
@@ -40,10 +38,11 @@ enum RegisterName {
 };
 
 #ifdef __GNUC__
-__attribute__ ((unused))
+__attribute__((unused))
 #endif
-static const char* GetRegisterNameString(unsigned int reg_name) {
-    switch(reg_name) {
+static const char *GetRegisterNameString(unsigned int reg_name)
+{
+    switch (reg_name) {
     case REG_ZERO:
         return "0x0";
     case REG_CONSTANT_COLOR0:
@@ -75,9 +74,9 @@ static const char* GetRegisterNameString(unsigned int reg_name) {
     case REG_DISCARD:
         return "0x0";
     case REG_ONE:
-        // REG_ONE is a pseudo-register that should have been 
-        // mapped to REG_ZERO (with modifier) in MappedRegisterStruct::Init; 
-        // therefore, this should not be reachable. 
+        // REG_ONE is a pseudo-register that should have been
+        // mapped to REG_ZERO (with modifier) in MappedRegisterStruct::Init;
+        // therefore, this should not be reachable.
         assert(false);
         break;
     default:
@@ -106,25 +105,25 @@ static const char* GetRegisterNameString(unsigned int reg_name) {
 #define MAP_SIGNED_NEGATE 7
 
 typedef struct _RegisterEnum {
-  union {
-    struct {
+    union {
+        struct {
 #if BYTE_ORDER != BIG_ENDIAN
-      unsigned int name          :16; // RegisterName enum for register
-      unsigned int channel       : 2; // RCP_RGB, RCP_ALPHA, etc
-      unsigned int readOnly      : 1; // true or false
-      unsigned int finalOnly     : 1; // true or false
-      unsigned int unused        :12;
+            unsigned int name : 16;     // RegisterName enum for register
+            unsigned int channel : 2;   // RCP_RGB, RCP_ALPHA, etc
+            unsigned int readOnly : 1;  // true or false
+            unsigned int finalOnly : 1; // true or false
+            unsigned int unused : 12;
 #else
-      unsigned int unused        :12;
-      unsigned int finalOnly     : 1; // true or false
-      unsigned int readOnly      : 1; // true or false
-      unsigned int channel       : 2; // RCP_RGB, RCP_ALPHA, RCP_BLUE, RCP_NONE
-      unsigned int name          :16; // RegisterName enum for register
+            unsigned int unused : 12;
+            unsigned int finalOnly : 1; // true or false
+            unsigned int readOnly : 1;  // true or false
+            unsigned int channel : 2;   // RCP_RGB, RCP_ALPHA, RCP_BLUE, RCP_NONE
+            unsigned int name : 16;     // RegisterName enum for register
 #endif
-    } bits;
-    unsigned int word;
-  };
-  int line_number;
+        } bits;
+        unsigned int word;
+    };
+    int line_number;
 } RegisterEnum;
 // No need for writeOnly flag, since DISCARD is the only register in that category
 
@@ -193,16 +192,16 @@ typedef struct _RegisterEnum {
 // #define MAP_CHANNEL(channel) ((RCP_RGB == (channel)) ? GL_RGB : (RCP_ALPHA == (channel) ? GL_ALPHA : GL_BLUE))
 
 typedef union _BiasScaleEnum {
-  struct {
+    struct {
 #if BYTE_ORDER != BIG_ENDIAN
-    unsigned int bias          :16; // OpenGL enum for bias
-    unsigned int scale         :16; // OpenGL enum for scale
+        unsigned int bias : 16;  // OpenGL enum for bias
+        unsigned int scale : 16; // OpenGL enum for scale
 #else
-    unsigned int scale         :16; // OpenGL enum for scale
-    unsigned int bias          :16; // OpenGL enum for bias
+        unsigned int scale : 16; // OpenGL enum for scale
+        unsigned int bias : 16;  // OpenGL enum for bias
 #endif
-  } bits;
-  unsigned int word;
+    } bits;
+    unsigned int word;
 } BiasScaleEnum;
 
 // WARNING:  Don't monkey with the above structure or this macro
@@ -218,43 +217,43 @@ typedef union _BiasScaleEnum {
 #define RCP_SCALE_BY_FOUR             RCP_SET_BIAS_SCALE_ENUM(BIAS_NONE, SCALE_BY_FOUR)
 
 class MappedRegisterStruct {
-public:
-  void Init(RegisterEnum _reg, int _map = MAP_UNSIGNED_IDENTITY)
-  {
-    if (REG_ONE == _reg.bits.name) {
-      _reg.bits.name = REG_ZERO;
-      switch (_map) {
-      case MAP_UNSIGNED_IDENTITY:
-        _map = MAP_UNSIGNED_INVERT;
-        break;
-      case MAP_UNSIGNED_INVERT:
-        _map = MAP_UNSIGNED_IDENTITY;
-        break;
-      case MAP_EXPAND_NORMAL:
-        _map = MAP_UNSIGNED_INVERT;
-        break;
-      case MAP_EXPAND_NEGATE:
-        _map = MAP_EXPAND_NORMAL;
-        break;
-      case MAP_HALF_BIAS_NORMAL:
-        _map = MAP_HALF_BIAS_NEGATE;
-        break;
-      case MAP_HALF_BIAS_NEGATE:
-        _map = MAP_HALF_BIAS_NORMAL;
-        break;
-      case MAP_SIGNED_IDENTITY:
-        _map = MAP_UNSIGNED_INVERT;
-        break;
-      case MAP_SIGNED_NEGATE:
-        _map = MAP_EXPAND_NORMAL;
-        break;
-      }
+  public:
+    void Init(RegisterEnum _reg, int _map = MAP_UNSIGNED_IDENTITY)
+    {
+        if (REG_ONE == _reg.bits.name) {
+            _reg.bits.name = REG_ZERO;
+            switch (_map) {
+            case MAP_UNSIGNED_IDENTITY:
+                _map = MAP_UNSIGNED_INVERT;
+                break;
+            case MAP_UNSIGNED_INVERT:
+                _map = MAP_UNSIGNED_IDENTITY;
+                break;
+            case MAP_EXPAND_NORMAL:
+                _map = MAP_UNSIGNED_INVERT;
+                break;
+            case MAP_EXPAND_NEGATE:
+                _map = MAP_EXPAND_NORMAL;
+                break;
+            case MAP_HALF_BIAS_NORMAL:
+                _map = MAP_HALF_BIAS_NEGATE;
+                break;
+            case MAP_HALF_BIAS_NEGATE:
+                _map = MAP_HALF_BIAS_NORMAL;
+                break;
+            case MAP_SIGNED_IDENTITY:
+                _map = MAP_UNSIGNED_INVERT;
+                break;
+            case MAP_SIGNED_NEGATE:
+                _map = MAP_EXPAND_NORMAL;
+                break;
+            }
+        }
+        map = _map;
+        reg = _reg;
     }
-    map = _map;
-    reg = _reg;
-  }
-  int map;
-  RegisterEnum reg;
+    int map;
+    RegisterEnum reg;
 };
 
 #ifdef TEST_BIT_FIELDS
@@ -263,32 +262,36 @@ class RegisterEnumTest {
   public:
     RegisterEnumTest()
     {
-      RegisterEnum reg;
-      bool error = false;
+        RegisterEnum reg;
+        bool error = false;
 
-      if (sizeof(reg.bits) != sizeof(reg.word))
-        error = true;
+        if (sizeof(reg.bits) != sizeof(reg.word))
+            error = true;
 
-      reg.word = 0; reg.bits.name = 0xFFFF;
-      if (RCP_SET_REGISTER_ENUM(0xFFFF, 0, 0, 0) != reg.word)
-        error = true;
+        reg.word = 0;
+        reg.bits.name = 0xFFFF;
+        if (RCP_SET_REGISTER_ENUM(0xFFFF, 0, 0, 0) != reg.word)
+            error = true;
 
-      reg.word = 0; reg.bits.channel = 3;
-      if (RCP_SET_REGISTER_ENUM(0, 3, 0, 0) != reg.word) 
-        error = true;
+        reg.word = 0;
+        reg.bits.channel = 3;
+        if (RCP_SET_REGISTER_ENUM(0, 3, 0, 0) != reg.word)
+            error = true;
 
-      reg.word = 0; reg.bits.readOnly = true;
-      if (RCP_SET_REGISTER_ENUM(0, 0, 1, 0) != reg.word) 
-        error = true;
+        reg.word = 0;
+        reg.bits.readOnly = true;
+        if (RCP_SET_REGISTER_ENUM(0, 0, 1, 0) != reg.word)
+            error = true;
 
-      reg.word = 0; reg.bits.finalOnly = true;
-      if (RCP_SET_REGISTER_ENUM(0, 0, 0, 1) != reg.word) 
-        error = true;
+        reg.word = 0;
+        reg.bits.finalOnly = true;
+        if (RCP_SET_REGISTER_ENUM(0, 0, 0, 1) != reg.word)
+            error = true;
 
-      if (error) {
-  fprintf(stderr, "ERROR: Bit Fields were not compiled correctly in " __FILE__ "!\n");
-  exit(1);
-      }
+        if (error) {
+            fprintf(stderr, "ERROR: Bit Fields were not compiled correctly in " __FILE__ "!\n");
+            exit(1);
+        }
     }
 };
 

@@ -8,7 +8,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-char *strdup (const char *s)
+char *strdup(const char *s)
 {
     if (s == NULL) {
         return NULL;
@@ -22,7 +22,7 @@ char *strdup (const char *s)
     return new_s;
 }
 
-int _strnicmp (const char *s1, const char *s2, size_t n)
+int _strnicmp(const char *s1, const char *s2, size_t n)
 {
     assert(s1);
     assert(s2);
@@ -45,7 +45,7 @@ int _strnicmp (const char *s1, const char *s2, size_t n)
     }
 }
 
-int _stricmp (const char *s1, const char *s2)
+int _stricmp(const char *s1, const char *s2)
 {
     assert(s1);
     assert(s2);
@@ -62,4 +62,3 @@ int _stricmp (const char *s1, const char *s2)
 
     return (tolower(*(unsigned char *)s1) - tolower(*(unsigned char *)s2));
 }
-

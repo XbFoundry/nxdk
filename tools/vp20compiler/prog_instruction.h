@@ -22,7 +22,6 @@
  * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-
 /**
  * \file prog_instruction.h
  *
@@ -33,13 +32,11 @@
  * \author Ian Romanick <idr@us.ibm.com>
  */
 
-
 #ifndef PROG_INSTRUCTION_H
 #define PROG_INSTRUCTION_H
 
 #include <stdbool.h>
 // #include "main/glheader.h"
-
 
 /**
  * Swizzle indexes.
@@ -55,7 +52,7 @@
 #define SWIZZLE_NIL  7   /**< used during shader code gen (undefined value) */
 /*@}*/
 
-#define MAKE_SWIZZLE4(a,b,c,d) (((a)<<0) | ((b)<<3) | ((c)<<6) | ((d)<<9))
+#define MAKE_SWIZZLE4(a, b, c, d) (((a)<<0) | ((b)<<3) | ((c)<<6) | ((d)<<9))
 #define SWIZZLE_NOOP           MAKE_SWIZZLE4(0,1,2,3)
 #define GET_SWZ(swz, idx)      (((swz) >> ((idx)*3)) & 0x7)
 #define GET_BIT(msk, idx)      (((msk) >> (idx)) & 0x1)
@@ -65,7 +62,6 @@
 #define SWIZZLE_YYYY MAKE_SWIZZLE4(SWIZZLE_Y, SWIZZLE_Y, SWIZZLE_Y, SWIZZLE_Y)
 #define SWIZZLE_ZZZZ MAKE_SWIZZLE4(SWIZZLE_Z, SWIZZLE_Z, SWIZZLE_Z, SWIZZLE_Z)
 #define SWIZZLE_WWWW MAKE_SWIZZLE4(SWIZZLE_W, SWIZZLE_W, SWIZZLE_W, SWIZZLE_W)
-
 
 /**
  * Writemask values, 1 bit per component.
@@ -88,7 +84,6 @@
 #define WRITEMASK_XYZW  0xf
 /*@}*/
 
-
 /**
  * Condition codes
  */
@@ -104,7 +99,6 @@
 #define COND_FL  9  /**< always false */
 /*@}*/
 
-
 /**
  * Instruction precision for GL_NV_fragment_program
  */
@@ -114,7 +108,6 @@
 #define FIXED12  0x4
 /*@}*/
 
-
 /**
  * Saturation modes when storing values.
  */
@@ -122,7 +115,6 @@
 #define SATURATE_OFF            0
 #define SATURATE_ZERO_ONE       1
 /*@}*/
-
 
 /**
  * Per-component negation masks
@@ -137,111 +129,109 @@
 #define NEGATE_NONE 0x0
 /*@}*/
 
-
 /**
  * Program instruction opcodes for vertex, fragment and geometry programs.
  */
 typedef enum prog_opcode {
-                     /* ARB_vp   ARB_fp   NV_vp   NV_fp     GLSL */
-                     /*------------------------------------------*/
-   OPCODE_NOP = 0,   /*                                      X   */
-   OPCODE_ABS,       /*   X        X       1.1               X   */
-   OPCODE_ADD,       /*   X        X       X       X         X   */
-   OPCODE_AND,       /*                                          */
-   OPCODE_ARA,       /*                    2                     */
-   OPCODE_ARL,       /*   X                X                 X   */
-   OPCODE_ARL_NV,    /*                    2                     */
-   OPCODE_ARR,       /*                    2                     */
-   OPCODE_BGNLOOP,   /*                                     opt  */
-   OPCODE_BGNSUB,    /*                                     opt  */
-   OPCODE_BRA,       /*                    2                     */
-   OPCODE_BRK,       /*                    2                opt  */
-   OPCODE_CAL,       /*                    2       2        opt  */
-   OPCODE_CMP,       /*            X                         X   */
-   OPCODE_CONT,      /*                                     opt  */
-   OPCODE_COS,       /*            X       2       X         X   */
-   OPCODE_DDX,       /*                            X         X   */
-   OPCODE_DDY,       /*                            X         X   */
-   OPCODE_DP2,       /*                            2         X   */
-   OPCODE_DP2A,      /*                            2             */
-   OPCODE_DP3,       /*   X        X       X       X         X   */
-   OPCODE_DP4,       /*   X        X       X       X         X   */
-   OPCODE_DPH,       /*   X        X       1.1                   */
-   OPCODE_DST,       /*   X        X       X       X             */
-   OPCODE_ELSE,      /*                                     opt  */
-   OPCODE_EMIT_VERTEX,/*                                     X   */
-   OPCODE_END,       /*   X        X       X       X        opt  */
-   OPCODE_END_PRIMITIVE,/*                                   X   */
-   OPCODE_ENDIF,     /*                                     opt  */
-   OPCODE_ENDLOOP,   /*                                     opt  */
-   OPCODE_ENDSUB,    /*                                     opt  */
-   OPCODE_EX2,       /*   X        X       2       X         X   */
-   OPCODE_EXP,       /*   X                X                     */
-   OPCODE_FLR,       /*   X        X       2       X         X   */
-   OPCODE_FRC,       /*   X        X       2       X         X   */
-   OPCODE_IF,        /*                                     opt  */
-   OPCODE_KIL,       /*            X                         X   */
-   OPCODE_KIL_NV,    /*                            X         X   */
-   OPCODE_LG2,       /*   X        X       2       X         X   */
-   OPCODE_LIT,       /*   X        X       X       X             */
-   OPCODE_LOG,       /*   X                X                     */
-   OPCODE_LRP,       /*            X               X             */
-   OPCODE_MAD,       /*   X        X       X       X         X   */
-   OPCODE_MAX,       /*   X        X       X       X         X   */
-   OPCODE_MIN,       /*   X        X       X       X         X   */
-   OPCODE_MOV,       /*   X        X       X       X         X   */
-   OPCODE_MUL,       /*   X        X       X       X         X   */
-   OPCODE_NOISE1,    /*                                      X   */
-   OPCODE_NOISE2,    /*                                      X   */
-   OPCODE_NOISE3,    /*                                      X   */
-   OPCODE_NOISE4,    /*                                      X   */
-   OPCODE_NOT,       /*                                          */
-   OPCODE_NRM3,      /*                                          */
-   OPCODE_NRM4,      /*                                          */
-   OPCODE_OR,        /*                                          */
-   OPCODE_PK2H,      /*                            X             */
-   OPCODE_PK2US,     /*                            X             */
-   OPCODE_PK4B,      /*                            X             */
-   OPCODE_PK4UB,     /*                            X             */
-   OPCODE_POW,       /*   X        X               X         X   */
-   OPCODE_POPA,      /*                    3                     */
-   OPCODE_PRINT,     /*                    X       X             */
-   OPCODE_PUSHA,     /*                    3                     */
-   OPCODE_RCC,       /*                    1.1                   */
-   OPCODE_RCP,       /*   X        X       X       X         X   */
-   OPCODE_RET,       /*                    2       2        opt  */
-   OPCODE_RFL,       /*            X               X             */
-   OPCODE_RSQ,       /*   X        X       X       X         X   */
-   OPCODE_SCS,       /*            X                         X   */
-   OPCODE_SEQ,       /*                    2       X         X   */
-   OPCODE_SFL,       /*                    2       X             */
-   OPCODE_SGE,       /*   X        X       X       X         X   */
-   OPCODE_SGT,       /*                    2       X         X   */
-   OPCODE_SIN,       /*            X       2       X         X   */
-   OPCODE_SLE,       /*                    2       X         X   */
-   OPCODE_SLT,       /*   X        X       X       X         X   */
-   OPCODE_SNE,       /*                    2       X         X   */
-   OPCODE_SSG,       /*                    2                 X   */
-   OPCODE_STR,       /*                    2       X             */
-   OPCODE_SUB,       /*   X        X       1.1     X         X   */
-   OPCODE_SWZ,       /*   X        X                         X   */
-   OPCODE_TEX,       /*            X       3       X         X   */
-   OPCODE_TXB,       /*            X       3                 X   */
-   OPCODE_TXD,       /*                            X         X   */
-   OPCODE_TXL,       /*                    3       2         X   */
-   OPCODE_TXP,       /*            X                         X   */
-   OPCODE_TXP_NV,    /*                    3       X             */
-   OPCODE_TRUNC,     /*                                      X   */
-   OPCODE_UP2H,      /*                            X             */
-   OPCODE_UP2US,     /*                            X             */
-   OPCODE_UP4B,      /*                            X             */
-   OPCODE_UP4UB,     /*                            X             */
-   OPCODE_X2D,       /*                            X             */
-   OPCODE_XOR,       /*                                          */
-   OPCODE_XPD,       /*   X        X                             */
-   MAX_OPCODE
+    /* ARB_vp   ARB_fp   NV_vp   NV_fp     GLSL */
+    /*------------------------------------------*/
+    OPCODE_NOP = 0,       /*                                      X   */
+    OPCODE_ABS,           /*   X        X       1.1               X   */
+    OPCODE_ADD,           /*   X        X       X       X         X   */
+    OPCODE_AND,           /*                                          */
+    OPCODE_ARA,           /*                    2                     */
+    OPCODE_ARL,           /*   X                X                 X   */
+    OPCODE_ARL_NV,        /*                    2                     */
+    OPCODE_ARR,           /*                    2                     */
+    OPCODE_BGNLOOP,       /*                                     opt  */
+    OPCODE_BGNSUB,        /*                                     opt  */
+    OPCODE_BRA,           /*                    2                     */
+    OPCODE_BRK,           /*                    2                opt  */
+    OPCODE_CAL,           /*                    2       2        opt  */
+    OPCODE_CMP,           /*            X                         X   */
+    OPCODE_CONT,          /*                                     opt  */
+    OPCODE_COS,           /*            X       2       X         X   */
+    OPCODE_DDX,           /*                            X         X   */
+    OPCODE_DDY,           /*                            X         X   */
+    OPCODE_DP2,           /*                            2         X   */
+    OPCODE_DP2A,          /*                            2             */
+    OPCODE_DP3,           /*   X        X       X       X         X   */
+    OPCODE_DP4,           /*   X        X       X       X         X   */
+    OPCODE_DPH,           /*   X        X       1.1                   */
+    OPCODE_DST,           /*   X        X       X       X             */
+    OPCODE_ELSE,          /*                                     opt  */
+    OPCODE_EMIT_VERTEX,   /*                                     X   */
+    OPCODE_END,           /*   X        X       X       X        opt  */
+    OPCODE_END_PRIMITIVE, /*                                   X   */
+    OPCODE_ENDIF,         /*                                     opt  */
+    OPCODE_ENDLOOP,       /*                                     opt  */
+    OPCODE_ENDSUB,        /*                                     opt  */
+    OPCODE_EX2,           /*   X        X       2       X         X   */
+    OPCODE_EXP,           /*   X                X                     */
+    OPCODE_FLR,           /*   X        X       2       X         X   */
+    OPCODE_FRC,           /*   X        X       2       X         X   */
+    OPCODE_IF,            /*                                     opt  */
+    OPCODE_KIL,           /*            X                         X   */
+    OPCODE_KIL_NV,        /*                            X         X   */
+    OPCODE_LG2,           /*   X        X       2       X         X   */
+    OPCODE_LIT,           /*   X        X       X       X             */
+    OPCODE_LOG,           /*   X                X                     */
+    OPCODE_LRP,           /*            X               X             */
+    OPCODE_MAD,           /*   X        X       X       X         X   */
+    OPCODE_MAX,           /*   X        X       X       X         X   */
+    OPCODE_MIN,           /*   X        X       X       X         X   */
+    OPCODE_MOV,           /*   X        X       X       X         X   */
+    OPCODE_MUL,           /*   X        X       X       X         X   */
+    OPCODE_NOISE1,        /*                                      X   */
+    OPCODE_NOISE2,        /*                                      X   */
+    OPCODE_NOISE3,        /*                                      X   */
+    OPCODE_NOISE4,        /*                                      X   */
+    OPCODE_NOT,           /*                                          */
+    OPCODE_NRM3,          /*                                          */
+    OPCODE_NRM4,          /*                                          */
+    OPCODE_OR,            /*                                          */
+    OPCODE_PK2H,          /*                            X             */
+    OPCODE_PK2US,         /*                            X             */
+    OPCODE_PK4B,          /*                            X             */
+    OPCODE_PK4UB,         /*                            X             */
+    OPCODE_POW,           /*   X        X               X         X   */
+    OPCODE_POPA,          /*                    3                     */
+    OPCODE_PRINT,         /*                    X       X             */
+    OPCODE_PUSHA,         /*                    3                     */
+    OPCODE_RCC,           /*                    1.1                   */
+    OPCODE_RCP,           /*   X        X       X       X         X   */
+    OPCODE_RET,           /*                    2       2        opt  */
+    OPCODE_RFL,           /*            X               X             */
+    OPCODE_RSQ,           /*   X        X       X       X         X   */
+    OPCODE_SCS,           /*            X                         X   */
+    OPCODE_SEQ,           /*                    2       X         X   */
+    OPCODE_SFL,           /*                    2       X             */
+    OPCODE_SGE,           /*   X        X       X       X         X   */
+    OPCODE_SGT,           /*                    2       X         X   */
+    OPCODE_SIN,           /*            X       2       X         X   */
+    OPCODE_SLE,           /*                    2       X         X   */
+    OPCODE_SLT,           /*   X        X       X       X         X   */
+    OPCODE_SNE,           /*                    2       X         X   */
+    OPCODE_SSG,           /*                    2                 X   */
+    OPCODE_STR,           /*                    2       X             */
+    OPCODE_SUB,           /*   X        X       1.1     X         X   */
+    OPCODE_SWZ,           /*   X        X                         X   */
+    OPCODE_TEX,           /*            X       3       X         X   */
+    OPCODE_TXB,           /*            X       3                 X   */
+    OPCODE_TXD,           /*                            X         X   */
+    OPCODE_TXL,           /*                    3       2         X   */
+    OPCODE_TXP,           /*            X                         X   */
+    OPCODE_TXP_NV,        /*                    3       X             */
+    OPCODE_TRUNC,         /*                                      X   */
+    OPCODE_UP2H,          /*                            X             */
+    OPCODE_UP2US,         /*                            X             */
+    OPCODE_UP4B,          /*                            X             */
+    OPCODE_UP4UB,         /*                            X             */
+    OPCODE_X2D,           /*                            X             */
+    OPCODE_XOR,           /*                                          */
+    OPCODE_XPD,           /*   X        X                             */
+    MAX_OPCODE
 } gl_inst_opcode;
-
 
 /**
  * Number of bits for the src/dst register Index field.
@@ -249,30 +239,28 @@ typedef enum prog_opcode {
  */
 #define INST_INDEX_BITS 12
 
-
 /**
  * Instruction source register.
  */
-struct prog_src_register
-{
-   unsigned int File:4;	/**< One of the PROGRAM_* register file values. */
-   int Index:(INST_INDEX_BITS+1); /**< Extra bit here for sign bit.
+struct prog_src_register {
+    unsigned int File : 4;             /**< One of the PROGRAM_* register file values. */
+    int Index : (INST_INDEX_BITS + 1); /**< Extra bit here for sign bit.
                                      * May be negative for relative addressing.
                                      */
-   unsigned int Swizzle:12;
-   unsigned int RelAddr:1;
+    unsigned int Swizzle : 12;
+    unsigned int RelAddr : 1;
 
-   /** Take the component-wise absolute value */
-   // unsigned int Abs:1;
+    /** Take the component-wise absolute value */
+    // unsigned int Abs:1;
 
-   /**
+    /**
     * Post-Abs negation.
     * This will either be NEGATE_NONE or NEGATE_XYZW, except for the SWZ
     * instruction which allows per-component negation.
     */
-   unsigned int Negate:4;
+    unsigned int Negate : 4;
 
-   /**
+    /**
     * Is the register two-dimensional.
     * Two dimensional registers are of the
     * REGISTER[index][index2] format.
@@ -282,66 +270,62 @@ struct prog_src_register
     * array, e.g. gl_PositionIn[index] would become
     * INPUT[index][gl_PositionIn]
     */
-   // unsigned int HasIndex2:1;
-   // unsigned int RelAddr2:1;
-   // int Index2:(INST_INDEX_BITS+1); /**< Extra bit here for sign bit.
-   //                                     * May be negative for relative
-   //                                     * addressing. */
+    // unsigned int HasIndex2:1;
+    // unsigned int RelAddr2:1;
+    // int Index2:(INST_INDEX_BITS+1); /**< Extra bit here for sign bit.
+    //                                     * May be negative for relative
+    //                                     * addressing. */
 };
-
 
 /**
  * Instruction destination register.
  */
-struct prog_dst_register
-{
-   unsigned int File:4;      /**< One of the PROGRAM_* register file values */
-   unsigned int Index:INST_INDEX_BITS;  /**< Unsigned, never negative */
-   unsigned int WriteMask:4;
-   unsigned int RelAddr:1;
+struct prog_dst_register {
+    unsigned int File : 4;                /**< One of the PROGRAM_* register file values */
+    unsigned int Index : INST_INDEX_BITS; /**< Unsigned, never negative */
+    unsigned int WriteMask : 4;
+    unsigned int RelAddr : 1;
 
-   /**
+    /**
     * \name Conditional destination update control.
     *
     * \since
     * NV_fragment_program, NV_fragment_program_option, NV_vertex_program2,
     * NV_vertex_program2_option.
     */
-   /*@{*/
-   /**
+    /*@{*/
+    /**
     * Takes one of the 9 possible condition values (EQ, FL, GT, GE, LE, LT,
     * NE, TR, or UN).  Dest reg is only written to if the matching
     * (swizzled) condition code value passes.  When a conditional update mask
     * is not specified, this will be \c COND_TR.
     */
-   // unsigned int CondMask:4;
+    // unsigned int CondMask:4;
 
-   /**
+    /**
     * Condition code swizzle value.
     */
-   // unsigned int CondSwizzle:12;
+    // unsigned int CondSwizzle:12;
 
-   /**
+    /**
     * Selects the condition code register to use for conditional destination
     * update masking.  In NV_fragmnet_program or NV_vertex_program2 mode, only
     * condition code register 0 is available.  In NV_vertex_program3 mode,
     * condition code registers 0 and 1 are available.
     */
-   // unsigned int CondSrc:1;
-   /*@}*/
+    // unsigned int CondSrc:1;
+    /*@}*/
 };
-
 
 /**
  * Vertex/fragment program instruction.
  */
-struct prog_instruction
-{
-   gl_inst_opcode Opcode;
-   struct prog_src_register SrcReg[3];
-   struct prog_dst_register DstReg;
+struct prog_instruction {
+    gl_inst_opcode Opcode;
+    struct prog_src_register SrcReg[3];
+    struct prog_dst_register DstReg;
 
-   /**
+    /**
     * Indicates that the instruction should update the condition code
     * register.
     *
@@ -349,9 +333,9 @@ struct prog_instruction
     * NV_fragment_program, NV_fragment_program_option, NV_vertex_program2,
     * NV_vertex_program2_option.
     */
-   // unsigned int CondUpdate:1;
+    // unsigned int CondUpdate:1;
 
-   /**
+    /**
     * If prog_instruction::CondUpdate is \c TRUE, this value selects the
     * condition code register that is to be updated.
     *
@@ -363,9 +347,9 @@ struct prog_instruction
     * NV_fragment_program, NV_fragment_program_option, NV_vertex_program2,
     * NV_vertex_program2_option.
     */
-   // unsigned int CondDst:1;
+    // unsigned int CondDst:1;
 
-   /**
+    /**
     * Saturate each value of the vectored result to the range [0,1] or the
     * range [-1,1].  \c SSAT mode (i.e., saturation to the range [-1,1]) is
     * only available in NV_fragment_program2 mode.
@@ -374,49 +358,48 @@ struct prog_instruction
     * \since
     * NV_fragment_program, NV_fragment_program_option, NV_vertex_program3.
     */
-   // unsigned int SaturateMode:2;
+    // unsigned int SaturateMode:2;
 
-   /**
+    /**
     * Per-instruction selectable precision: FLOAT32, FLOAT16, FIXED12.
     *
     * \since
     * NV_fragment_program, NV_fragment_program_option.
     */
-   // unsigned int Precision:3;
+    // unsigned int Precision:3;
 
-   /**
+    /**
     * \name Extra fields for TEX, TXB, TXD, TXL, TXP instructions.
     */
-   /*@{*/
-   /** Source texture unit. */
-   // unsigned int TexSrcUnit:5;
+    /*@{*/
+    /** Source texture unit. */
+    // unsigned int TexSrcUnit:5;
 
-   /** Source texture target, one of TEXTURE_{1D,2D,3D,CUBE,RECT}_INDEX */
-   // unsigned int TexSrcTarget:4;
+    /** Source texture target, one of TEXTURE_{1D,2D,3D,CUBE,RECT}_INDEX */
+    // unsigned int TexSrcTarget:4;
 
-   /** True if tex instruction should do shadow comparison */
-   // unsigned int TexShadow:1;
-   /*@}*/
+    /** True if tex instruction should do shadow comparison */
+    // unsigned int TexShadow:1;
+    /*@}*/
 
-   /**
+    /**
     * For BRA and CAL instructions, the location to jump to.
     * For BGNLOOP, points to ENDLOOP (and vice-versa).
     * For BRK, points to ENDLOOP
     * For IF, points to ELSE or ENDIF.
     * For ELSE, points to ENDIF.
     */
-   int BranchTarget;
+    int BranchTarget;
 
-   /** for debugging purposes */
-   const char *Comment;
+    /** for debugging purposes */
+    const char *Comment;
 
-   /** Arbitrary data.  Used for OPCODE_PRINT and some drivers */
-   void *Data;
+    /** Arbitrary data.  Used for OPCODE_PRINT and some drivers */
+    void *Data;
 
-   /** for driver use (try to remove someday) */
-   // int Aux;
+    /** for driver use (try to remove someday) */
+    // int Aux;
 };
-
 
 extern void
 _mesa_init_instructions(struct prog_instruction *inst, unsigned int count);
@@ -449,6 +432,5 @@ _mesa_check_soa_dependencies(const struct prog_instruction *inst);
 
 extern const char *
 _mesa_opcode_string(gl_inst_opcode opcode);
-
 
 #endif /* PROG_INSTRUCTION_H */

@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-PXBE_SECTION_HEADER nxXbeGetSectionByName (const char *name);
+PXBE_SECTION_HEADER nxXbeGetSectionByName(const char *name);
 
 #ifdef __cplusplus
 }

@@ -1,3 +1,4 @@
+// clang-format off: Preserve the embedded asset layout.
 struct Vertex vertices[] = {
 	{ {-62.728, 11.856, -12.5}, {-0, 0, -1}, {44, 143},},
 	{ {-60.178, 10.672, -12.5}, {-0, 0, -1}, {48, 141},},
@@ -1317,3 +1318,4 @@ uint32_t indices[] = {
 	0x002c01f2,
 	0x01f50206,
 };
+// clang-format on

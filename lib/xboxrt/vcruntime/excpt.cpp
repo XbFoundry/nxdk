@@ -7,15 +7,13 @@
 #include <eh.h>
 #include <xboxkrnl/xboxkrnl.h>
 
-struct ScopeTableEntry
-{
+struct ScopeTableEntry {
     DWORD EnclosingLevel;
     void *FilterFunction;
     void *HandlerFunction;
 };
 
-struct EXCEPTION_REGISTRATION_SEH3 : EXCEPTION_REGISTRATION
-{
+struct EXCEPTION_REGISTRATION_SEH3 : EXCEPTION_REGISTRATION {
     ScopeTableEntry *ScopeTable;
     DWORD TryLevel;
     DWORD _ebp;
@@ -27,7 +25,7 @@ struct EXCEPTION_REGISTRATION_SEH3 : EXCEPTION_REGISTRATION
 #define DISPOSITION_COLLIDED_UNWIND 3
 #define TRYLEVEL_NONE -1
 
-extern "C" int _nested_unwind_handler (_EXCEPTION_RECORD *pExceptionRecord, EXCEPTION_REGISTRATION_SEH3 *pRegistrationFrame, _CONTEXT *pContextRecord, EXCEPTION_REGISTRATION **pDispatcherContext)
+extern "C" int _nested_unwind_handler(_EXCEPTION_RECORD *pExceptionRecord, EXCEPTION_REGISTRATION_SEH3 *pRegistrationFrame, _CONTEXT *pContextRecord, EXCEPTION_REGISTRATION **pDispatcherContext)
 {
     if (!(pExceptionRecord->ExceptionFlags & (EXCEPTION_UNWINDING | EXCEPTION_EXIT_UNWIND))) {
         return DISPOSITION_CONTINUE_SEARCH;
@@ -37,29 +35,28 @@ extern "C" int _nested_unwind_handler (_EXCEPTION_RECORD *pExceptionRecord, EXCE
     return DISPOSITION_COLLIDED_UNWIND;
 }
 
-static inline void *call_ebp_func (void *func, void *_ebp)
+static inline void *call_ebp_func(void *func, void *_ebp)
 {
     void *result;
 
-    asm volatile (
+    asm volatile(
         "pushl %%ebp;"
         "movl %%ebx, %%ebp;"
         "call *%%eax;"
         "popl %%ebp;"
         : "=a"(result)
         : "a"(func), "b"(_ebp)
-        : "ecx", "edx", "memory"
-    );
+        : "ecx", "edx", "memory");
 
     return result;
 }
 
-extern "C" void _local_unwind2 (EXCEPTION_REGISTRATION_SEH3 *pRegistrationFrame, int stop)
+extern "C" void _local_unwind2(EXCEPTION_REGISTRATION_SEH3 *pRegistrationFrame, int stop)
 {
     // Manually install exception handler frame
     EXCEPTION_REGISTRATION nestedUnwindFrame;
     nestedUnwindFrame.handler = reinterpret_cast<void *>(_nested_unwind_handler);
-    asm volatile (
+    asm volatile(
         "movl %%fs:0, %%eax;"
         "movl %%eax, (%0);"
         "movl %0, %%fs:0;"
@@ -89,20 +86,20 @@ extern "C" void _local_unwind2 (EXCEPTION_REGISTRATION_SEH3 *pRegistrationFrame,
     }
 
     // Manually remove exception handler frame
-    asm volatile (
+    asm volatile(
         "movl (%0), %%eax;"
         "movl %%eax, %%fs:0;"
         : : "r"(&nestedUnwindFrame) : "eax", "memory");
 }
 
-extern "C" void _global_unwind2 (EXCEPTION_REGISTRATION_SEH3 *pRegistrationFrame)
+extern "C" void _global_unwind2(EXCEPTION_REGISTRATION_SEH3 *pRegistrationFrame)
 {
     // This looks like it could be a normal C function call, but it can't.
     // Despite looking like an stdcall function, RtlUnwind doesn't follow its
     // calling convention and happily destroys register values.
     // We work around this by using %eax for the parameter and adding
     // everything else to the clobber list.
-    asm volatile (
+    asm volatile(
         "pushl $0;"
         "pushl $0;"
         "pushl $0;"
@@ -111,11 +108,11 @@ extern "C" void _global_unwind2 (EXCEPTION_REGISTRATION_SEH3 *pRegistrationFrame
         : : "a"(pRegistrationFrame) : "ebx", "ecx", "edx", "esi", "edi", "ebp");
 }
 
-extern "C" int _except_handler3 (_EXCEPTION_RECORD *pExceptionRecord, EXCEPTION_REGISTRATION_SEH3 *pRegistrationFrame, _CONTEXT *pContextRecord, EXCEPTION_REGISTRATION **pDispatcherContext)
+extern "C" int _except_handler3(_EXCEPTION_RECORD *pExceptionRecord, EXCEPTION_REGISTRATION_SEH3 *pRegistrationFrame, _CONTEXT *pContextRecord, EXCEPTION_REGISTRATION **pDispatcherContext)
 {
     // Clear the direction flag - the function triggering the exception might
     // have modified it, but it's expected to not be set
-    asm volatile ("cld;" ::: "memory");
+    asm volatile("cld;" ::: "memory");
 
     if (pExceptionRecord->ExceptionFlags & (EXCEPTION_UNWINDING | EXCEPTION_EXIT_UNWIND)) {
         // We're in an unwinding pass, so unwind all local scopes
@@ -142,7 +139,7 @@ extern "C" int _except_handler3 (_EXCEPTION_RECORD *pExceptionRecord, EXCEPTION_
             const DWORD _ebp = (DWORD)&pRegistrationFrame->_ebp;
             LONG filterResult;
 
-            asm volatile (
+            asm volatile(
                 "pushl %%ebp;"
                 "movl %2, %%ebp;"
                 "call *%1;"
@@ -164,7 +161,7 @@ extern "C" int _except_handler3 (_EXCEPTION_RECORD *pExceptionRecord, EXCEPTION_
                 _local_unwind2(pRegistrationFrame, currentTrylevel);
                 pRegistrationFrame->TryLevel = newTrylevel;
 
-                asm volatile (
+                asm volatile(
                     "movl %0, %%ebp;"
                     "jmp *%%ebx;"
                     : : "r"(scopeEbp), "b"(handlerFunclet));

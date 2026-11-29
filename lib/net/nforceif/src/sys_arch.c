@@ -53,14 +53,12 @@ static_assert(sizeof(sys_sem_t) == sizeof(sys_sem_internal_t), "Size mismatch be
 
 static int ext_sys_arch_sem_try(sys_sem_t *s);
 
-u32_t
-sys_now(void)
+u32_t sys_now(void)
 {
     return KeTickCount;
 }
 
-void
-sys_init(void)
+void sys_init(void)
 {
 }
 
@@ -73,8 +71,7 @@ sys_thread_new(const char *name, lwip_thread_fn function, void *arg, int stacksi
     return CreateThread(NULL, stacksize, (void *)function, arg, 0, NULL);
 }
 
-err_t
-sys_mbox_new(sys_mbox_t *mb, int size)
+err_t sys_mbox_new(sys_mbox_t *mb, int size)
 {
     LWIP_UNUSED_ARG(size);
 
@@ -87,8 +84,7 @@ sys_mbox_new(sys_mbox_t *mb, int size)
     return ERR_OK;
 }
 
-void
-sys_mbox_free(sys_mbox_t *mb)
+void sys_mbox_free(sys_mbox_t *mb)
 {
     if (mb != NULL) {
         SYS_STATS_DEC(mbox.used);
@@ -99,8 +95,7 @@ sys_mbox_free(sys_mbox_t *mb)
     }
 }
 
-err_t
-sys_mbox_trypost(sys_mbox_t *mb, void *msg)
+err_t sys_mbox_trypost(sys_mbox_t *mb, void *msg)
 {
     u8_t first;
     LWIP_ASSERT("invalid mbox", mb != NULL);
@@ -122,14 +117,12 @@ sys_mbox_trypost(sys_mbox_t *mb, void *msg)
     return ERR_OK;
 }
 
-err_t
-sys_mbox_trypost_fromisr(sys_mbox_t *mb, void *msg)
+err_t sys_mbox_trypost_fromisr(sys_mbox_t *mb, void *msg)
 {
     return sys_mbox_trypost(mb, msg);
 }
 
-void
-sys_mbox_post(sys_mbox_t *mb, void *msg)
+void sys_mbox_post(sys_mbox_t *mb, void *msg)
 {
     u8_t first;
     LWIP_ASSERT("invalid mbox", mb != NULL);
@@ -146,8 +139,7 @@ sys_mbox_post(sys_mbox_t *mb, void *msg)
     sys_sem_signal(&mb->read_sem);
 }
 
-u32_t
-sys_arch_mbox_tryfetch(sys_mbox_t *mb, void **msg)
+u32_t sys_arch_mbox_tryfetch(sys_mbox_t *mb, void **msg)
 {
     LWIP_ASSERT("invalid mbox", mb != NULL);
 
@@ -172,8 +164,7 @@ sys_arch_mbox_tryfetch(sys_mbox_t *mb, void **msg)
     return 0;
 }
 
-u32_t
-sys_arch_mbox_fetch(sys_mbox_t *mb, void **msg, u32_t timeout)
+u32_t sys_arch_mbox_fetch(sys_mbox_t *mb, void **msg, u32_t timeout)
 {
     u32_t time_needed = 0;
     LWIP_ASSERT("invalid mbox", mb != NULL);
@@ -200,7 +191,7 @@ sys_arch_mbox_fetch(sys_mbox_t *mb, void **msg, u32_t timeout)
     return time_needed;
 }
 
-int sys_mbox_valid (sys_mbox_t *mb)
+int sys_mbox_valid(sys_mbox_t *mb)
 {
     if (mb != NULL) {
         return mb->valid;
@@ -209,15 +200,14 @@ int sys_mbox_valid (sys_mbox_t *mb)
     return 0;
 }
 
-void sys_mbox_set_invalid (sys_mbox_t *mb)
+void sys_mbox_set_invalid(sys_mbox_t *mb)
 {
     if (mb != NULL) {
         mb->valid = 0;
     }
 }
 
-err_t
-sys_sem_new(sys_sem_t *s, u8_t count)
+err_t sys_sem_new(sys_sem_t *s, u8_t count)
 {
     SYS_STATS_INC_USED(sem);
     sys_sem_internal_t *sem = (sys_sem_internal_t *)s;
@@ -226,8 +216,7 @@ sys_sem_new(sys_sem_t *s, u8_t count)
     return ERR_OK;
 }
 
-u32_t
-sys_arch_sem_wait(sys_sem_t *s, u32_t timeout)
+u32_t sys_arch_sem_wait(sys_sem_t *s, u32_t timeout)
 {
     LWIP_ASSERT("invalid sem", s != NULL);
     assert(KeGetCurrentIrql() < DISPATCH_LEVEL);
@@ -277,8 +266,7 @@ static int ext_sys_arch_sem_try(sys_sem_t *s)
     return -1;
 }
 
-void
-sys_sem_signal(sys_sem_t *s)
+void sys_sem_signal(sys_sem_t *s)
 {
     LWIP_ASSERT("invalid sem", s != NULL);
 
@@ -287,15 +275,14 @@ sys_sem_signal(sys_sem_t *s)
     KeReleaseSemaphore(&sem->sem, IO_NETWORK_INCREMENT, 1, FALSE);
 }
 
-void
-sys_sem_free(sys_sem_t *s)
+void sys_sem_free(sys_sem_t *s)
 {
     if (s != NULL) {
         SYS_STATS_DEC(sem.used);
     }
 }
 
-int sys_sem_valid (sys_sem_t *s)
+int sys_sem_valid(sys_sem_t *s)
 {
     sys_sem_internal_t *sem = (sys_sem_internal_t *)s;
 
@@ -306,7 +293,7 @@ int sys_sem_valid (sys_sem_t *s)
     return 0;
 }
 
-void sys_sem_set_invalid (sys_sem_t *s)
+void sys_sem_set_invalid(sys_sem_t *s)
 {
     sys_sem_internal_t *sem = (sys_sem_internal_t *)s;
 

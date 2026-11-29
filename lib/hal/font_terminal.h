@@ -1,3 +1,4 @@
+// clang-format off: Preserve the embedded asset layout.
 #define FONT_WIDTH      8
 #define FONT_HEIGHT     8
 #define FONT_VMIRROR    1

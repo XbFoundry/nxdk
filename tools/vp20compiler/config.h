@@ -3,7 +3,6 @@
 
 #define MAX_VARYING                    0    /**< number of float[4] vectors */
 
-
 /** For GL_NV_vertex_program (as implemented in NV2A) */
 /*@{*/
 #define MAX_NV_VERTEX_PROGRAM_INSTRUCTIONS 136

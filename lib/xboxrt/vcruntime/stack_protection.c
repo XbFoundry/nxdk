@@ -11,9 +11,9 @@
 #define DEFAULT_SECURITY_COOKIE 0x0BADC0DE
 
 // The stack canary value. A default value is provided, but for proper security a call to __security_init_cookie() is mandatory
-UINT_PTR __security_cookie  = DEFAULT_SECURITY_COOKIE;
+UINT_PTR __security_cookie = DEFAULT_SECURITY_COOKIE;
 
-void __attribute__((no_stack_protector)) __cdecl __security_init_cookie (void)
+void __attribute__((no_stack_protector)) __cdecl __security_init_cookie(void)
 {
     if (__security_cookie != DEFAULT_SECURITY_COOKIE) {
         return;
@@ -27,9 +27,9 @@ void __attribute__((no_stack_protector)) __cdecl __security_init_cookie (void)
     __security_cookie = tmpcookie;
 }
 
-void __attribute__((no_stack_protector)) __fastcall __security_check_cookie (UINT_PTR cookie)
+void __attribute__((no_stack_protector)) __fastcall __security_check_cookie(UINT_PTR cookie)
 {
-    assert (cookie == __security_cookie);
+    assert(cookie == __security_cookie);
 
     if (cookie == __security_cookie) {
         return;

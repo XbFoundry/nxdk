@@ -14,8 +14,7 @@
 #include <xboxkrnl/xboxkrnl.h>
 
 #if defined(__cplusplus)
-extern "C"
-{
+extern "C" {
 #endif
 
 // Defines for frame buffer
@@ -50,24 +49,21 @@ extern "C"
 #define REFRESH_DEFAULT             0
 
 // Structure to hold details about a video mode;
-typedef struct _VIDEO_MODE
-{
-	int		width;
-	int		height;
-	int		bpp;
-	int		refresh;
+typedef struct _VIDEO_MODE {
+    int width;
+    int height;
+    int bpp;
+    int refresh;
 } VIDEO_MODE;
 
-typedef struct _GAMMA_RAMP_ENTRY
-{
-	unsigned char red;
-	unsigned char green;
-	unsigned char blue;
+typedef struct _GAMMA_RAMP_ENTRY {
+    unsigned char red;
+    unsigned char green;
+    unsigned char blue;
 } GAMMA_RAMP_ENTRY;
 
-
 DWORD XVideoGetEncoderSettings(void);
-unsigned char* XVideoGetFB(void);
+unsigned char *XVideoGetFB(void);
 void XVideoSetFB(unsigned char *fb);
 VIDEO_MODE XVideoGetMode(void);
 void XVideoFlushFB(void);
@@ -92,7 +88,7 @@ If a value of 0 is provided for the bpp a default value of 32bpp is used.
 BOOLEAN XVideoListModes(VIDEO_MODE *vm, int bpp, int refresh, void **p);
 
 void XVideoWaitForVBlank(void);
-unsigned char* XVideoGetVideoBase(void);
+unsigned char *XVideoGetVideoBase(void);
 int XVideoVideoMemorySize(void);
 
 #ifdef __cplusplus

@@ -19,3 +19,4 @@ BraceWrapping:
   AfterUnion: true
 
 TypeNames: [VOID, PVOID, LPVOID]
+SortIncludes: Never

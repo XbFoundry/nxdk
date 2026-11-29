@@ -10,7 +10,6 @@
 // SPDX-FileCopyrightText: 2020 Bennet Blischke
 // SPDX-FileCopyrightText: 2020 Matthew Lawson
 
-
 //
 //	Debug output scrolling code submitted by Robin Mulloy
 //
@@ -19,8 +18,7 @@
 #define HAL_DEBUG_H
 
 #if defined(__cplusplus)
-extern "C"
-{
+extern "C" {
 #endif
 
 #define WHITE   0x00FFFFFF
@@ -38,12 +36,12 @@ extern "C"
  */
 void debugPrint(const char *format, ...) __attribute__((format(printf, 1, 2)));
 void debugPrintNum(int i);
-void debugPrintBinary( int num );
+void debugPrintBinary(int num);
 void debugPrintHex(const char *buffer, int length);
-void debugClearScreen( void );
-void debugAdvanceScreen( void );
+void debugClearScreen(void);
+void debugAdvanceScreen(void);
 void debugMoveCursor(int x, int y);
-void debugResetCursor( void );
+void debugResetCursor(void);
 
 #ifdef __cplusplus
 }

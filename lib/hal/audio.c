@@ -12,7 +12,7 @@
 #include <hal/audio.h>
 #include <xboxkrnl/xboxkrnl.h>
 
-// The foundation for this file came from the Cromwell audio driver by 
+// The foundation for this file came from the Cromwell audio driver by
 // Andy (see his comments below).
 
 // Andy@warmcat.com 2003-03-10:
@@ -45,93 +45,89 @@ static KDPC DPCObject;
 // global reference to the ac97 device
 AC97_DEVICE ac97Device;
 
-
 //DPCs avoid crashes inside non reentrant user callbacks called by nested ISRs.
 //CAUTION : if you use fpu in DPC you have to save & restore yourself fpu state!!!
 //(fpu=floating point unit, i.e the coprocessor executing floating point opcodes)
-static void __stdcall DPC(PKDPC Dpc, 
-					PVOID DeferredContext, 
-					PVOID SystemArgument1, 
-					PVOID SystemArgument2)
+static void __stdcall DPC(PKDPC Dpc,
+                          PVOID DeferredContext,
+                          PVOID SystemArgument1,
+                          PVOID SystemArgument2)
 {
-	AC97_DEVICE *pac97device;
+    AC97_DEVICE *pac97device;
 
-	pac97device = &ac97Device;
-	if (pac97device)
-		if (pac97device->callback)
-			(pac97device->callback)((void *)pac97device, pac97device->callbackData);
+    pac97device = &ac97Device;
+    if (pac97device)
+        if (pac97device->callback)
+            (pac97device->callback)((void *)pac97device, pac97device->callbackData);
 
-	return;
+    return;
 }
-	
+
 // Although we have to explicitly clear the S/PDIF interrupt sources, in fact
 // the way we are set up PCM and S/PDIF are in lockstep and we only listen for
 // PCM actions, since S/PDIF is always spooling through the same buffer.
 static BOOLEAN __stdcall ISR(PKINTERRUPT Interrupt, PVOID ServiceContext)
 {
-	AC97_DEVICE *pac97device = &ac97Device;
-	volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
+    AC97_DEVICE *pac97device = &ac97Device;
+    volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
 
-	unsigned char analogInterrupt = pb[0x116];
-	unsigned char digitalInterrupt = pb[0x176];
+    unsigned char analogInterrupt = pb[0x116];
+    unsigned char digitalInterrupt = pb[0x176];
 
-	bool waitCompleted = false;
+    bool waitCompleted = false;
 
-	if (analogInterrupt) {
-		bool waitingForAnalog = (analogBufferCount > digitalBufferCount);
+    if (analogInterrupt) {
+        bool waitingForAnalog = (analogBufferCount > digitalBufferCount);
 
-		// Was the interrupt triggered because we were out of data?
-		if ((analogInterrupt & 8) && !analogDrained) {
-			if (analogBufferCount > 0) {
-				waitCompleted |= waitingForAnalog;
-				analogBufferCount--;
-			}
-		}
+        // Was the interrupt triggered because we were out of data?
+        if ((analogInterrupt & 8) && !analogDrained) {
+            if (analogBufferCount > 0) {
+                waitCompleted |= waitingForAnalog;
+                analogBufferCount--;
+            }
+        }
 
-		analogDrained = analogInterrupt & 4;
+        analogDrained = analogInterrupt & 4;
 
-		pb[0x116]=0xFF; // clear all int sources
-	}
+        pb[0x116] = 0xFF; // clear all int sources
+    }
 
-	if (digitalInterrupt) {
-		bool waitingForDigital = (digitalBufferCount > analogBufferCount);
+    if (digitalInterrupt) {
+        bool waitingForDigital = (digitalBufferCount > analogBufferCount);
 
-		// Was the interrupt triggered because we were out of data?
-		if ((digitalInterrupt & 8) && !digitalDrained) {
-			if (digitalBufferCount > 0) {
-				waitCompleted |= waitingForDigital;
-				digitalBufferCount--;
-			}
-		}
+        // Was the interrupt triggered because we were out of data?
+        if ((digitalInterrupt & 8) && !digitalDrained) {
+            if (digitalBufferCount > 0) {
+                waitCompleted |= waitingForDigital;
+                digitalBufferCount--;
+            }
+        }
 
-		digitalDrained = digitalInterrupt & 4;
+        digitalDrained = digitalInterrupt & 4;
 
-		pb[0x176]=0xFF; // clear all int sources
-	}
+        pb[0x176] = 0xFF; // clear all int sources
+    }
 
+    // If a buffer was consumed by analog and digital output, we ask for a DPC
+    if (waitCompleted) {
+        //KeInsertQueueDpc queues Dpc and returns TRUE if Dpc not already queued.
+        //Dpc will be queued only once. So only one Dpc is fired after ISRs cease fire.
+        //DPCs avoid crashes inside non reentrant user callbacks called by nested ISRs.
+        //CAUTION : if you use fpu in DPC you have to save & restore yourself fpu state!!!
+        //(fpu=floating point unit, i.e the coprocessor executing floating point opcodes)
+        KeInsertQueueDpc(&DPCObject, NULL, NULL); //calls user callback soon
+    }
 
-	// If a buffer was consumed by analog and digital output, we ask for a DPC
-	if (waitCompleted) {
-		//KeInsertQueueDpc queues Dpc and returns TRUE if Dpc not already queued.
-		//Dpc will be queued only once. So only one Dpc is fired after ISRs cease fire.
-		//DPCs avoid crashes inside non reentrant user callbacks called by nested ISRs.
-		//CAUTION : if you use fpu in DPC you have to save & restore yourself fpu state!!!
-		//(fpu=floating point unit, i.e the coprocessor executing floating point opcodes)
-		KeInsertQueueDpc(&DPCObject,NULL,NULL); //calls user callback soon
-	}
-
-	return TRUE;
+    return TRUE;
 }
-
 
 void XDumpAudioStatus(void)
 {
-	volatile AC97_DEVICE *pac97device = &ac97Device;
-	if (pac97device)
-	{
-		volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
-		//debugPrint("CIV=%02x LVI=%02x SR=%04x CR=%02x\n", pb[0x114], pb[0x115], pb[0x116], pb[0x11B]);
-	}
+    volatile AC97_DEVICE *pac97device = &ac97Device;
+    if (pac97device) {
+        volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
+        //debugPrint("CIV=%02x LVI=%02x SR=%04x CR=%02x\n", pb[0x114], pb[0x115], pb[0x116], pb[0x11B]);
+    }
 }
 
 // Initialises the audio subsystem.  This *must* be done before
@@ -144,107 +140,107 @@ void XDumpAudioStatus(void)
 // are 16 bits, 2 channels (stereo)
 void XAudioInit(int sampleSizeInBits, int numChannels, XAudioCallback callback, void *data)
 {
-	AC97_DEVICE * pac97device = &ac97Device;
-	KIRQL irql;
-	ULONG vector;
+    AC97_DEVICE *pac97device = &ac97Device;
+    KIRQL irql;
+    ULONG vector;
 
-	// Hack to prevent an assertion in MmGetPhysicalAddress by locking the memory.
-	// A future API redesign should use proper allocation
-	// (MmAllocateContiguousMemory) instead.
-	MmLockUnlockBufferPages((PVOID)pac97device, sizeof(AC97_DEVICE), FALSE);
+    // Hack to prevent an assertion in MmGetPhysicalAddress by locking the memory.
+    // A future API redesign should use proper allocation
+    // (MmAllocateContiguousMemory) instead.
+    MmLockUnlockBufferPages((PVOID)pac97device, sizeof(AC97_DEVICE), FALSE);
 
-	pac97device->mmio = (unsigned int *)0xfec00000;
-	pac97device->nextDescriptor = 0;
-	pac97device->callback = callback;
-	pac97device->callbackData = data;
-	pac97device->sampleSizeInBits = sampleSizeInBits;
-	pac97device->numChannels = numChannels;
+    pac97device->mmio = (unsigned int *)0xfec00000;
+    pac97device->nextDescriptor = 0;
+    pac97device->callback = callback;
+    pac97device->callbackData = data;
+    pac97device->sampleSizeInBits = sampleSizeInBits;
+    pac97device->numChannels = numChannels;
 
-	volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
+    volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
 
-	// initialise descriptors to all zero (no samples)
-	for(unsigned int i = 0; i < 32; i++) {
-		pac97device->pcmSpdifDescriptor[i].bufferStartAddress = 0;
-		pac97device->pcmSpdifDescriptor[i].bufferLengthInSamples = 0;
-		pac97device->pcmSpdifDescriptor[i].bufferControl = 0;
-		pac97device->pcmOutDescriptor[i].bufferStartAddress = 0;
-		pac97device->pcmOutDescriptor[i].bufferLengthInSamples = 0;
-		pac97device->pcmOutDescriptor[i].bufferControl = 0;
-	}
+    // initialise descriptors to all zero (no samples)
+    for (unsigned int i = 0; i < 32; i++) {
+        pac97device->pcmSpdifDescriptor[i].bufferStartAddress = 0;
+        pac97device->pcmSpdifDescriptor[i].bufferLengthInSamples = 0;
+        pac97device->pcmSpdifDescriptor[i].bufferControl = 0;
+        pac97device->pcmOutDescriptor[i].bufferStartAddress = 0;
+        pac97device->pcmOutDescriptor[i].bufferLengthInSamples = 0;
+        pac97device->pcmOutDescriptor[i].bufferControl = 0;
+    }
 
-	// perform cold reset
-	pac97device->mmio[0x12C>>2] &= ~2;
-	LARGE_INTEGER Interval;
-	Interval.QuadPart = -10;
-	KeDelayExecutionThread(KernelMode, FALSE, &Interval);
-	pac97device->mmio[0x12C>>2] |= 2;
-	
-	// wait until the chip is finished resetting...
-	while(!(pac97device->mmio[0x130>>2]&0x100))
-		;
+    // perform cold reset
+    pac97device->mmio[0x12C >> 2] &= ~2;
+    LARGE_INTEGER Interval;
+    Interval.QuadPart = -10;
+    KeDelayExecutionThread(KernelMode, FALSE, &Interval);
+    pac97device->mmio[0x12C >> 2] |= 2;
 
-	// reset bus master registers for analog output
-	pb[0x11B] = (1 << 4) | (1 << 3) | (1 << 2) | (1 << 1);
-	while(pb[0x11B] & (1 << 1))
-		;
+    // wait until the chip is finished resetting...
+    while (!(pac97device->mmio[0x130 >> 2] & 0x100))
+        ;
 
-	// reset bus master registers for digital output
-	pb[0x17B] = (1 << 4) | (1 << 3) | (1 << 2) | (1 << 1);
-	while(pb[0x17B] & (1 << 1))
-		;
+    // reset bus master registers for analog output
+    pb[0x11B] = (1 << 4) | (1 << 3) | (1 << 2) | (1 << 1);
+    while (pb[0x11B] & (1 << 1))
+        ;
 
-	// clear all interrupts
-	pb[0x116] = 0xFF;
-	pb[0x176] = 0xFF;
+    // reset bus master registers for digital output
+    pb[0x17B] = (1 << 4) | (1 << 3) | (1 << 2) | (1 << 1);
+    while (pb[0x17B] & (1 << 1))
+        ;
 
-	// tell the audio chip where it should look for the descriptors
-	unsigned int pcmAddress = (unsigned int)&pac97device->pcmOutDescriptor[0];
-	unsigned int spdifAddress = (unsigned int)&pac97device->pcmSpdifDescriptor[0];
-	pac97device->mmio[0x100>>2] = 0;  // no PCM input
-	pac97device->mmio[0x110>>2] = MmGetPhysicalAddress((void *)pcmAddress);
-	pac97device->mmio[0x170>>2] = MmGetPhysicalAddress((void *)spdifAddress);
+    // clear all interrupts
+    pb[0x116] = 0xFF;
+    pb[0x176] = 0xFF;
 
-	// default to being silent...
-	XAudioPause();
+    // tell the audio chip where it should look for the descriptors
+    unsigned int pcmAddress = (unsigned int)&pac97device->pcmOutDescriptor[0];
+    unsigned int spdifAddress = (unsigned int)&pac97device->pcmSpdifDescriptor[0];
+    pac97device->mmio[0x100 >> 2] = 0; // no PCM input
+    pac97device->mmio[0x110 >> 2] = MmGetPhysicalAddress((void *)pcmAddress);
+    pac97device->mmio[0x170 >> 2] = MmGetPhysicalAddress((void *)spdifAddress);
 
-	// reset buffer status
-	analogBufferCount = 0;
-	digitalBufferCount = 0;
-	analogDrained = false;
-	digitalDrained = false;
-	
-	// Register our ISR
-	vector = HalGetInterruptVector(AUDIO_IRQ, &irql);
+    // default to being silent...
+    XAudioPause();
 
-	KeInitializeDpc(&DPCObject,&DPC,NULL);
+    // reset buffer status
+    analogBufferCount = 0;
+    digitalBufferCount = 0;
+    analogDrained = false;
+    digitalDrained = false;
 
-	KeInitializeInterrupt(&InterruptObject,
-				&ISR,
-				NULL,
-				vector,
-				irql,
-				LevelSensitive,
-				FALSE);
-	
-	KeConnectInterrupt(&InterruptObject);
+    // Register our ISR
+    vector = HalGetInterruptVector(AUDIO_IRQ, &irql);
+
+    KeInitializeDpc(&DPCObject, &DPC, NULL);
+
+    KeInitializeInterrupt(&InterruptObject,
+                          &ISR,
+                          NULL,
+                          vector,
+                          irql,
+                          LevelSensitive,
+                          FALSE);
+
+    KeConnectInterrupt(&InterruptObject);
 }
 
 // tell the chip it is OK to play...
 void XAudioPlay(void)
 {
-	AC97_DEVICE *pac97device = &ac97Device;
-	volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
-	pb[0x11B] = 0x1d; // PCM out - run, allow interrupts
-	pb[0x17B] = 0x1d; // PCM out - run, allow interrupts
+    AC97_DEVICE *pac97device = &ac97Device;
+    volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
+    pb[0x11B] = 0x1d; // PCM out - run, allow interrupts
+    pb[0x17B] = 0x1d; // PCM out - run, allow interrupts
 }
 
 // tell the chip it is paused.
 void XAudioPause(void)
 {
-	AC97_DEVICE *pac97device = &ac97Device;
-	volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
-	pb[0x11B] = 0x1c; // PCM out - PAUSE, allow interrupts
-	pb[0x17B] = 0x1c; // PCM out - PAUSE, allow interrupts
+    AC97_DEVICE *pac97device = &ac97Device;
+    volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
+    pb[0x11B] = 0x1c; // PCM out - PAUSE, allow interrupts
+    pb[0x17B] = 0x1c; // PCM out - PAUSE, allow interrupts
 }
 
 // This is the function you should call when you want to give the
@@ -254,28 +250,28 @@ void XAudioPause(void)
 // chip doesn't run out of data
 void XAudioProvideSamples(unsigned char *buffer, unsigned short bufferLength, int isFinal)
 {
-	AC97_DEVICE *pac97device = &ac97Device;
-	volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
+    AC97_DEVICE *pac97device = &ac97Device;
+    volatile unsigned char *pb = (unsigned char *)pac97device->mmio;
 
-	unsigned short bufferControl = 0x8000;
-	if (isFinal) 
-		bufferControl |= 0x4000;
+    unsigned short bufferControl = 0x8000;
+    if (isFinal)
+        bufferControl |= 0x4000;
 
-	unsigned int address = MmGetPhysicalAddress((PVOID)buffer);
-	unsigned int wordCount = bufferLength / 2;
+    unsigned int address = MmGetPhysicalAddress((PVOID)buffer);
+    unsigned int wordCount = bufferLength / 2;
 
-	pac97device->pcmOutDescriptor[pac97device->nextDescriptor].bufferStartAddress    = address;
-	pac97device->pcmOutDescriptor[pac97device->nextDescriptor].bufferLengthInSamples = wordCount;
-	pac97device->pcmOutDescriptor[pac97device->nextDescriptor].bufferControl         = bufferControl;
-	pb[0x115] = pac97device->nextDescriptor; // set last active descriptor
-	analogBufferCount++;
+    pac97device->pcmOutDescriptor[pac97device->nextDescriptor].bufferStartAddress = address;
+    pac97device->pcmOutDescriptor[pac97device->nextDescriptor].bufferLengthInSamples = wordCount;
+    pac97device->pcmOutDescriptor[pac97device->nextDescriptor].bufferControl = bufferControl;
+    pb[0x115] = pac97device->nextDescriptor; // set last active descriptor
+    analogBufferCount++;
 
-	pac97device->pcmSpdifDescriptor[pac97device->nextDescriptor].bufferStartAddress    = address;
-	pac97device->pcmSpdifDescriptor[pac97device->nextDescriptor].bufferLengthInSamples = wordCount;
-	pac97device->pcmSpdifDescriptor[pac97device->nextDescriptor].bufferControl         = bufferControl;
-	pb[0x175] = pac97device->nextDescriptor; // set last active descriptor
-	digitalBufferCount++;
+    pac97device->pcmSpdifDescriptor[pac97device->nextDescriptor].bufferStartAddress = address;
+    pac97device->pcmSpdifDescriptor[pac97device->nextDescriptor].bufferLengthInSamples = wordCount;
+    pac97device->pcmSpdifDescriptor[pac97device->nextDescriptor].bufferControl = bufferControl;
+    pb[0x175] = pac97device->nextDescriptor; // set last active descriptor
+    digitalBufferCount++;
 
-	// increment to the next buffer descriptor (rolling around to 0 once you get to 31)
-	pac97device->nextDescriptor = (pac97device->nextDescriptor + 1) % 32;
+    // increment to the next buffer descriptor (rolling around to 0 once you get to 31)
+    pac97device->nextDescriptor = (pac97device->nextDescriptor + 1) % 32;
 }

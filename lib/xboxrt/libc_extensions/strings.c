@@ -2,7 +2,8 @@
 
 // SPDX-FileCopyrightText: 2015 espes
 
-int ffs(int mask) {
+int ffs(int mask)
+{
     if (mask == 0)
         return 0;
 

@@ -9,12 +9,10 @@
 #include <stdint.h>
 #include <windows.h>
 
-typedef struct _EXCEPTION_REGISTRATION
-{
+typedef struct _EXCEPTION_REGISTRATION {
     struct _EXCEPTION_REGISTRATION *prev;
     void *handler;
 } EXCEPTION_REGISTRATION, *PEXCEPTION_REGISTRATION;
-
 
 #define GetExceptionCode _exception_code
 
@@ -24,8 +22,7 @@ typedef struct _EXCEPTION_REGISTRATION
 #define EXCEPTION_CONTINUE_SEARCH 0
 #define EXCEPTION_CONTINUE_EXECUTION (-1)
 
-typedef enum _EXCEPTION_DISPOSITION
-{
+typedef enum _EXCEPTION_DISPOSITION {
     ExceptionContinueExecution = 0,
     ExceptionContinueSearch = 1,
     ExceptionNestedException = 2,

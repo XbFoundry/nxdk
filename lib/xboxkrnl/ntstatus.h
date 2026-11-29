@@ -4,7 +4,6 @@
 // SPDX-FileCopyrightText: 2021 RadWolfie
 // SPDX-FileCopyrightText: 2022 Ryan Wendland
 
-
 #ifndef _NTSTATUS_
 #define _NTSTATUS_
 
@@ -86,4 +85,3 @@
 #define STATUS_IMAGE_MEDIA_TYPE_VIOLATION ((DWORD)0xC0050002L)
 
 #endif
-

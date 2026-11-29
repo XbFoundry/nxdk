@@ -38,8 +38,6 @@
 #define TRUE 1
 #define FALSE 0
 
-
-
 /**
  * Names of the various vertex/fragment program register files, etc.
  *
@@ -51,58 +49,53 @@
  * be "uniform" variables since they can only be set outside glBegin/End.
  * They're also all stored in the same Parameters array.
  */
-typedef enum
-{
-   PROGRAM_TEMPORARY,   /**< machine->Temporary[] */
-   PROGRAM_INPUT,       /**< machine->Inputs[] */
-   PROGRAM_OUTPUT,      /**< machine->Outputs[] */
-   // PROGRAM_VARYING,     /**< machine->Inputs[]/Outputs[] */
-   // PROGRAM_LOCAL_PARAM, /**< gl_program->LocalParams[] */
-   PROGRAM_ENV_PARAM,   /**< gl_program->Parameters[] */
-   // PROGRAM_STATE_VAR,   /**< gl_program->Parameters[] */
-   // PROGRAM_NAMED_PARAM, /**< gl_program->Parameters[] */
-   // PROGRAM_CONSTANT,    /**< gl_program->Parameters[] */
-   // PROGRAM_UNIFORM,     /**< gl_program->Parameters[] */
-   // PROGRAM_WRITE_ONLY,  /**< A dummy, write-only register */
-   PROGRAM_ADDRESS,     /**< machine->AddressReg */
-   // PROGRAM_SAMPLER,     /**< for shader samplers, compile-time only */
-   // PROGRAM_SYSTEM_VALUE,/**< InstanceId, PrimitiveID, etc. */
-   PROGRAM_UNDEFINED,   /**< Invalid/TBD value */
-   PROGRAM_FILE_MAX
+typedef enum {
+    PROGRAM_TEMPORARY, /**< machine->Temporary[] */
+    PROGRAM_INPUT,     /**< machine->Inputs[] */
+    PROGRAM_OUTPUT,    /**< machine->Outputs[] */
+    // PROGRAM_VARYING,     /**< machine->Inputs[]/Outputs[] */
+    // PROGRAM_LOCAL_PARAM, /**< gl_program->LocalParams[] */
+    PROGRAM_ENV_PARAM, /**< gl_program->Parameters[] */
+    // PROGRAM_STATE_VAR,   /**< gl_program->Parameters[] */
+    // PROGRAM_NAMED_PARAM, /**< gl_program->Parameters[] */
+    // PROGRAM_CONSTANT,    /**< gl_program->Parameters[] */
+    // PROGRAM_UNIFORM,     /**< gl_program->Parameters[] */
+    // PROGRAM_WRITE_ONLY,  /**< A dummy, write-only register */
+    PROGRAM_ADDRESS, /**< machine->AddressReg */
+    // PROGRAM_SAMPLER,     /**< for shader samplers, compile-time only */
+    // PROGRAM_SYSTEM_VALUE,/**< InstanceId, PrimitiveID, etc. */
+    PROGRAM_UNDEFINED, /**< Invalid/TBD value */
+    PROGRAM_FILE_MAX
 } gl_register_file;
-
 
 /**
  * Indexes for vertex program result attributes.  Note that
  * _mesa_vert_result_to_frag_attrib() and _mesa_frag_attrib_to_vert_result() make
  * assumptions about the layout of this enum.
  */
-typedef enum
-{
-   VERT_RESULT_HPOS = 0,
-   VERT_RESULT_COL0 = 1,
-   VERT_RESULT_COL1 = 2,
-   VERT_RESULT_FOGC = 3,
-   VERT_RESULT_TEX0 = 4,
-   VERT_RESULT_TEX1 = 5,
-   VERT_RESULT_TEX2 = 6,
-   VERT_RESULT_TEX3 = 7,
-   VERT_RESULT_TEX4 = 8,
-   VERT_RESULT_TEX5 = 9,
-   VERT_RESULT_TEX6 = 10,
-   VERT_RESULT_TEX7 = 11,
-   VERT_RESULT_PSIZ = 12,
-   VERT_RESULT_BFC0 = 13,
-   VERT_RESULT_BFC1 = 14,
-   VERT_RESULT_EDGE = 15,
-   VERT_RESULT_CLIP_VERTEX = 16,
-   VERT_RESULT_CLIP_DIST0 = 17,
-   VERT_RESULT_CLIP_DIST1 = 18,
-   VERT_RESULT_VAR0 = 19,  /**< shader varying */
-   VERT_RESULT_MAX = (VERT_RESULT_VAR0 + MAX_VARYING)
+typedef enum {
+    VERT_RESULT_HPOS = 0,
+    VERT_RESULT_COL0 = 1,
+    VERT_RESULT_COL1 = 2,
+    VERT_RESULT_FOGC = 3,
+    VERT_RESULT_TEX0 = 4,
+    VERT_RESULT_TEX1 = 5,
+    VERT_RESULT_TEX2 = 6,
+    VERT_RESULT_TEX3 = 7,
+    VERT_RESULT_TEX4 = 8,
+    VERT_RESULT_TEX5 = 9,
+    VERT_RESULT_TEX6 = 10,
+    VERT_RESULT_TEX7 = 11,
+    VERT_RESULT_PSIZ = 12,
+    VERT_RESULT_BFC0 = 13,
+    VERT_RESULT_BFC1 = 14,
+    VERT_RESULT_EDGE = 15,
+    VERT_RESULT_CLIP_VERTEX = 16,
+    VERT_RESULT_CLIP_DIST0 = 17,
+    VERT_RESULT_CLIP_DIST1 = 18,
+    VERT_RESULT_VAR0 = 19, /**< shader varying */
+    VERT_RESULT_MAX = (VERT_RESULT_VAR0 + MAX_VARYING)
 } gl_vert_result;
-
-
 
 // #include "main/glheader.h"
 // #include "main/config.h"
@@ -639,11 +632,11 @@ struct gl_config
  * \name Bit flags used for updating material values.
  */
 /*@{*/
-#define MAT_ATTRIB_FRONT_AMBIENT           0 
+#define MAT_ATTRIB_FRONT_AMBIENT           0
 #define MAT_ATTRIB_BACK_AMBIENT            1
-#define MAT_ATTRIB_FRONT_DIFFUSE           2 
+#define MAT_ATTRIB_FRONT_DIFFUSE           2
 #define MAT_ATTRIB_BACK_DIFFUSE            3
-#define MAT_ATTRIB_FRONT_SPECULAR          4 
+#define MAT_ATTRIB_FRONT_SPECULAR          4
 #define MAT_ATTRIB_BACK_SPECULAR           5
 #define MAT_ATTRIB_FRONT_EMISSION          6
 #define MAT_ATTRIB_BACK_EMISSION           7
@@ -653,12 +646,12 @@ struct gl_config
 #define MAT_ATTRIB_BACK_INDEXES            11
 #define MAT_ATTRIB_MAX                     12
 
-#define MAT_ATTRIB_AMBIENT(f)  (MAT_ATTRIB_FRONT_AMBIENT+(f))  
-#define MAT_ATTRIB_DIFFUSE(f)  (MAT_ATTRIB_FRONT_DIFFUSE+(f))  
-#define MAT_ATTRIB_SPECULAR(f) (MAT_ATTRIB_FRONT_SPECULAR+(f)) 
-#define MAT_ATTRIB_EMISSION(f) (MAT_ATTRIB_FRONT_EMISSION+(f)) 
+#define MAT_ATTRIB_AMBIENT(f)  (MAT_ATTRIB_FRONT_AMBIENT+(f))
+#define MAT_ATTRIB_DIFFUSE(f)  (MAT_ATTRIB_FRONT_DIFFUSE+(f))
+#define MAT_ATTRIB_SPECULAR(f) (MAT_ATTRIB_FRONT_SPECULAR+(f))
+#define MAT_ATTRIB_EMISSION(f) (MAT_ATTRIB_FRONT_EMISSION+(f))
 #define MAT_ATTRIB_SHININESS(f)(MAT_ATTRIB_FRONT_SHININESS+(f))
-#define MAT_ATTRIB_INDEXES(f)  (MAT_ATTRIB_FRONT_INDEXES+(f))  
+#define MAT_ATTRIB_INDEXES(f)  (MAT_ATTRIB_FRONT_INDEXES+(f))
 
 #define MAT_INDEX_AMBIENT  0
 #define MAT_INDEX_DIFFUSE  1
@@ -676,7 +669,6 @@ struct gl_config
 #define MAT_BIT_BACK_SHININESS        (1<<MAT_ATTRIB_BACK_SHININESS)
 #define MAT_BIT_FRONT_INDEXES         (1<<MAT_ATTRIB_FRONT_INDEXES)
 #define MAT_BIT_BACK_INDEXES          (1<<MAT_ATTRIB_BACK_INDEXES)
-
 
 #define FRONT_MATERIAL_BITS (MAT_BIT_FRONT_EMISSION |   \
                  MAT_BIT_FRONT_AMBIENT |    \
@@ -737,7 +729,7 @@ struct gl_light
    GLfloat QuadraticAttenuation;
    GLboolean Enabled;       /**< On/off flag */
 
-   /** 
+   /**
     * \name Derived fields
     */
    /*@{*/
@@ -802,7 +794,7 @@ struct gl_colorbuffer_attrib
 
    GLenum DrawBuffer[MAX_DRAW_BUFFERS]; /**< Which buffer to draw into */
 
-   /** 
+   /**
     * \name alpha testing
     */
    /*@{*/
@@ -812,7 +804,7 @@ struct gl_colorbuffer_attrib
    GLclampf AlphaRef;           /**< Alpha reference value */
    /*@}*/
 
-   /** 
+   /**
     * \name Blending
     */
    /*@{*/
@@ -845,7 +837,7 @@ struct gl_colorbuffer_attrib
    GLboolean _BlendEquationPerBuffer;
    /*@}*/
 
-   /** 
+   /**
     * \name Logic op
     */
    /*@{*/
@@ -873,7 +865,7 @@ struct gl_current_attrib
    /**
     * \name Current vertex attributes.
     * \note Values are valid only after FLUSH_VERTICES has been called.
-    * \note Index and Edgeflag current values are stored as floats in the 
+    * \note Index and Edgeflag current values are stored as floats in the
     * SIX and SEVEN attribute slots.
     */
    GLfloat Attrib[VERT_ATTRIB_MAX][4];  /**< Position, color, texcoords, etc */
@@ -913,7 +905,7 @@ struct gl_depthbuffer_attrib
 struct gl_eval_attrib
 {
    /**
-    * \name Enable bits 
+    * \name Enable bits
     */
    /*@{*/
    GLboolean Map1Color4;
@@ -938,7 +930,7 @@ struct gl_eval_attrib
    GLboolean Map2Attrib[16];  /* GL_NV_vertex_program */
    GLboolean AutoNormal;
    /*@}*/
-   
+
    /**
     * \name Map Grid endpoints and divisions and calculated du values
     */
@@ -972,9 +964,9 @@ struct gl_fog_attrib
 };
 
 
-/** 
+/**
  * Hint attribute group (GL_HINT_BIT).
- * 
+ *
  * Values are always one of GL_FASTEST, GL_NICEST, or GL_DONT_CARE.
  */
 struct gl_hint_attrib
@@ -1017,11 +1009,11 @@ struct gl_light_attrib
 
    struct gl_light EnabledList;         /**< List sentinel */
 
-   /** 
-    * Derived state for optimizations: 
+   /**
+    * Derived state for optimizations:
     */
    /*@{*/
-   GLboolean _NeedEyeCoords;        
+   GLboolean _NeedEyeCoords;
    GLboolean _NeedVertices;     /**< Use fast shader? */
    GLfloat _BaseColor[2][3];
    /*@}*/
@@ -1470,8 +1462,8 @@ struct gl_texture_unit
    /** Current sampler object (GL_ARB_sampler_objects) */
    struct gl_sampler_object *Sampler;
 
-   /** 
-    * \name GL_EXT_texture_env_combine 
+   /**
+    * \name GL_EXT_texture_env_combine
     */
    struct gl_tex_env_combine_state Combine;
 
@@ -1773,7 +1765,7 @@ struct gl_2d_map
  */
 struct gl_evaluators
 {
-   /** 
+   /**
     * \name 1-D maps
     */
    /*@{*/
@@ -1789,8 +1781,8 @@ struct gl_evaluators
    struct gl_1d_map Map1Attrib[16];  /**< GL_NV_vertex_program */
    /*@}*/
 
-   /** 
-    * \name 2-D maps 
+   /**
+    * \name 2-D maps
     */
    /*@{*/
    struct gl_2d_map Map2Vertex3;
@@ -2441,8 +2433,7 @@ struct gl_shader_program
     * \c NULL.
     */
    struct gl_shader *_LinkedShaders[MESA_SHADER_TYPES];
-};   
-
+};
 
 #define GLSL_DUMP      0x1  /**< Dump shaders to stdout */
 #define GLSL_LOG       0x2  /**< Write shaders to files */
@@ -2587,7 +2578,7 @@ struct gl_shared_state
 
    /**
     * \name Thread safety and statechange notification for texture
-    * objects. 
+    * objects.
     *
     * \todo Improve the granularity of locking.
     */
@@ -2814,7 +2805,7 @@ struct gl_program_constants
 struct gl_constants
 {
    GLint MaxTextureMbytes;      /**< Max memory per image, in MB */
-   GLint MaxTextureLevels;      /**< Max mipmap levels. */ 
+   GLint MaxTextureLevels;      /**< Max mipmap levels. */
    GLint Max3DTextureLevels;    /**< Max mipmap levels for 3D textures */
    GLint MaxCubeTextureLevels;  /**< Max mipmap levels for cube textures */
    GLint MaxArrayTextureLayers; /**< Max layers in array textures */
@@ -3143,7 +3134,7 @@ struct gl_matrix_stack
 
 
 /**
- * \name Bits for image transfer operations 
+ * \name Bits for image transfer operations
  * \sa __struct gl_contextRec::ImageTransferState.
  */
 /*@{*/
@@ -3159,7 +3150,7 @@ struct gl_matrix_stack
             IMAGE_MAP_COLOR_BIT)
 
 /**
- * \name Bits to indicate what state has changed.  
+ * \name Bits to indicate what state has changed.
  */
 /*@{*/
 #define _NEW_MODELVIEW         (1 << 0)   /**< gl_context::ModelView */
@@ -3206,7 +3197,7 @@ struct gl_matrix_stack
 
 /**
  * \name A bunch of flags that we think might be useful to drivers.
- * 
+ *
  * Set in the __struct gl_contextRec::_TriangleCaps bitfield.
  */
 /*@{*/
@@ -3253,7 +3244,7 @@ struct gl_matrix_stack
  * worthwhile adding a tnl private structure just to hold this one bit
  * of information:
  */
-#define DLIST_DANGLING_REFS     0x1 
+#define DLIST_DANGLING_REFS     0x1
 
 
 /** Opaque declaration of display list payload data type */
@@ -3289,7 +3280,7 @@ struct gl_dlist_state
 
    GLubyte ActiveAttribSize[VERT_ATTRIB_MAX];
    GLfloat CurrentAttrib[VERT_ATTRIB_MAX][4];
-   
+
    GLubyte ActiveMaterialSize[MAT_ATTRIB_MAX];
    GLfloat CurrentMaterial[MAT_ATTRIB_MAX][4];
 
@@ -3474,7 +3465,7 @@ struct gl_context
    /*@}*/
 
    /** \name Renderer attribute groups
-    * 
+    *
     * We define a struct for each attribute group to make pushing and popping
     * attributes easy.  Also it's a good organization.
     */
@@ -3594,7 +3585,7 @@ struct gl_context
    GLfloat _EyeZDir[3];
    GLfloat _ModelViewInvScale;
    GLboolean _NeedEyeCoords;
-   GLboolean _ForceEyeCoords; 
+   GLboolean _ForceEyeCoords;
 
    GLuint TextureStateTimestamp; /**< detect changes to shared state */
 
@@ -3610,7 +3601,7 @@ struct gl_context
 
    GLboolean TextureFormatSupported[MESA_FORMAT_COUNT];
 
-   /** 
+   /**
     * Use dp4 (rather than mul/mad) instructions for position
     * transformation?
     */
@@ -3619,7 +3610,7 @@ struct gl_context
    GLboolean RasterDiscard;  /**< GL_RASTERIZER_DISCARD */
 
    /**
-    * \name Hooks for module contexts.  
+    * \name Hooks for module contexts.
     *
     * These will eventually live in the driver or elsewhere.
     */
@@ -3633,18 +3624,17 @@ struct gl_context
    /*@}*/
 };
 
-
 #ifdef DEBUG
 extern int MESA_VERBOSE;
 extern int MESA_DEBUG_FLAGS;
-# define MESA_FUNCTION __FUNCTION__
+#define MESA_FUNCTION __FUNCTION__
 #else
-# define MESA_VERBOSE 0
-# define MESA_DEBUG_FLAGS 0
-# define MESA_FUNCTION "a function"
-# ifndef NDEBUG
-#  define NDEBUG
-# endif
+#define MESA_VERBOSE 0
+#define MESA_DEBUG_FLAGS 0
+#define MESA_FUNCTION "a function"
+#ifndef NDEBUG
+#define NDEBUG
+#endif
 #endif
 
 
@@ -3676,8 +3666,6 @@ enum _debug
    DEBUG_INCOMPLETE_TEXTURE     = (1 << 2),
    DEBUG_INCOMPLETE_FBO         = (1 << 3)
 };
-
-
 
 #endif
 

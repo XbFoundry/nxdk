@@ -6,7 +6,7 @@
 #include <string.h>
 #include <xboxkrnl/xboxkrnl.h>
 
-void nxGetCurrentXbeNtPath (char *path)
+void nxGetCurrentXbeNtPath(char *path)
 {
     // Retrieve the XBE path
     strncpy(path, XeImageFileName->Buffer, XeImageFileName->Length);

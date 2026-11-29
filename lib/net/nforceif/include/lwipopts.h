@@ -534,7 +534,6 @@ extern unsigned char debug_flags;
 #endif
 #define LWIP_DBG_TYPES_ON debug_flags
 
-
 #define ETHARP_DEBUG LWIP_DBG_ON
 
 #endif /* LWIP_LWIPOPTS_H */
