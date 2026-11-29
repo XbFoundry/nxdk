@@ -12,10 +12,10 @@ extern struct netif *g_pnetif;
 
 int main(void)
 {
-    XVideoSetMode(640,480,32,REFRESH_DEFAULT);
+    XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
 
 #if DEBUGGING
-    asm volatile ("jmp .");
+    asm volatile("jmp .");
     debug_flags = LWIP_DBG_ON;
 #else
     debug_flags = 0;

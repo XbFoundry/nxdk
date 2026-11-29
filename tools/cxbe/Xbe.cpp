@@ -408,13 +408,14 @@ Xbe::Xbe(class Exe *x_Exe, const char *x_szTitle, bool x_bRetail, const std::vec
                     m_SectionHeader[v].dwVirtualSize =
                         x_Exe->m_SectionHeader[v + 1].m_virtual_addr -
                         x_Exe->m_SectionHeader[v].m_virtual_addr;
-                else {
+                else
+                {
                     m_SectionHeader[v].dwVirtualSize =
                         RoundUp(x_Exe->m_SectionHeader[v].m_virtual_size, 4);
 
                     // force virtual size to be at least as large as the raw size
-                    m_SectionHeader[v].dwVirtualSize = std::max(m_SectionHeader[v].dwSizeofRaw,
-                        m_SectionHeader[v].dwVirtualSize);
+                    m_SectionHeader[v].dwVirtualSize =
+                        std::max(m_SectionHeader[v].dwSizeofRaw, m_SectionHeader[v].dwVirtualSize);
                 }
 
                 SectionCursor += RoundUp(m_SectionHeader[v].dwSizeofRaw, 0x1000);

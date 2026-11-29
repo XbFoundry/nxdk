@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <xboxkrnl/xboxkrnl.h>
 
-bool nxFormatVolume (const char *volumePath, uint32_t bytesPerCluster)
+bool nxFormatVolume(const char *volumePath, uint32_t bytesPerCluster)
 {
     ANSI_STRING volumePathStr;
     OBJECT_ATTRIBUTES objattr;

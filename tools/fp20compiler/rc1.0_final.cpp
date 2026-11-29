@@ -32,7 +32,8 @@ void FinalProductStruct::ZeroOut()
     f.Init(zero, MAP_UNSIGNED_IDENTITY);
 }
 
-static void ValidateRgbInputRegister(RegisterEnum& reg, bool isEorF, bool hasProduct) {
+static void ValidateRgbInputRegister(RegisterEnum &reg, bool isEorF, bool hasProduct)
+{
     if (RCP_NONE == reg.bits.channel)
         reg.bits.channel = RCP_RGB;
 
@@ -51,7 +52,8 @@ static void ValidateRgbInputRegister(RegisterEnum& reg, bool isEorF, bool hasPro
     }
 }
 
-static void ValidateAlphaInputRegister(RegisterEnum& reg) {
+static void ValidateAlphaInputRegister(RegisterEnum &reg)
+{
     if (RCP_NONE == reg.bits.channel)
         reg.bits.channel = RCP_ALPHA;
 
@@ -69,8 +71,7 @@ void FinalCombinerStruct::Validate()
 {
     if (REG_SPARE0_PLUS_SECONDARY_COLOR == rgb.a.reg.bits.name &&
         REG_SPARE0_PLUS_SECONDARY_COLOR != rgb.b.reg.bits.name &&
-        REG_ZERO == rgb.c.reg.bits.name && MAP_UNSIGNED_IDENTITY == rgb.c.map)
-    {
+        REG_ZERO == rgb.c.reg.bits.name && MAP_UNSIGNED_IDENTITY == rgb.c.map) {
         MappedRegisterStruct temp;
         temp = rgb.a;
         rgb.a = rgb.b;
@@ -80,8 +81,7 @@ void FinalCombinerStruct::Validate()
     if (REG_SPARE0_PLUS_SECONDARY_COLOR == rgb.a.reg.bits.name &&
         REG_ZERO == rgb.b.reg.bits.name && MAP_UNSIGNED_INVERT == rgb.b.map &&
         REG_ZERO == rgb.c.reg.bits.name && MAP_UNSIGNED_IDENTITY == rgb.c.map &&
-        REG_SPARE0_PLUS_SECONDARY_COLOR != rgb.d.reg.bits.name)
-    {
+        REG_SPARE0_PLUS_SECONDARY_COLOR != rgb.d.reg.bits.name) {
         MappedRegisterStruct temp;
         temp = rgb.a;
         rgb.a = rgb.d;
@@ -101,13 +101,14 @@ void FinalCombinerStruct::Validate()
     ValidateAlphaInputRegister(alpha.g.reg);
 }
 
-static void GenerateFinalInput(char var, MappedRegisterStruct reg) {
+static void GenerateFinalInput(char var, MappedRegisterStruct reg)
+{
     int num = (var >= 'E') ? 1 : 0;
     printf("MASK(NV097_SET_COMBINER_SPECULAR_FOG_CW%d_%c_SOURCE, %s)", num, var, GetRegisterNameString(reg.reg.bits.name));
     printf(" | MASK(NV097_SET_COMBINER_SPECULAR_FOG_CW%d_%c_ALPHA, %d)", num, var,
-            reg.reg.bits.channel == RCP_ALPHA);
+           reg.reg.bits.channel == RCP_ALPHA);
     printf(" | MASK(NV097_SET_COMBINER_SPECULAR_FOG_CW%d_%c_INVERSE, %d)", num, var,
-            (reg.map == MAP_UNSIGNED_INVERT));
+           (reg.map == MAP_UNSIGNED_INVERT));
 }
 
 void FinalCombinerStruct::Invoke()

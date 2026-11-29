@@ -137,7 +137,7 @@ class Exe : public Error
 
   protected:
     // protected default constructor
-    Exe(){};
+    Exe() {};
 
     // constructor initialization
     void ConstructorInit();

@@ -19,7 +19,7 @@ extern "C" {
  * (e.g. like \Device\CdRom0\default.xbe).
  * @param path Address of the buffer (with at least MAX_PATH length) where the path will be stored
  */
-void nxGetCurrentXbeNtPath (char *path);
+void nxGetCurrentXbeNtPath(char *path);
 
 #ifdef __cplusplus
 }

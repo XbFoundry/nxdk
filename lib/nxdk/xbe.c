@@ -6,7 +6,7 @@
 #include <string.h>
 #include <winnt.h>
 
-PXBE_SECTION_HEADER nxXbeGetSectionByName (const char *name)
+PXBE_SECTION_HEADER nxXbeGetSectionByName(const char *name)
 {
     for (DWORD i = 0; i < CURRENT_XBE_HEADER->NumberOfSections; i++) {
         XBE_SECTION_HEADER *const sectionHeader = &CURRENT_XBE_HEADER->PointerToSectionTable[i];

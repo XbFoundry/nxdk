@@ -17,7 +17,6 @@
 #include <lwip/timeouts.h>
 #include <xboxkrnl/xboxkrnl.h>
 
-
 err_t nvnetif_init(struct netif *netif);
 
 struct netif *g_pnetif;
@@ -44,31 +43,32 @@ int nxNetInit(const nx_net_parameters_t *parameters)
 
         if (configSector.dhcpFlags & NXDK_NETWORK_CONFIG_MANUAL_IP) {
             ipv4_dhcp = false;
-            IP4_ADDR(&ipaddr, configSector.manual.ip >>  0 & 0xff,
-                             (configSector.manual.ip >>  8 & 0xff),
-                             (configSector.manual.ip >> 16 & 0xff),
-                             (configSector.manual.ip >> 24 & 0xff));
-            IP4_ADDR(&gateway, configSector.manual.defaultGateway >>  0 & 0xff,
-                              (configSector.manual.defaultGateway >>  8 & 0xff),
-                              (configSector.manual.defaultGateway >> 16 & 0xff),
-                              (configSector.manual.defaultGateway >> 24 & 0xff));
-            IP4_ADDR(&netmask, configSector.manual.subnetMask >>  0 & 0xff,
-                              (configSector.manual.subnetMask >>  8 & 0xff),
-                              (configSector.manual.subnetMask >> 16 & 0xff),
-                              (configSector.manual.subnetMask >> 24 & 0xff));;
+            IP4_ADDR(&ipaddr, configSector.manual.ip >> 0 & 0xff,
+                     (configSector.manual.ip >> 8 & 0xff),
+                     (configSector.manual.ip >> 16 & 0xff),
+                     (configSector.manual.ip >> 24 & 0xff));
+            IP4_ADDR(&gateway, configSector.manual.defaultGateway >> 0 & 0xff,
+                     (configSector.manual.defaultGateway >> 8 & 0xff),
+                     (configSector.manual.defaultGateway >> 16 & 0xff),
+                     (configSector.manual.defaultGateway >> 24 & 0xff));
+            IP4_ADDR(&netmask, configSector.manual.subnetMask >> 0 & 0xff,
+                     (configSector.manual.subnetMask >> 8 & 0xff),
+                     (configSector.manual.subnetMask >> 16 & 0xff),
+                     (configSector.manual.subnetMask >> 24 & 0xff));
+            ;
         } else {
             ipv4_dhcp = true;
         }
 
         if (configSector.dhcpFlags & NXDK_NETWORK_CONFIG_MANUAL_DNS) {
-            IP4_ADDR(&dns[0].u_addr.ip4, configSector.manual.primaryDns >>  0 & 0xff,
-                                 (configSector.manual.primaryDns >>  8 & 0xff),
-                                 (configSector.manual.primaryDns >> 16 & 0xff),
-                                 (configSector.manual.primaryDns >> 24 & 0xff));
-            IP4_ADDR(&dns[1].u_addr.ip4, configSector.manual.secondaryDns >>  0 & 0xff,
-                                 (configSector.manual.secondaryDns >>  8 & 0xff),
-                                 (configSector.manual.secondaryDns >> 16 & 0xff),
-                                 (configSector.manual.secondaryDns >> 24 & 0xff));
+            IP4_ADDR(&dns[0].u_addr.ip4, configSector.manual.primaryDns >> 0 & 0xff,
+                     (configSector.manual.primaryDns >> 8 & 0xff),
+                     (configSector.manual.primaryDns >> 16 & 0xff),
+                     (configSector.manual.primaryDns >> 24 & 0xff));
+            IP4_ADDR(&dns[1].u_addr.ip4, configSector.manual.secondaryDns >> 0 & 0xff,
+                     (configSector.manual.secondaryDns >> 8 & 0xff),
+                     (configSector.manual.secondaryDns >> 16 & 0xff),
+                     (configSector.manual.secondaryDns >> 24 & 0xff));
             dns[0].type = IPADDR_TYPE_V4;
             dns[1].type = IPADDR_TYPE_V4;
         }
@@ -76,18 +76,18 @@ int nxNetInit(const nx_net_parameters_t *parameters)
         ipv4_dhcp = true;
     } else if (parameters->ipv4_mode == NX_NET_STATIC) {
         ipv4_dhcp = false;
-        IP4_ADDR(&ipaddr, parameters->ipv4_ip >>  0 & 0xff,
-                         (parameters->ipv4_ip >>  8 & 0xff),
-                         (parameters->ipv4_ip >> 16 & 0xff),
-                         (parameters->ipv4_ip >> 24 & 0xff));
-        IP4_ADDR(&gateway, parameters->ipv4_gateway >>  0 & 0xff,
-                          (parameters->ipv4_gateway >>  8 & 0xff),
-                          (parameters->ipv4_gateway >> 16 & 0xff),
-                          (parameters->ipv4_gateway >> 24 & 0xff));
-        IP4_ADDR(&netmask, parameters->ipv4_netmask >>  0 & 0xff,
-                          (parameters->ipv4_netmask >>  8 & 0xff),
-                          (parameters->ipv4_netmask >> 16 & 0xff),
-                          (parameters->ipv4_netmask >> 24 & 0xff));
+        IP4_ADDR(&ipaddr, parameters->ipv4_ip >> 0 & 0xff,
+                 (parameters->ipv4_ip >> 8 & 0xff),
+                 (parameters->ipv4_ip >> 16 & 0xff),
+                 (parameters->ipv4_ip >> 24 & 0xff));
+        IP4_ADDR(&gateway, parameters->ipv4_gateway >> 0 & 0xff,
+                 (parameters->ipv4_gateway >> 8 & 0xff),
+                 (parameters->ipv4_gateway >> 16 & 0xff),
+                 (parameters->ipv4_gateway >> 24 & 0xff));
+        IP4_ADDR(&netmask, parameters->ipv4_netmask >> 0 & 0xff,
+                 (parameters->ipv4_netmask >> 8 & 0xff),
+                 (parameters->ipv4_netmask >> 16 & 0xff),
+                 (parameters->ipv4_netmask >> 24 & 0xff));
     } else {
         assert(false);
         return -1;
@@ -131,14 +131,14 @@ int nxNetInit(const nx_net_parameters_t *parameters)
 
     if (parameters) {
         if (parameters->ipv4_dns1 != 0 || parameters->ipv4_dns2 != 0) {
-            IP4_ADDR(&dns[0].u_addr.ip4, parameters->ipv4_dns1 >>  0 & 0xff,
-                                 (parameters->ipv4_dns1 >>  8 & 0xff),
-                                 (parameters->ipv4_dns1 >> 16 & 0xff),
-                                 (parameters->ipv4_dns1 >> 24 & 0xff));
-            IP4_ADDR(&dns[1].u_addr.ip4, parameters->ipv4_dns2 >>  0 & 0xff,
-                                 (parameters->ipv4_dns2 >>  8 & 0xff),
-                                 (parameters->ipv4_dns2 >> 16 & 0xff),
-                                 (parameters->ipv4_dns2 >> 24 & 0xff));
+            IP4_ADDR(&dns[0].u_addr.ip4, parameters->ipv4_dns1 >> 0 & 0xff,
+                     (parameters->ipv4_dns1 >> 8 & 0xff),
+                     (parameters->ipv4_dns1 >> 16 & 0xff),
+                     (parameters->ipv4_dns1 >> 24 & 0xff));
+            IP4_ADDR(&dns[1].u_addr.ip4, parameters->ipv4_dns2 >> 0 & 0xff,
+                     (parameters->ipv4_dns2 >> 8 & 0xff),
+                     (parameters->ipv4_dns2 >> 16 & 0xff),
+                     (parameters->ipv4_dns2 >> 24 & 0xff));
             dns[0].type = IPADDR_TYPE_V4;
             dns[1].type = IPADDR_TYPE_V4;
         }

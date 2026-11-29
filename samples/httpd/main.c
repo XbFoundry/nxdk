@@ -12,17 +12,18 @@ extern struct netif *g_pnetif;
 
 int main(void)
 {
-	XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
+    XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
 
-	nxNetInit(NULL);
+    nxNetInit(NULL);
 
-	debugPrint("\n");
-	debugPrint("IP address.. %s\n", ip4addr_ntoa(netif_ip4_addr(g_pnetif)));
-	debugPrint("Mask........ %s\n", ip4addr_ntoa(netif_ip4_netmask(g_pnetif)));
-	debugPrint("Gateway..... %s\n", ip4addr_ntoa(netif_ip4_gw(g_pnetif)));
-	debugPrint("\n");
+    debugPrint("\n");
+    debugPrint("IP address.. %s\n", ip4addr_ntoa(netif_ip4_addr(g_pnetif)));
+    debugPrint("Mask........ %s\n", ip4addr_ntoa(netif_ip4_netmask(g_pnetif)));
+    debugPrint("Gateway..... %s\n", ip4addr_ntoa(netif_ip4_gw(g_pnetif)));
+    debugPrint("\n");
 
-	http_server_netconn_init();
-	while (1) NtYieldExecution();
-	return 0;
+    http_server_netconn_init();
+    while (1)
+        NtYieldExecution();
+    return 0;
 }

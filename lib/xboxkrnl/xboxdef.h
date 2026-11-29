@@ -52,8 +52,7 @@ typedef __builtin_va_list VA_LIST;
 
 typedef ULONG_PTR DWORD_PTR;
 
-typedef struct _FLOATING_SAVE_AREA
-{
+typedef struct _FLOATING_SAVE_AREA {
     WORD ControlWord;
     WORD StatusWord;
     WORD TagWord;
@@ -79,8 +78,7 @@ typedef struct _FLOATING_SAVE_AREA
 #define CONTEXT_FLOATING_POINT      (CONTEXT_X86 | 0x00000008)
 #define CONTEXT_EXTENDED_REGISTERS  (CONTEXT_X86 | 0x00000020) // cpu specific extensions
 
-typedef struct _CONTEXT
-{
+typedef struct _CONTEXT {
     DWORD ContextFlags;
     FLOATING_SAVE_AREA FloatSave;
     DWORD Edi;
@@ -107,8 +105,7 @@ typedef struct _CONTEXT
 #define EXCEPTION_UNWIND (EXCEPTION_UNWINDING | EXCEPTION_EXIT_UNWIND | EXCEPTION_TARGET_UNWIND | EXCEPTION_COLLIDED_UNWIND)
 #define EXCEPTION_MAXIMUM_PARAMETERS 15
 
-typedef struct _EXCEPTION_RECORD
-{
+typedef struct _EXCEPTION_RECORD {
     NTSTATUS ExceptionCode;
     ULONG ExceptionFlags;
     struct _EXCEPTION_RECORD *ExceptionRecord;
@@ -120,7 +117,7 @@ typedef struct _EXCEPTION_RECORD
 typedef struct _STRING {
     USHORT Length;
     USHORT MaximumLength;
-    PCHAR  Buffer;
+    PCHAR Buffer;
 } STRING, *PSTRING;
 
 typedef STRING ANSI_STRING, *PANSI_STRING;
@@ -129,8 +126,7 @@ typedef STRING ANSI_STRING, *PANSI_STRING;
  * MS's way to represent a 64-bit signed int on platforms that may not support
  * them directly.
  */
-typedef union _LARGE_INTEGER
-{
+typedef union _LARGE_INTEGER {
     struct
     {
         ULONG LowPart; /**< The low-order 32 bits. */
@@ -148,16 +144,15 @@ typedef union _LARGE_INTEGER
  * MS's way to represent a 64-bit unsigned int on platforms that may not support
  * them directly.
  */
-typedef union _ULARGE_INTEGER
-{
+typedef union _ULARGE_INTEGER {
     struct
     {
-        ULONG LowPart; /**< The low-order 32 bits. */
+        ULONG LowPart;                                  /**< The low-order 32 bits. */
         ULONG HighPart; /**< The high-order 32 bits. */ /**< The high-order 32 bits. */
     };
     struct
     {
-        ULONG LowPart; /**< The low-order 32 bits. */
+        ULONG LowPart;  /**< The low-order 32 bits. */
         ULONG HighPart; /**< The high-order 32 bits. */
     } u;
     ULONGLONG QuadPart; /**< An unsigned 64-bit integer. */
@@ -167,8 +162,7 @@ typedef union _ULARGE_INTEGER
  * Header or descriptor for an entry in a doubly linked list.
  * Initialized by InitializeListHead, members shouldn't be updated manually.
  */
-typedef struct _LIST_ENTRY
-{
+typedef struct _LIST_ENTRY {
     struct _LIST_ENTRY *Flink; /**< Points to the next entry of the list or the header if there is no next entry */
     struct _LIST_ENTRY *Blink; /**< Points to the previous entry of the list or the header if there is no previous entry */
 } LIST_ENTRY, *PLIST_ENTRY;
@@ -176,8 +170,7 @@ typedef struct _LIST_ENTRY
 /**
  * Struct for modelling critical sections in the XBOX-kernel
  */
-typedef struct _RTL_CRITICAL_SECTION
-{
+typedef struct _RTL_CRITICAL_SECTION {
     union {
         struct {
             UCHAR Type;
@@ -208,8 +201,7 @@ typedef struct _RTL_CRITICAL_SECTION
 
 #define DUPLICATE_CLOSE_SOURCE 0x00000001
 
-typedef struct _XBE_SECTION_HEADER
-{
+typedef struct _XBE_SECTION_HEADER {
     DWORD Flags;
     DWORD VirtualAddress;
     DWORD VirtualSize;

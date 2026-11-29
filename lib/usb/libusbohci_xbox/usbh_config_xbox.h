@@ -1,4 +1,4 @@
-/**************************************************************************//**
+/**************************************************************************/ /**
  * @file     usbh_config_xbox.h
  * @version  V1.00
  * @brief    This header file defines the configuration of USB Host library.
@@ -8,8 +8,8 @@
  * Copyright (C) 2021 Ryan Wendland (Xbox port)
  *****************************************************************************/
 
-#ifndef  _USBH_CONFIG_H_
-#define  _USBH_CONFIG_H_
+#ifndef _USBH_CONFIG_H_
+#define _USBH_CONFIG_H_
 
 /*----------------------------------------------------------------------------------------*/
 /*   Hardware settings                                                                    */
@@ -23,7 +23,7 @@
 #define DISABLE_EHCI_IRQ()
 #define IS_EHCI_IRQ_ENABLED()  0
 
-#define ENABLE_OHCI                         /* Enable OHCI host controller                */
+#define ENABLE_OHCI /* Enable OHCI host controller                */
 #define OHCI_PORT_CNT          4            /* Number of OHCI roothub ports               */
 //#define OHCI_PER_PORT_POWER               /* OHCI root hub per port powered             */
 
@@ -93,4 +93,4 @@
 
 #define USBH                 ((USBH_T *)0xFED00000)
 #define HSUSBH               ((HSUSBH_T *)NULL)
-#endif  /* _USBH_CONFIG_H_ */
+#endif /* _USBH_CONFIG_H_ */

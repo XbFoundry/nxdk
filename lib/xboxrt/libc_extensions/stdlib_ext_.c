@@ -13,14 +13,14 @@ once_flag init_flag = ONCE_FLAG_INIT;
 mtx_t rand_mutex;
 unsigned char rand_buffer[116];
 
-static void update_rand_buffer (void)
+static void update_rand_buffer(void)
 {
     LARGE_INTEGER performanceCounter;
     QueryPerformanceCounter(&performanceCounter);
     XcSHAUpdate(rand_buffer, (PUCHAR)&performanceCounter, sizeof(performanceCounter));
 }
 
-void init_rand_s (void)
+void init_rand_s(void)
 {
     mtx_init(&rand_mutex, mtx_plain);
 
@@ -41,7 +41,7 @@ void init_rand_s (void)
 // implementation. The choice of SHA-1 as the algorithm is not ideal, but convenient,
 // as the kernel provides that for us. As the kernel doesn't help in collecting
 // entropy, though, we're very limited in that regard.
-int rand_s (unsigned int *randomValue)
+int rand_s(unsigned int *randomValue)
 {
     call_once(&init_flag, init_rand_s);
 
@@ -70,43 +70,41 @@ int rand_s (unsigned int *randomValue)
     return 0;
 }
 
-unsigned short _byteswap_ushort (unsigned short val)
+unsigned short _byteswap_ushort(unsigned short val)
 {
     return __builtin_bswap16(val);
 }
 
-unsigned long _byteswap_ulong (unsigned long val)
+unsigned long _byteswap_ulong(unsigned long val)
 {
     return __builtin_bswap32(val);
 }
 
-unsigned __int64 _byteswap_uint64 (unsigned __int64 val)
+unsigned __int64 _byteswap_uint64(unsigned __int64 val)
 {
     return __builtin_bswap64(val);
 }
 
-
-double strtod( const char * _PDCLIB_restrict nptr, char * * _PDCLIB_restrict endptr )
+double strtod(const char *_PDCLIB_restrict nptr, char **_PDCLIB_restrict endptr)
 {
     assert(0);
     return 0.0;
 }
 
-float strtof( const char * _PDCLIB_restrict nptr, char * * _PDCLIB_restrict endptr )
+float strtof(const char *_PDCLIB_restrict nptr, char **_PDCLIB_restrict endptr)
 {
     assert(0);
     return 0.0;
 }
 
-long double strtold( const char * _PDCLIB_restrict nptr, char * * _PDCLIB_restrict endptr )
+long double strtold(const char *_PDCLIB_restrict nptr, char **_PDCLIB_restrict endptr)
 {
     assert(0);
     return 0.0;
 }
 
-int mbtowc (wchar_t *pwc, const char *string, size_t n)
+int mbtowc(wchar_t *pwc, const char *string, size_t n)
 {
     assert(0);
     return 0;
 }
-

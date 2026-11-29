@@ -7,7 +7,7 @@ extern "C" {
 #endif
 
 // (obsolete) POSIX function, but required by libc++
-static int isascii (int c)
+static int isascii(int c)
 {
     return c >= 0 && c < 128;
 }

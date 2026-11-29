@@ -1,3 +1,4 @@
+// clang-format off: Preserve the embedded asset layout.
 const unsigned int texture_width = 256;
 const unsigned int texture_height = 256;
 const unsigned int texture_pitch = 1024;
@@ -65539,3 +65540,4 @@ const unsigned char texture_rgba[] = {
 	0x7f, 0x80, 0x78, 0xff,
 	0x7e, 0x7f, 0x79, 0xff,
 };
+// clang-format on

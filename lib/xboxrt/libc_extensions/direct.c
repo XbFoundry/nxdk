@@ -16,36 +16,36 @@
 // Made referencing https://www.digitalmars.com/rtl/direct.html, retrieved 2023-06-10, copyrighted 1999-2018 by Digital Mars
 
 // Only call this function in the case there actually is an error
-static int win32_error_to_errno (DWORD winerror)
+static int win32_error_to_errno(DWORD winerror)
 {
     switch (winerror) {
-        case ERROR_FILE_NOT_FOUND:
-        case ERROR_PATH_NOT_FOUND:
-        case ERROR_FILENAME_EXCED_RANGE:
-        case ERROR_BAD_PATHNAME:
-            return ENOENT;
-        case ERROR_ALREADY_EXISTS:
-        case ERROR_FILE_EXISTS:
-            return EEXIST;
-        case ERROR_NOT_LOCKED:
-        case ERROR_ACCESS_DENIED:
-            return EACCES;
-        case ERROR_INVALID_PARAMETER:
-        case ERROR_INVALID_FUNCTION:
-            return EINVAL;
-        case ERROR_NOT_ENOUGH_MEMORY:
-            return ENOMEM;
-        case ERROR_DIR_NOT_EMPTY:
-            return ENOTEMPTY;
-        case ERROR_CALL_NOT_IMPLEMENTED:
-            return ENOSYS;
-        default:
-            assert(0 && "Unknown error value in win32_error_to_errno");
-            return EINVAL;
+    case ERROR_FILE_NOT_FOUND:
+    case ERROR_PATH_NOT_FOUND:
+    case ERROR_FILENAME_EXCED_RANGE:
+    case ERROR_BAD_PATHNAME:
+        return ENOENT;
+    case ERROR_ALREADY_EXISTS:
+    case ERROR_FILE_EXISTS:
+        return EEXIST;
+    case ERROR_NOT_LOCKED:
+    case ERROR_ACCESS_DENIED:
+        return EACCES;
+    case ERROR_INVALID_PARAMETER:
+    case ERROR_INVALID_FUNCTION:
+        return EINVAL;
+    case ERROR_NOT_ENOUGH_MEMORY:
+        return ENOMEM;
+    case ERROR_DIR_NOT_EMPTY:
+        return ENOTEMPTY;
+    case ERROR_CALL_NOT_IMPLEMENTED:
+        return ENOSYS;
+    default:
+        assert(0 && "Unknown error value in win32_error_to_errno");
+        return EINVAL;
     }
 }
 
-int _mkdir (const char *pathname)
+int _mkdir(const char *pathname)
 {
     if (!CreateDirectoryA(pathname, NULL)) {
         errno = win32_error_to_errno(GetLastError());
@@ -55,7 +55,7 @@ int _mkdir (const char *pathname)
     return 0;
 }
 
-int _rmdir (const char *pathname)
+int _rmdir(const char *pathname)
 {
     if (!RemoveDirectoryA(pathname)) {
         errno = win32_error_to_errno(GetLastError());
@@ -70,7 +70,7 @@ int _rmdir (const char *pathname)
  * nxdk mounts the running xbe directory at D:\, so we will return that as a hardcoded current working directory and drive.
  */
 
-int _chdir (const char *path)
+int _chdir(const char *path)
 {
     if (_stricmp(path, "D:\\") == 0 || _stricmp(path, "D:") == 0) {
         return 0;
@@ -82,7 +82,7 @@ int _chdir (const char *path)
     return -1;
 }
 
-int _chdrive (int drive)
+int _chdrive(int drive)
 {
     if (drive == 4) {
         return 0;
@@ -94,7 +94,7 @@ int _chdrive (int drive)
     return -1;
 }
 
-char *_getcwd (char *buffer, size_t length)
+char *_getcwd(char *buffer, size_t length)
 {
     const char *fixed_cwd = "D:\\";
     const size_t required_length = strlen(fixed_cwd) + 1;
@@ -115,7 +115,7 @@ char *_getcwd (char *buffer, size_t length)
     return buffer;
 }
 
-char *_getwd (char *path_name)
+char *_getwd(char *path_name)
 {
     if (path_name == NULL) {
         errno = EINVAL;
@@ -125,7 +125,7 @@ char *_getwd (char *path_name)
     return _getcwd(path_name, MAX_PATH);
 }
 
-int _getdrive (void)
+int _getdrive(void)
 {
     return 4;
 }

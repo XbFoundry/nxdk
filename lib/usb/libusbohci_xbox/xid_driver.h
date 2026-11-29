@@ -7,8 +7,7 @@
 #include "usb.h"
 
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
 #ifndef CONFIG_XID_MAX_DEV
@@ -24,8 +23,7 @@ extern "C"
 struct xid_dev;
 typedef void(XID_CONN_FUNC)(struct xid_dev *hdev, int param);
 
-typedef struct __attribute__((packed)) 
-{
+typedef struct __attribute__((packed)) {
     uint8_t bLength;
     uint8_t bDescriptorType;
     uint16_t bcdXid;
@@ -36,8 +34,7 @@ typedef struct __attribute__((packed))
     uint16_t wAlternateProductIds[4];
 } xid_descriptor;
 
-typedef struct __attribute__((packed)) 
-{
+typedef struct __attribute__((packed)) {
     uint8_t startByte;
     uint8_t bLength;
     uint16_t dButtons;
@@ -55,8 +52,7 @@ typedef struct __attribute__((packed))
     int16_t rightStickY;
 } xid_gamepad_in;
 
-typedef struct __attribute__((packed))
-{
+typedef struct __attribute__((packed)) {
     uint8_t startByte;
     uint8_t bLength;
     uint16_t lValue;
@@ -64,16 +60,14 @@ typedef struct __attribute__((packed))
 } xid_gamepad_out;
 
 //Ref https://xboxdevwiki.net/Xbox_DVD_Movie_Playback_Kit
-typedef struct __attribute__((packed))
-{
+typedef struct __attribute__((packed)) {
     uint8_t startByte;
     uint8_t bLength;
     uint16_t buttonCode;
     uint16_t timeElapsed; //ms since last button press
 } xid_xremote_in;
 
-typedef struct xid_dev
-{
+typedef struct xid_dev {
     uint16_t idVendor;
     uint16_t idProduct;
     xid_descriptor xid_desc;                 //See https://xboxdevwiki.net/index.php?title=Xbox_Input_Devices
@@ -88,15 +82,14 @@ typedef struct xid_dev
 #define XID_TYPE_GAMECONTROLLER 0x01
 #define XID_TYPE_XREMOTE 0x03
 #define XID_TYPE_STEELBATTALION 0x80
-typedef enum _xid_type
-{
-    XID_UNKNOWN                = 0x0000,
-    GAMECONTROLLER_S           = XID_TYPE_GAMECONTROLLER << 8 | 0x01,
-    GAMECONTROLLER_DUKE        = XID_TYPE_GAMECONTROLLER << 8 | 0x02,
-    GAMECONTROLLER_WHEEL       = XID_TYPE_GAMECONTROLLER << 8 | 0x10,
+typedef enum _xid_type {
+    XID_UNKNOWN = 0x0000,
+    GAMECONTROLLER_S = XID_TYPE_GAMECONTROLLER << 8 | 0x01,
+    GAMECONTROLLER_DUKE = XID_TYPE_GAMECONTROLLER << 8 | 0x02,
+    GAMECONTROLLER_WHEEL = XID_TYPE_GAMECONTROLLER << 8 | 0x10,
     GAMECONTROLLER_ARCADESTICK = XID_TYPE_GAMECONTROLLER << 8 | 0x20,
-    XREMOTE                    = XID_TYPE_XREMOTE << 8 | 0x00,
-    STEEL_BATTALION            = XID_TYPE_STEELBATTALION << 8 | 0x01,
+    XREMOTE = XID_TYPE_XREMOTE << 8 | 0x00,
+    STEEL_BATTALION = XID_TYPE_STEELBATTALION << 8 | 0x01,
 } xid_type;
 
 void usbh_xid_init(void);

@@ -11,13 +11,12 @@
 #include <winbase.h>
 
 #if defined(__cplusplus)
-extern "C"
-{
+extern "C" {
 #endif
 
 int XConvertDOSFilenameToXBOX(
-	const char *dosFilename,
-	char *xboxFilename);
+    const char *dosFilename,
+    char *xboxFilename);
 
 #ifdef __cplusplus
 }

@@ -41,8 +41,7 @@ static struct netif *g_pnetif;
  * as it is already kept in the struct netif.
  * But this is only an example, anyway...
  */
-struct nforceif
-{
+struct nforceif {
     struct eth_addr *ethaddr;
     /* Add whatever per-interface state that is needed here. */
 };
@@ -60,14 +59,14 @@ typedef struct
 } rx_pbuf_t;
 
 LWIP_MEMPOOL_DECLARE(RX_POOL, RX_BUFF_CNT, sizeof(rx_pbuf_t), "Zero-copy RX PBUF pool");
-void rx_pbuf_free_callback (struct pbuf *p)
+void rx_pbuf_free_callback(struct pbuf *p)
 {
     rx_pbuf_t *rx_pbuf = (rx_pbuf_t *)p;
     nvnetdrv_rx_release(rx_pbuf->buff);
     LWIP_MEMPOOL_FREE(RX_POOL, rx_pbuf);
 }
 
-void rx_callback (void *buffer, uint16_t length)
+void rx_callback(void *buffer, uint16_t length)
 {
     rx_pbuf_t *rx_pbuf = (rx_pbuf_t *)LWIP_MEMPOOL_ALLOC(RX_POOL);
     LWIP_ASSERT("RX_POOL full\n", rx_pbuf != NULL);
@@ -84,7 +83,6 @@ void rx_callback (void *buffer, uint16_t length)
         pbuf_free(p);
     }
 }
-
 
 static void change_link_state(void *ctx)
 {
@@ -105,7 +103,7 @@ static void change_link_state(void *ctx)
  * @return ERR_OK if low level initiliazation succeeds
  *         ERR_IF if any failure
  */
-static err_t low_level_init (struct netif *netif)
+static err_t low_level_init(struct netif *netif)
 {
     /* maximum transfer unit */
     netif->mtu = 1500;
@@ -151,7 +149,7 @@ static err_t low_level_init (struct netif *netif)
  *
  * @param userdata the pbuf address, supplied by low_level_output
  */
-void tx_pbuf_free_callback (void *userdata)
+void tx_pbuf_free_callback(void *userdata)
 {
     struct pbuf *p = (struct pbuf *)userdata;
     pbuf_free(p);
@@ -173,7 +171,7 @@ void tx_pbuf_free_callback (void *userdata)
  *             dropped because of memory failure (except for the TCP timers).
  */
 
-static err_t low_level_output (struct netif *netif, struct pbuf *p)
+static err_t low_level_output(struct netif *netif, struct pbuf *p)
 {
 #if ETH_PAD_SIZE
     pbuf_header(p, -ETH_PAD_SIZE); /* drop the padding word */
@@ -256,7 +254,7 @@ static err_t low_level_output (struct netif *netif, struct pbuf *p)
  *                 ERR_MEM if private data couldn't be allocated
  *                 any other err_t on error
  */
-err_t nvnetif_init (struct netif *netif)
+err_t nvnetif_init(struct netif *netif)
 {
     struct nforceif *nforceif;
 
@@ -299,7 +297,7 @@ err_t nvnetif_init (struct netif *netif)
     return low_level_init(netif);
 }
 
-void nvnetdrv_link_state_change_callback (bool link_active)
+void nvnetdrv_link_state_change_callback(bool link_active)
 {
     // ISR safe mbox to tcpip thread. This is very unlikely to fail as the mbox is large and the messages
     // are allocated from the kernel's pool allocator.

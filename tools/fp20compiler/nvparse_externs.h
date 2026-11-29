@@ -3,7 +3,6 @@
 
 extern nvparse_errors errors;
 extern int line_number;
-extern char * myin;
-
+extern char *myin;
 
 #endif

@@ -39,7 +39,6 @@ void GeneralCombinersStruct::Validate(int numConsts, ConstColorStruct *pcc)
         for (i = 0; i < num; i++)
             general[i].SetUnusedLocalConsts(numConsts, pcc);
 
-
     for (; i < maxGCs; i++)
         general[i].ZeroOut();
 }
@@ -51,7 +50,7 @@ void GeneralCombinersStruct::Invoke()
     int i;
     for (i = 0; i < num; i++)
         general[i].Invoke(i);
-    
+
     // if (NULL != glCombinerStageParameterfvNV) {
     //     if (localConsts > 0)
     //         glEnable(GL_PER_STAGE_CONSTANTS_NV);
@@ -62,11 +61,11 @@ void GeneralCombinersStruct::Invoke()
 
     printf("pb_push1(p, NV097_SET_COMBINER_CONTROL,");
     printf("\n    MASK(NV097_SET_COMBINER_CONTROL_FACTOR0, %s)",
-        localConsts > 0 ? "NV097_SET_COMBINER_CONTROL_FACTOR0_EACH_STAGE"
-                : "NV097_SET_COMBINER_CONTROL_FACTOR0_SAME_FACTOR_ALL");
+           localConsts > 0 ? "NV097_SET_COMBINER_CONTROL_FACTOR0_EACH_STAGE"
+                           : "NV097_SET_COMBINER_CONTROL_FACTOR0_SAME_FACTOR_ALL");
     printf("\n    | MASK(NV097_SET_COMBINER_CONTROL_FACTOR1, %s)",
-        localConsts > 0 ? "NV097_SET_COMBINER_CONTROL_FACTOR1_EACH_STAGE"
-                : "NV097_SET_COMBINER_CONTROL_FACTOR1_SAME_FACTOR_ALL");
+           localConsts > 0 ? "NV097_SET_COMBINER_CONTROL_FACTOR1_EACH_STAGE"
+                           : "NV097_SET_COMBINER_CONTROL_FACTOR1_SAME_FACTOR_ALL");
     printf("\n    | MASK(NV097_SET_COMBINER_CONTROL_ITERATION_COUNT, %d)", num);
     printf(");\n");
     printf("p += 2;\n");
@@ -74,19 +73,18 @@ void GeneralCombinersStruct::Invoke()
 
 void GeneralCombinerStruct::ZeroOut()
 {
-        numPortions = 2;
-        numConsts = 0;
+    numPortions = 2;
+    numConsts = 0;
 
-        portion[0].ZeroOut();
-        portion[0].designator = RCP_RGB;
-        portion[1].ZeroOut();
-        portion[1].designator = RCP_ALPHA;
+    portion[0].ZeroOut();
+    portion[0].designator = RCP_RGB;
+    portion[1].ZeroOut();
+    portion[1].designator = RCP_ALPHA;
 }
-
 
 void GeneralCombinerStruct::SetUnusedLocalConsts(int numGlobalConsts, ConstColorStruct *globalCCs)
 {
-        int i;
+    int i;
     for (i = 0; i < numGlobalConsts; i++) {
         bool constUsed = false;
         int j;
@@ -99,7 +97,6 @@ void GeneralCombinerStruct::SetUnusedLocalConsts(int numGlobalConsts, ConstColor
     }
 }
 
-
 void GeneralCombinerStruct::Validate(int stage)
 {
     if (2 == numConsts &&
@@ -109,8 +106,7 @@ void GeneralCombinerStruct::Validate(int stage)
         numConsts = 1;
     }
 
-    switch (numPortions)
-    {
+    switch (numPortions) {
     case 0:
         portion[0].designator = RCP_RGB;
         // Fallthru
@@ -128,7 +124,6 @@ void GeneralCombinerStruct::Validate(int stage)
 
     for (; i < 2; i++)
         portion[i].ZeroOut();
-
 }
 
 void GeneralCombinerStruct::Invoke(int stage)
@@ -140,8 +135,8 @@ void GeneralCombinerStruct::Invoke(int stage)
     //         glCombinerStageParameterfvNV(GL_COMBINER0_NV + stage, cc[i].reg.bits.name, &(cc[i].v[0]));
     assert(numConsts <= 2);
     for (i = 0; i < numConsts; i++) {
-        const char* cmd = NULL;
-        switch(cc[i].reg.bits.name) {
+        const char *cmd = NULL;
+        switch (cc[i].reg.bits.name) {
         case REG_CONSTANT_COLOR0:
             cmd = "NV097_SET_COMBINER_FACTOR0";
             break;
@@ -214,12 +209,11 @@ void GeneralFunctionStruct::ZeroOut()
 
     op[2].op = RCP_SUM;
     op[2].reg[0] = unsignedDiscard;
-
 }
 
 void GeneralFunctionStruct::Validate(int stage, int portion)
 {
-        int i;
+    int i;
     for (i = 0; i < numOps; i++)
         op[i].Validate(stage, portion);
     // Check if multiple ops are writing to same register (and it's not DISCARD)
@@ -257,18 +251,19 @@ void GeneralFunctionStruct::Validate(int stage, int portion)
     }
 }
 
-static void GenerateInput(int portion, char variable, MappedRegisterStruct reg) {
-    const char* portion_s = portion == RCP_RGB ? "COLOR" : "ALPHA";
+static void GenerateInput(int portion, char variable, MappedRegisterStruct reg)
+{
+    const char *portion_s = portion == RCP_RGB ? "COLOR" : "ALPHA";
     printf("MASK(NV097_SET_COMBINER_%s_ICW_%c_SOURCE, %s)", portion_s, variable, GetRegisterNameString(reg.reg.bits.name));
     printf(" | MASK(NV097_SET_COMBINER_%s_ICW_%c_ALPHA, %d)", portion_s, variable,
-            reg.reg.bits.channel == RCP_ALPHA);
+           reg.reg.bits.channel == RCP_ALPHA);
     printf(" | MASK(NV097_SET_COMBINER_%s_ICW_%c_MAP, 0x%x)", portion_s, variable, reg.map);
 }
 
 void GeneralFunctionStruct::Invoke(int stage, int portion, BiasScaleEnum bs)
 {
     // GLenum portionEnum = (RCP_RGB == portion) ? GL_RGB : GL_ALPHA;
-    const char* portion_s = (portion == RCP_RGB ? "COLOR" : "ALPHA");
+    const char *portion_s = (portion == RCP_RGB ? "COLOR" : "ALPHA");
 
     printf("pb_push1(p, NV097_SET_COMBINER_%s_ICW + %d * 4,", portion_s, stage);
     printf("\n    ");
@@ -316,12 +311,20 @@ void GeneralFunctionStruct::Invoke(int stage, int portion, BiasScaleEnum bs)
     printf("    | MASK(NV097_SET_COMBINER_%s_OCW_SUM_DST, %s)\n", portion_s, GetRegisterNameString(op[2].reg[0].reg.bits.name));
     printf("    | MASK(NV097_SET_COMBINER_%s_OCW_MUX_ENABLE, %d)\n", portion_s, (op[2].op == RCP_MUX));
 
-    const char* scale_s = NULL;
-    switch(bs.bits.scale) {
-    case SCALE_NONE: scale_s = "NOSHIFT"; break;
-    case SCALE_BY_TWO: scale_s = "SHIFTLEFTBY1"; break;
-    case SCALE_BY_FOUR: scale_s = "SHIFTLEFTBY2"; break;
-    case SCALE_BY_ONE_HALF: scale_s = "SHIFTRIGHTBY1"; break;
+    const char *scale_s = NULL;
+    switch (bs.bits.scale) {
+    case SCALE_NONE:
+        scale_s = "NOSHIFT";
+        break;
+    case SCALE_BY_TWO:
+        scale_s = "SHIFTLEFTBY1";
+        break;
+    case SCALE_BY_FOUR:
+        scale_s = "SHIFTLEFTBY2";
+        break;
+    case SCALE_BY_ONE_HALF:
+        scale_s = "SHIFTRIGHTBY1";
+        break;
     default:
         assert(false);
         break;
@@ -333,8 +336,8 @@ void GeneralFunctionStruct::Invoke(int stage, int portion, BiasScaleEnum bs)
     }
 
     printf("    | MASK(NV097_SET_COMBINER_%s_OCW_OP, NV097_SET_COMBINER_%s_OCW_OP_%s%s)",
-            portion_s, portion_s, scale_s,
-            (bs.bits.bias == BIAS_BY_NEGATIVE_ONE_HALF) ? "_BIAS" : "");
+           portion_s, portion_s, scale_s,
+           (bs.bits.bias == BIAS_BY_NEGATIVE_ONE_HALF) ? "_BIAS" : "");
 
     printf(");\n");
     printf("p += 2;\n");
@@ -353,7 +356,7 @@ void GeneralFunctionStruct::Invoke(int stage, int portion, BiasScaleEnum bs)
 }
 
 // This helper function assigns a channel to an undesignated input register
-static void ConvertRegister(RegisterEnum& reg, int portion)
+static void ConvertRegister(RegisterEnum &reg, int portion)
 {
     if (RCP_NONE == reg.bits.channel) {
         reg.bits.channel = portion;
@@ -362,7 +365,6 @@ static void ConvertRegister(RegisterEnum& reg, int portion)
             reg.bits.finalOnly = true;
     }
 }
-
 
 void OpStruct::Validate(int stage, int portion)
 {

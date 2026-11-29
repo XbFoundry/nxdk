@@ -6,5 +6,7 @@ IndentCaseLabels: 'true'
 Language: Cpp
 PenaltyBreakBeforeFirstCallParameter: '0'
 SpaceBeforeParens: Never
+SortIncludes: Never
+SortUsingDeclarations: Never
 
 ...

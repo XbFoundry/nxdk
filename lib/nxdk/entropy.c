@@ -16,8 +16,8 @@ int nxSetEntropySource(nx_entropy_source_t source)
 
     nx_entropy_source_t expected = NULL;
     if (!__atomic_compare_exchange_n(&entropy_source, &expected, source, 0,
-                                     __ATOMIC_RELEASE, __ATOMIC_RELAXED)
-        && expected != source) {
+                                     __ATOMIC_RELEASE, __ATOMIC_RELAXED) &&
+        expected != source) {
         errno = EBUSY;
         return -1;
     }

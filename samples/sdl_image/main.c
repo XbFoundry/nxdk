@@ -43,13 +43,12 @@ void demo(void)
     }
 
     window = SDL_CreateWindow("Demo",
-        SDL_WINDOWPOS_UNDEFINED,
-        SDL_WINDOWPOS_UNDEFINED,
-        SCREEN_WIDTH, SCREEN_HEIGHT,
-        SDL_WINDOW_SHOWN);
-    if(window == NULL)
-    {
-        debugPrint( "Window could not be created!\n");
+                              SDL_WINDOWPOS_UNDEFINED,
+                              SDL_WINDOWPOS_UNDEFINED,
+                              SCREEN_WIDTH, SCREEN_HEIGHT,
+                              SDL_WINDOW_SHOWN);
+    if (window == NULL) {
+        debugPrint("Window could not be created!\n");
         SDL_VideoQuit();
         printSDLErrorAndReboot();
     }

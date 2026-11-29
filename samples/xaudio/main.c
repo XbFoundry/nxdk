@@ -7,7 +7,7 @@
 #include <xboxkrnl/xboxkrnl.h>
 #include <assert.h>
 
-#define MIN(x,y) ((x)<(y)?(x):(y))
+#define MIN(x, y) ((x)<(y)?(x):(y))
 
 /* The WAV file used is signed 16 bit (LE), 2-channel, 48kHz PCM. The WAV has
  * been converted to a simple header file of raw PCM data for convenience of
@@ -21,7 +21,7 @@ unsigned int voice_len;
 unsigned int voice_pos;
 
 #define NUM_BUFFERS 2
-const unsigned short buffer_size = 48*1024;
+const unsigned short buffer_size = 48 * 1024;
 unsigned char *buffers[NUM_BUFFERS];
 unsigned int current_buf;
 
@@ -33,19 +33,19 @@ unsigned int current_buf;
  */
 static void provide_samples_callback(void *pac97Device, void *data)
 {
-    int is_final = (voice_pos+buffer_size) >= voice_len;
-    int chunk_size = MIN(voice_len-voice_pos, buffer_size);
+    int is_final = (voice_pos + buffer_size) >= voice_len;
+    int chunk_size = MIN(voice_len - voice_pos, buffer_size);
 
-    memcpy(buffers[current_buf], voice_data+voice_pos, chunk_size);
+    memcpy(buffers[current_buf], voice_data + voice_pos, chunk_size);
     XAudioProvideSamples(buffers[current_buf], chunk_size, is_final);
 
     if (is_final) {
         voice_pos = 0;
     } else {
-        voice_pos = voice_pos+chunk_size;
+        voice_pos = voice_pos + chunk_size;
     }
 
-    current_buf = (current_buf+1) % NUM_BUFFERS;
+    current_buf = (current_buf + 1) % NUM_BUFFERS;
     callback_count++;
 }
 
@@ -55,7 +55,7 @@ int main(void)
 
     for (int i = 0; i < NUM_BUFFERS; i++) {
         buffers[i] = MmAllocateContiguousMemoryEx(buffer_size, 0, MAXRAM, 0,
-            (PAGE_READWRITE | PAGE_WRITECOMBINE));
+                                                  (PAGE_READWRITE | PAGE_WRITECOMBINE));
         assert(buffers[i] != NULL);
     }
 

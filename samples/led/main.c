@@ -9,9 +9,9 @@ int main(void)
     // XResetLED() can be used to restore system control of the front LEDs
 
     // If we quit, the LED might get reset, so we loop forever
-    while(1) {
+    while (1) {
         Sleep(1000);
     }
-    
+
     return 0;
 }

@@ -16,8 +16,8 @@
 #include <windows.h>
 
 static uint32_t *alloc_vertices;
-static uint32_t  num_vertices;
-static float     m_viewport[4][4];
+static uint32_t num_vertices;
+static float m_viewport[4][4];
 
 typedef struct {
     float pos[3];
@@ -26,32 +26,32 @@ typedef struct {
 
 static const ColoredVertex verts[] = {
     //  X     Y     Z       R     G     B
-    {{-1.0, -1.0,  1.0}, { 0.1,  0.1,  0.6}}, /* Background triangle 1 */
-    {{-1.0,  1.0,  1.0}, { 0.0,  0.0,  0.0}},
-    {{ 1.0,  1.0,  1.0}, { 0.0,  0.0,  0.0}},
-    {{-1.0, -1.0,  1.0}, { 0.1,  0.1,  0.6}}, /* Background triangle 2 */
-    {{ 1.0,  1.0,  1.0}, { 0.0,  0.0,  0.0}},
-    {{ 1.0, -1.0,  1.0}, { 0.1,  0.1,  0.6}},
-    {{-1.0, -1.0,  1.0}, { 1.0,  0.0,  0.0}}, /* Foreground triangle */
-    {{ 0.0,  1.0,  1.0}, { 0.0,  1.0,  0.0}},
-    {{ 1.0, -1.0,  1.0}, { 0.0,  0.0,  1.0}},
+    {{-1.0, -1.0, 1.0}, {0.1, 0.1, 0.6}}, /* Background triangle 1 */
+    {{-1.0, 1.0, 1.0}, {0.0, 0.0, 0.0}},
+    {{1.0, 1.0, 1.0}, {0.0, 0.0, 0.0}},
+    {{-1.0, -1.0, 1.0}, {0.1, 0.1, 0.6}}, /* Background triangle 2 */
+    {{1.0, 1.0, 1.0}, {0.0, 0.0, 0.0}},
+    {{1.0, -1.0, 1.0}, {0.1, 0.1, 0.6}},
+    {{-1.0, -1.0, 1.0}, {1.0, 0.0, 0.0}}, /* Foreground triangle */
+    {{0.0, 1.0, 1.0}, {0.0, 1.0, 0.0}},
+    {{1.0, -1.0, 1.0}, {0.0, 0.0, 1.0}},
 };
 
 #define MASK(mask, val) (((val) << (ffs(mask)-1)) & (mask))
 
 static void matrix_viewport(float out[4][4], float x, float y, float width, float height, float z_min, float z_max);
 static void init_shader(void);
-static void set_attrib_pointer(unsigned int index, unsigned int format, unsigned int size, unsigned int stride, const void* data);
+static void set_attrib_pointer(unsigned int index, unsigned int format, unsigned int size, unsigned int stride, const void *data);
 static void draw_arrays(unsigned int mode, int start, int count);
 
 /* Main program function */
 int main(void)
 {
     uint32_t *p;
-    int       i, status;
-    int       width, height;
-    int       start, last, now;
-    int       fps, frames, frames_total;
+    int i, status;
+    int width, height;
+    int start, last, now;
+    int fps, frames, frames_total;
 
     XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
 
@@ -71,14 +71,14 @@ int main(void)
     init_shader();
     alloc_vertices = MmAllocateContiguousMemoryEx(sizeof(verts), 0, 0x3ffb000, 0, PAGE_READWRITE | PAGE_WRITECOMBINE);
     memcpy(alloc_vertices, verts, sizeof(verts));
-    num_vertices = sizeof(verts)/sizeof(verts[0]);
+    num_vertices = sizeof(verts) / sizeof(verts[0]);
     matrix_viewport(m_viewport, 0, 0, width, height, 0, 65536.0f);
 
     /* Setup to determine frames rendered every second */
     start = now = last = GetTickCount();
     frames_total = frames = fps = 0;
 
-    while(1) {
+    while (1) {
         pb_wait_for_vbl();
         pb_reset();
         pb_target_back_buffer();
@@ -88,7 +88,7 @@ int main(void)
         pb_fill(0, 0, width, height, 0x00000000);
         pb_erase_text_screen();
 
-        while(pb_busy()) {
+        while (pb_busy()) {
             /* Wait for completion... */
         }
 
@@ -105,14 +105,15 @@ int main(void)
 
         /* Send the transformation matrix */
         pb_push(p++, NV097_SET_TRANSFORM_CONSTANT, 16);
-        memcpy(p, m_viewport, 16*4); p+=16;
+        memcpy(p, m_viewport, 16 * 4);
+        p += 16;
 
         pb_end(p);
         p = pb_begin();
 
         /* Clear all attributes */
-        pb_push(p++, NV097_SET_VERTEX_DATA_ARRAY_FORMAT,16);
-        for(i = 0; i < 16; i++) {
+        pb_push(p++, NV097_SET_VERTEX_DATA_ARRAY_FORMAT, 16);
+        for (i = 0; i < 16; i++) {
             *(p++) = NV097_SET_VERTEX_DATA_ARRAY_FORMAT_TYPE_F;
         }
         pb_end(p);
@@ -136,7 +137,7 @@ int main(void)
         }
         pb_draw_text_screen();
 
-        while(pb_busy()) {
+        while (pb_busy()) {
             /* Wait for completion... */
         }
 
@@ -150,7 +151,7 @@ int main(void)
 
         /* Latch FPS counter every second */
         now = GetTickCount();
-        if ((now-last) > 1000) {
+        if ((now - last) > 1000) {
             fps = frames;
             frames = 0;
             last = now;
@@ -167,13 +168,13 @@ int main(void)
 /* Construct a viewport transformation matrix */
 static void matrix_viewport(float out[4][4], float x, float y, float width, float height, float z_min, float z_max)
 {
-    memset(out, 0, 4*4*sizeof(float));
-    out[0][0] = width/2.0f;
-    out[1][1] = height/-2.0f;
+    memset(out, 0, 4 * 4 * sizeof(float));
+    out[0][0] = width / 2.0f;
+    out[1][1] = height / -2.0f;
     out[2][2] = z_max - z_min;
     out[3][3] = 1.0f;
-    out[3][0] = x + width/2.0f;
-    out[3][1] = y + height/2.0f;
+    out[3][0] = x + width / 2.0f;
+    out[3][1] = y + height / 2.0f;
     out[3][2] = z_min;
 }
 
@@ -181,11 +182,11 @@ static void matrix_viewport(float out[4][4], float x, float y, float width, floa
 static void init_shader(void)
 {
     uint32_t *p;
-    int       i;
+    int i;
 
     /* Setup vertex shader */
     uint32_t vs_program[] = {
-        #include "vs.inl"
+#include "vs.inl"
     };
 
     p = pb_begin();
@@ -195,8 +196,7 @@ static void init_shader(void)
 
     /* Set execution mode */
     p = pb_push1(p, NV097_SET_TRANSFORM_EXECUTION_MODE,
-                 MASK(NV097_SET_TRANSFORM_EXECUTION_MODE_MODE, NV097_SET_TRANSFORM_EXECUTION_MODE_MODE_PROGRAM)
-                 | MASK(NV097_SET_TRANSFORM_EXECUTION_MODE_RANGE_MODE, NV097_SET_TRANSFORM_EXECUTION_MODE_RANGE_MODE_PRIV));
+                 MASK(NV097_SET_TRANSFORM_EXECUTION_MODE_MODE, NV097_SET_TRANSFORM_EXECUTION_MODE_MODE_PROGRAM) | MASK(NV097_SET_TRANSFORM_EXECUTION_MODE_RANGE_MODE, NV097_SET_TRANSFORM_EXECUTION_MODE_RANGE_MODE_PRIV));
 
     p = pb_push1(p, NV097_SET_TRANSFORM_PROGRAM_CXT_WRITE_EN, 0);
 
@@ -208,29 +208,29 @@ static void init_shader(void)
     pb_end(p);
 
     /* Copy program instructions (16-bytes each) */
-    for (i=0; i<sizeof(vs_program)/16; i++) {
+    for (i = 0; i < sizeof(vs_program) / 16; i++) {
         p = pb_begin();
         pb_push(p++, NV097_SET_TRANSFORM_PROGRAM, 4);
-        memcpy(p, &vs_program[i*4], 4*4);
-        p+=4;
+        memcpy(p, &vs_program[i * 4], 4 * 4);
+        p += 4;
         pb_end(p);
     }
 
     /* Setup fragment shader */
     p = pb_begin();
-    #include "ps.inl"
+#include "ps.inl"
     pb_end(p);
 }
 
 /* Set an attribute pointer */
-static void set_attrib_pointer(unsigned int index, unsigned int format, unsigned int size, unsigned int stride, const void* data)
+static void set_attrib_pointer(unsigned int index, unsigned int format, unsigned int size, unsigned int stride, const void *data)
 {
     uint32_t *p = pb_begin();
-    p = pb_push1(p, NV097_SET_VERTEX_DATA_ARRAY_FORMAT + index*4,
-                 MASK(NV097_SET_VERTEX_DATA_ARRAY_FORMAT_TYPE, format) | \
-                 MASK(NV097_SET_VERTEX_DATA_ARRAY_FORMAT_SIZE, size) |  \
-                 MASK(NV097_SET_VERTEX_DATA_ARRAY_FORMAT_STRIDE, stride));
-    p = pb_push1(p, NV097_SET_VERTEX_DATA_ARRAY_OFFSET + index*4, (uint32_t)data & 0x03ffffff);
+    p = pb_push1(p, NV097_SET_VERTEX_DATA_ARRAY_FORMAT + index * 4,
+                 MASK(NV097_SET_VERTEX_DATA_ARRAY_FORMAT_TYPE, format) |
+                     MASK(NV097_SET_VERTEX_DATA_ARRAY_FORMAT_SIZE, size) |
+                     MASK(NV097_SET_VERTEX_DATA_ARRAY_FORMAT_STRIDE, stride));
+    p = pb_push1(p, NV097_SET_VERTEX_DATA_ARRAY_OFFSET + index * 4, (uint32_t)data & 0x03ffffff);
     pb_end(p);
 }
 
@@ -240,8 +240,8 @@ static void draw_arrays(unsigned int mode, int start, int count)
     uint32_t *p = pb_begin();
     p = pb_push1(p, NV097_SET_BEGIN_END, mode);
 
-    p = pb_push1(p, 0x40000000|NV097_DRAW_ARRAYS, //bit 30 means all params go to same register 0x1810
-                 MASK(NV097_DRAW_ARRAYS_COUNT, (count-1)) | MASK(NV097_DRAW_ARRAYS_START_INDEX, start));
+    p = pb_push1(p, 0x40000000 | NV097_DRAW_ARRAYS, //bit 30 means all params go to same register 0x1810
+                 MASK(NV097_DRAW_ARRAYS_COUNT, (count - 1)) | MASK(NV097_DRAW_ARRAYS_START_INDEX, start));
 
     p = pb_push1(p, NV097_SET_BEGIN_END, NV097_SET_BEGIN_END_OP_END);
     pb_end(p);

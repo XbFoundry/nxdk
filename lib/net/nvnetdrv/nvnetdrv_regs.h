@@ -22,7 +22,7 @@ enum {
 #define NVREG_POLL_ENABLED 3
 #define NVREG_POLL_DISABLED 0
 
-/*
+    /*
  * NVREG_POLL_DEFAULT is the interval length of the timer source on the nic
  * NVREG_POLL_DEFAULT=97 would result in an interval length of 1 ms
  */
@@ -42,14 +42,14 @@ enum {
     NvRegTransmitterStatus = 0x088,
 #define NVREG_XMITSTAT_BUSY 0x01
 
-// FIXME:  This could use some investigating
+    // FIXME:  This could use some investigating
     NvRegPacketFilterFlags = 0x08c,
 #define NVREG_PFF_ALWAYS        0x7F0008
 #define NVREG_PFF_PROMISC       0x000080
 #define NVREG_PFF_MYADDR        0x000020
 #define NVREG_PFF_ALWAYS_MYADDR 0x7F0020
 
-// FIXME: xnic disagrees?
+    // FIXME: xnic disagrees?
     NvRegOffloadConfig = 0x090,
 #define NVREG_OFFLOAD_HOMEPHY 0x601
 #define NVREG_OFFLOAD_NORMAL  0x5EE
@@ -60,8 +60,8 @@ enum {
     NvRegReceiverStatus = 0x098,
 #define NVREG_RCVSTAT_BUSY 0x01
 
-// FIXME: check if better data available
-	NvRegSlotTime = 0x9c,
+    // FIXME: check if better data available
+    NvRegSlotTime = 0x9c,
 #define NVREG_SLOTTIME_LEGBF_ENABLED 0x80000000
 #define NVREG_SLOTTIME_10_100_FULL   0x00007f00
 #define NVREG_SLOTTIME_1000_FULL     0x0003ff00
@@ -112,7 +112,7 @@ enum {
 #define NVREG_TX_WM_DESC2_3_DEFAULT	0x1e08000
 #define NVREG_TX_WM_DESC2_3_1000	0xfe08000
 
-// FIXME: used in pktdrv, but not forcedeth
+    // FIXME: used in pktdrv, but not forcedeth
     NvRegUnknownSetupReg7 = 0x140,
 #define NVREG_UNKSETUP7_VAL1 0x300010
 
@@ -129,7 +129,7 @@ enum {
 #define NVREG_TXRXCTL_VLANSTRIP 0x0040
 #define NVREG_TXRXCTL_VLANINS   0x0080
 
-    NvRegMIIStatus          = 0x180,
+    NvRegMIIStatus = 0x180,
 #define NVREG_MIISTAT_ERROR      0x0001
 #define NVREG_MIISTAT_LINKCHANGE 0x0008
 #define NVREG_MIISTAT_MASK       0x000F
@@ -171,14 +171,14 @@ enum {
     NvRegPatternMask = 0x208,
 
     //Additional NVRegs obtained from monitoring Xbox HW:
-    NvRegTxCount        = 0x114, //Counts up with transmits?
-    NvRegRxCount        = 0x118, //Counts up with receives
+    NvRegTxCount = 0x114,        //Counts up with transmits?
+    NvRegRxCount = 0x118,        //Counts up with receives
     NvRegCurrentTxRdesc = 0x11C, //Pointer to the current TX ring descriptor (struct descriptor_t)
     NvRegCurrentRxRdesc = 0x120, //Pointer to the current RX ring descriptor (struct descriptor_t)
-    NvRegCurrentTxBuff  = 0x124, //Pointer to the current TX data buffer.
-    NvRegCurrentRxBuff  = 0x12C, //Pointer to the current RX data buffer.
-    NvRegNextTxRdesc    = 0x134, //Pointer to the next TX ring descriptor (struct descriptor_t)
-    NvRegNextRxRdesc    = 0x138, //Pointer to the next RX ring descriptor (struct descriptor_t)
+    NvRegCurrentTxBuff = 0x124,  //Pointer to the current TX data buffer.
+    NvRegCurrentRxBuff = 0x12C,  //Pointer to the current RX data buffer.
+    NvRegNextTxRdesc = 0x134,    //Pointer to the next TX ring descriptor (struct descriptor_t)
+    NvRegNextRxRdesc = 0x138,    //Pointer to the next RX ring descriptor (struct descriptor_t)
 };
 
 #define NV_TX_LASTPACKET       (1 <<  0)

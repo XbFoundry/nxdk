@@ -10,15 +10,15 @@
 void device_connection_callback(UDEV_T *udev, int status)
 {
     debugPrint("Device connected on USB hub port %u (VID: %04x PID: %04x)\n", udev->port_num,
-                                                                              udev->descriptor.idVendor,
-                                                                              udev->descriptor.idProduct);
+               udev->descriptor.idVendor,
+               udev->descriptor.idProduct);
 }
 
 void device_disconnect_callback(UDEV_T *udev, int status)
 {
-     debugPrint("Device disconnected on USB hub port %u (VID: %04x PID: %04x)\n", udev->port_num,
-                                                                                  udev->descriptor.idVendor,
-                                                                                  udev->descriptor.idProduct);
+    debugPrint("Device disconnected on USB hub port %u (VID: %04x PID: %04x)\n", udev->port_num,
+               udev->descriptor.idVendor,
+               udev->descriptor.idProduct);
 }
 
 int main(void)

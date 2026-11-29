@@ -14,16 +14,14 @@
 
 #define NVNET_RX_EMPTY (NULL)
 
-struct __attribute__((packed)) descriptor_t
-{
+struct __attribute__((packed)) descriptor_t {
     uint32_t paddr;
     uint16_t length;
     uint16_t flags;
 };
 
 // Struct to hold user TX callback data
-struct tx_misc_t
-{
+struct tx_misc_t {
     void *bufAddr;
     size_t length;
     nvnetdrv_tx_callback_t callback;
@@ -31,8 +29,7 @@ struct tx_misc_t
 };
 
 #ifdef NVNETDRV_ENABLE_STATS
-struct nvnetdrv_stats_t
-{
+struct nvnetdrv_stats_t {
     uint32_t rx_interrupts;
     uint32_t rx_extraByteErrors;
     uint32_t tx_interrupts;
@@ -104,42 +101,42 @@ static nvnetdrv_rx_callback_t g_rxCallback;
         .QuadPart = -500 \
     }
 
-static inline void nvnetdrv_irq_disable (void)
+static inline void nvnetdrv_irq_disable(void)
 {
     reg32(NvRegIrqMask) = 0;
 }
 
-static inline void nvnetdrv_irq_enable (void)
+static inline void nvnetdrv_irq_enable(void)
 {
     reg32(NvRegIrqMask) = NVREG_IRQMASK_THROUGHPUT;
 }
 
-static BOOLEAN NTAPI nvnetdrv_isr (PKINTERRUPT Interrupt, PVOID ServiceContext)
+static BOOLEAN NTAPI nvnetdrv_isr(PKINTERRUPT Interrupt, PVOID ServiceContext)
 {
     nvnetdrv_irq_disable();
     KeInsertQueueDpc(&g_dpcObj, NULL, NULL);
     return TRUE;
 }
 
-static void nvnetdrv_handle_irq (void);
+static void nvnetdrv_handle_irq(void);
 
-static void NTAPI nvnetdrv_dpc (PKDPC Dpc, PVOID DeferredContext, PVOID arg1, PVOID arg2)
+static void NTAPI nvnetdrv_dpc(PKDPC Dpc, PVOID DeferredContext, PVOID arg1, PVOID arg2)
 {
     nvnetdrv_handle_irq();
     nvnetdrv_irq_enable();
 }
 
-static inline uint32_t nvnetdrv_rx_ptov (uint32_t phys_address)
+static inline uint32_t nvnetdrv_rx_ptov(uint32_t phys_address)
 {
     return (phys_address == 0) ? 0 : (phys_address + g_rxRingBufferVtoP);
 }
 
-static inline uint32_t nvnetdrv_rx_vtop (uint32_t virt_address)
+static inline uint32_t nvnetdrv_rx_vtop(uint32_t virt_address)
 {
     return (virt_address == 0) ? 0 : (virt_address - g_rxRingBufferVtoP);
 }
 
-static void nvnetdrv_handle_rx_irq (void)
+static void nvnetdrv_handle_rx_irq(void)
 {
     while (g_rxRing[g_rxRingHead].paddr != NVNET_RX_EMPTY) {
         volatile struct descriptor_t *rx_packet = &g_rxRing[g_rxRingHead];
@@ -209,7 +206,7 @@ static void nvnetdrv_handle_rx_irq (void)
     INC_STAT(rx_interrupts, 1);
 }
 
-static void nvnetdrv_handle_tx_irq (void)
+static void nvnetdrv_handle_tx_irq(void)
 {
     LONG freed_descriptors = 0;
 
@@ -241,7 +238,7 @@ static void nvnetdrv_handle_tx_irq (void)
     INC_STAT(tx_interrupts, 1);
 }
 
-static void nvnetdrv_handle_mii_irq (uint32_t miiStatus, bool init)
+static void nvnetdrv_handle_mii_irq(uint32_t miiStatus, bool init)
 {
     uint32_t adapterControl = reg32(NvRegAdapterControl);
     uint32_t linkState = PhyGetLinkState(!init);
@@ -270,7 +267,7 @@ static void nvnetdrv_handle_mii_irq (uint32_t miiStatus, bool init)
     INC_STAT(phy_interrupts, 1);
 }
 
-static void nvnetdrv_handle_irq (void)
+static void nvnetdrv_handle_irq(void)
 {
     while (true) {
         uint32_t irq = reg32(NvRegIrqStatus);
@@ -304,13 +301,12 @@ static void nvnetdrv_handle_irq (void)
     }
 }
 
-
-const uint8_t *nvnetdrv_get_ethernet_addr ()
+const uint8_t *nvnetdrv_get_ethernet_addr()
 {
     return g_ethAddr;
 }
 
-int nvnetdrv_init (size_t rx_buffer_count, nvnetdrv_rx_callback_t rx_callback, size_t tx_queue_size)
+int nvnetdrv_init(size_t rx_buffer_count, nvnetdrv_rx_callback_t rx_callback, size_t tx_queue_size)
 {
     assert(!g_running);
     assert(rx_callback);
@@ -466,7 +462,7 @@ int nvnetdrv_init (size_t rx_buffer_count, nvnetdrv_rx_callback_t rx_callback, s
     return NVNET_OK;
 }
 
-void nvnetdrv_stop (void)
+void nvnetdrv_stop(void)
 {
     assert(g_running);
 
@@ -500,7 +496,7 @@ void nvnetdrv_stop (void)
     free(g_txData);
 }
 
-void nvnetdrv_start_txrx (void)
+void nvnetdrv_start_txrx(void)
 {
     reg32(NvRegLinkSpeed) = g_linkSpeed | NVREG_LINKSPEED_FORCE;
     reg32(NvRegTransmitterControl) |= NVREG_XMITCTL_START;
@@ -508,7 +504,7 @@ void nvnetdrv_start_txrx (void)
     reg32(NvRegTxRxControl) = NVREG_TXRXCTL_KICK | NVREG_TXRXCTL_GET;
 }
 
-void nvnetdrv_stop_txrx (void)
+void nvnetdrv_stop_txrx(void)
 {
     reg32(NvRegReceiverControl) &= ~NVREG_RCVCTL_START;
     reg32(NvRegTransmitterControl) &= ~NVREG_XMITCTL_START;
@@ -534,7 +530,7 @@ void nvnetdrv_stop_txrx (void)
     reg32(NvRegTxRxControl) = 0;
 }
 
-int nvnetdrv_acquire_tx_descriptors (size_t count)
+int nvnetdrv_acquire_tx_descriptors(size_t count)
 {
     NTSTATUS status;
 
@@ -586,7 +582,7 @@ int nvnetdrv_acquire_tx_descriptors (size_t count)
     return true;
 }
 
-void nvnetdrv_submit_tx_descriptors (nvnetdrv_descriptor_t *buffers, size_t count)
+void nvnetdrv_submit_tx_descriptors(nvnetdrv_descriptor_t *buffers, size_t count)
 {
     // Sanity check
     assert(count > 0);
@@ -638,7 +634,7 @@ void nvnetdrv_submit_tx_descriptors (nvnetdrv_descriptor_t *buffers, size_t coun
     reg32(NvRegTxRxControl) = NVREG_TXRXCTL_KICK;
 }
 
-void nvnetdrv_rx_release (void *buffer_virt)
+void nvnetdrv_rx_release(void *buffer_virt)
 {
     assert(buffer_virt != NULL);
 
@@ -657,13 +653,13 @@ void nvnetdrv_rx_release (void *buffer_virt)
     reg32(NvRegTxRxControl) = NVREG_TXRXCTL_GET;
 }
 
-bool nvnetdrv_is_link_up (void)
+bool nvnetdrv_is_link_up(void)
 {
     uint32_t linkState = PhyGetLinkState(false);
     return (linkState & XNET_ETHERNET_LINK_ACTIVE) != 0;
 }
 
-__attribute__((weak)) void nvnetdrv_link_state_change_callback (bool link_active)
+__attribute__((weak)) void nvnetdrv_link_state_change_callback(bool link_active)
 {
     (void)link_active;
 }

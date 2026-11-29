@@ -25,7 +25,8 @@ static VOID NTAPI dpcRoutine(PKDPC dpc, PVOID deferredContext, PVOID arg1, PVOID
 
 //Initialise the systems ohci irq and irq handler.
 //The USB stacks handler function (OHCI_IRQHandler) should be called
-void usbh_ohci_irq_init() {
+void usbh_ohci_irq_init()
+{
     KIRQL irql;
     ULONG vector = HalGetInterruptVector(USB_IRQ, &irql);
     KeInitializeInterrupt(&InterruptObject,
@@ -39,13 +40,15 @@ void usbh_ohci_irq_init() {
     KeConnectInterrupt(&InterruptObject);
 }
 
-void usbh_ohci_irq_deinit() {
+void usbh_ohci_irq_deinit()
+{
     KeDisconnectInterrupt(&InterruptObject);
     KeRemoveQueueDpc(&DpcObject);
 }
 
 //Allocate a contiguous memory pool that the ohci hardware can access.
-void *usbh_allocate_memory_pool(uint32_t size, uint32_t boundary) {
+void *usbh_allocate_memory_pool(uint32_t size, uint32_t boundary)
+{
     return MmAllocateContiguousMemoryEx(size,
                                         0,
                                         64 * 1024 * 1024,
@@ -53,30 +56,32 @@ void *usbh_allocate_memory_pool(uint32_t size, uint32_t boundary) {
                                         PAGE_READWRITE | PAGE_NOCACHE);
 }
 
-void usbh_free_memory_pool(void *memory_pool) {
+void usbh_free_memory_pool(void *memory_pool)
+{
     MmFreeContiguousMemory(memory_pool);
 }
 
 //Return the system tick count in 10ms blocks
-uint32_t usbh_get_ticks(void) {
+uint32_t usbh_get_ticks(void)
+{
     return GetTickCount() / 10;
 }
 
-void usbh_delay_us(int usec) {
+void usbh_delay_us(int usec)
+{
     LARGE_INTEGER duration;
     duration.QuadPart = ((LONGLONG)usec) * -10;
-    while (1)
-    {
+    while (1) {
         NTSTATUS status = KeDelayExecutionThread(UserMode, FALSE, &duration);
-        if (status != STATUS_ALERTED)
-        {
+        if (status != STATUS_ALERTED) {
             return;
         }
     }
 }
 
 //Convert a virtual address from the memory pool to a DMAable physical address.
-void *usbh_dma_to_virt(void *physical_address) {
+void *usbh_dma_to_virt(void *physical_address)
+{
     if (physical_address == NULL)
         return NULL;
 
@@ -88,7 +93,8 @@ void *usbh_dma_to_virt(void *physical_address) {
 }
 
 //Convert a physical address from the ohci hardware to a virtual address.
-void *usbh_virt_to_dma(void *virtual_address) {
+void *usbh_virt_to_dma(void *virtual_address)
+{
     if ((uint32_t)virtual_address == 0x80000000)
         return NULL;
 

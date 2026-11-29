@@ -87,7 +87,7 @@ void XLaunchXBEEx(const char *xbePath, const void *launchData)
     PLAUNCH_DATA_PAGE launchDataPage = LaunchDataPage;
 
     MmPersistContiguousMemory(launchDataPage, LaunchDataPageSize, TRUE);
-    memset((void*)launchDataPage, 0, LaunchDataPageSize);
+    memset((void *)launchDataPage, 0, LaunchDataPageSize);
 
     launchDataPage->Header.dwLaunchDataType = LDT_TITLE;
     launchDataPage->Header.dwTitleId = CURRENT_XBE_HEADER->CertificateHeader->TitleID;
@@ -96,7 +96,7 @@ void XLaunchXBEEx(const char *xbePath, const void *launchData)
     if (!xbePath) {
         launchDataPage->Header.dwLaunchDataType = LDT_LAUNCH_DASHBOARD;
 
-        if (launchData && *(DWORD*)launchData >= LDT_LAUNCH_DASHBOARD_REASON_NETWORK) {
+        if (launchData && *(DWORD *)launchData >= LDT_LAUNCH_DASHBOARD_REASON_NETWORK) {
             xbePath = xonline_dash_path;
             if (!DoesFileExist(xbePath)) {
                 xbePath = NULL;

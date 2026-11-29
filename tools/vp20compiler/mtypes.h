@@ -38,8 +38,6 @@
 #define TRUE 1
 #define FALSE 0
 
-
-
 /**
  * Names of the various vertex/fragment program register files, etc.
  *
@@ -51,58 +49,53 @@
  * be "uniform" variables since they can only be set outside glBegin/End.
  * They're also all stored in the same Parameters array.
  */
-typedef enum
-{
-   PROGRAM_TEMPORARY,   /**< machine->Temporary[] */
-   PROGRAM_INPUT,       /**< machine->Inputs[] */
-   PROGRAM_OUTPUT,      /**< machine->Outputs[] */
-   // PROGRAM_VARYING,     /**< machine->Inputs[]/Outputs[] */
-   // PROGRAM_LOCAL_PARAM, /**< gl_program->LocalParams[] */
-   PROGRAM_ENV_PARAM,   /**< gl_program->Parameters[] */
-   // PROGRAM_STATE_VAR,   /**< gl_program->Parameters[] */
-   // PROGRAM_NAMED_PARAM, /**< gl_program->Parameters[] */
-   // PROGRAM_CONSTANT,    /**< gl_program->Parameters[] */
-   // PROGRAM_UNIFORM,     /**< gl_program->Parameters[] */
-   // PROGRAM_WRITE_ONLY,  /**< A dummy, write-only register */
-   PROGRAM_ADDRESS,     /**< machine->AddressReg */
-   // PROGRAM_SAMPLER,     /**< for shader samplers, compile-time only */
-   // PROGRAM_SYSTEM_VALUE,/**< InstanceId, PrimitiveID, etc. */
-   PROGRAM_UNDEFINED,   /**< Invalid/TBD value */
-   PROGRAM_FILE_MAX
+typedef enum {
+    PROGRAM_TEMPORARY, /**< machine->Temporary[] */
+    PROGRAM_INPUT,     /**< machine->Inputs[] */
+    PROGRAM_OUTPUT,    /**< machine->Outputs[] */
+    // PROGRAM_VARYING,     /**< machine->Inputs[]/Outputs[] */
+    // PROGRAM_LOCAL_PARAM, /**< gl_program->LocalParams[] */
+    PROGRAM_ENV_PARAM, /**< gl_program->Parameters[] */
+    // PROGRAM_STATE_VAR,   /**< gl_program->Parameters[] */
+    // PROGRAM_NAMED_PARAM, /**< gl_program->Parameters[] */
+    // PROGRAM_CONSTANT,    /**< gl_program->Parameters[] */
+    // PROGRAM_UNIFORM,     /**< gl_program->Parameters[] */
+    // PROGRAM_WRITE_ONLY,  /**< A dummy, write-only register */
+    PROGRAM_ADDRESS, /**< machine->AddressReg */
+    // PROGRAM_SAMPLER,     /**< for shader samplers, compile-time only */
+    // PROGRAM_SYSTEM_VALUE,/**< InstanceId, PrimitiveID, etc. */
+    PROGRAM_UNDEFINED, /**< Invalid/TBD value */
+    PROGRAM_FILE_MAX
 } gl_register_file;
-
 
 /**
  * Indexes for vertex program result attributes.  Note that
  * _mesa_vert_result_to_frag_attrib() and _mesa_frag_attrib_to_vert_result() make
  * assumptions about the layout of this enum.
  */
-typedef enum
-{
-   VERT_RESULT_HPOS = 0,
-   VERT_RESULT_COL0 = 1,
-   VERT_RESULT_COL1 = 2,
-   VERT_RESULT_FOGC = 3,
-   VERT_RESULT_TEX0 = 4,
-   VERT_RESULT_TEX1 = 5,
-   VERT_RESULT_TEX2 = 6,
-   VERT_RESULT_TEX3 = 7,
-   VERT_RESULT_TEX4 = 8,
-   VERT_RESULT_TEX5 = 9,
-   VERT_RESULT_TEX6 = 10,
-   VERT_RESULT_TEX7 = 11,
-   VERT_RESULT_PSIZ = 12,
-   VERT_RESULT_BFC0 = 13,
-   VERT_RESULT_BFC1 = 14,
-   VERT_RESULT_EDGE = 15,
-   VERT_RESULT_CLIP_VERTEX = 16,
-   VERT_RESULT_CLIP_DIST0 = 17,
-   VERT_RESULT_CLIP_DIST1 = 18,
-   VERT_RESULT_VAR0 = 19,  /**< shader varying */
-   VERT_RESULT_MAX = (VERT_RESULT_VAR0 + MAX_VARYING)
+typedef enum {
+    VERT_RESULT_HPOS = 0,
+    VERT_RESULT_COL0 = 1,
+    VERT_RESULT_COL1 = 2,
+    VERT_RESULT_FOGC = 3,
+    VERT_RESULT_TEX0 = 4,
+    VERT_RESULT_TEX1 = 5,
+    VERT_RESULT_TEX2 = 6,
+    VERT_RESULT_TEX3 = 7,
+    VERT_RESULT_TEX4 = 8,
+    VERT_RESULT_TEX5 = 9,
+    VERT_RESULT_TEX6 = 10,
+    VERT_RESULT_TEX7 = 11,
+    VERT_RESULT_PSIZ = 12,
+    VERT_RESULT_BFC0 = 13,
+    VERT_RESULT_BFC1 = 14,
+    VERT_RESULT_EDGE = 15,
+    VERT_RESULT_CLIP_VERTEX = 16,
+    VERT_RESULT_CLIP_DIST0 = 17,
+    VERT_RESULT_CLIP_DIST1 = 18,
+    VERT_RESULT_VAR0 = 19, /**< shader varying */
+    VERT_RESULT_MAX = (VERT_RESULT_VAR0 + MAX_VARYING)
 } gl_vert_result;
-
-
 
 // #include "main/glheader.h"
 // #include "main/config.h"
@@ -639,11 +632,11 @@ struct gl_config
  * \name Bit flags used for updating material values.
  */
 /*@{*/
-#define MAT_ATTRIB_FRONT_AMBIENT           0 
+#define MAT_ATTRIB_FRONT_AMBIENT           0
 #define MAT_ATTRIB_BACK_AMBIENT            1
-#define MAT_ATTRIB_FRONT_DIFFUSE           2 
+#define MAT_ATTRIB_FRONT_DIFFUSE           2
 #define MAT_ATTRIB_BACK_DIFFUSE            3
-#define MAT_ATTRIB_FRONT_SPECULAR          4 
+#define MAT_ATTRIB_FRONT_SPECULAR          4
 #define MAT_ATTRIB_BACK_SPECULAR           5
 #define MAT_ATTRIB_FRONT_EMISSION          6
 #define MAT_ATTRIB_BACK_EMISSION           7
@@ -653,12 +646,12 @@ struct gl_config
 #define MAT_ATTRIB_BACK_INDEXES            11
 #define MAT_ATTRIB_MAX                     12
 
-#define MAT_ATTRIB_AMBIENT(f)  (MAT_ATTRIB_FRONT_AMBIENT+(f))  
-#define MAT_ATTRIB_DIFFUSE(f)  (MAT_ATTRIB_FRONT_DIFFUSE+(f))  
-#define MAT_ATTRIB_SPECULAR(f) (MAT_ATTRIB_FRONT_SPECULAR+(f)) 
-#define MAT_ATTRIB_EMISSION(f) (MAT_ATTRIB_FRONT_EMISSION+(f)) 
+#define MAT_ATTRIB_AMBIENT(f)  (MAT_ATTRIB_FRONT_AMBIENT+(f))
+#define MAT_ATTRIB_DIFFUSE(f)  (MAT_ATTRIB_FRONT_DIFFUSE+(f))
+#define MAT_ATTRIB_SPECULAR(f) (MAT_ATTRIB_FRONT_SPECULAR+(f))
+#define MAT_ATTRIB_EMISSION(f) (MAT_ATTRIB_FRONT_EMISSION+(f))
 #define MAT_ATTRIB_SHININESS(f)(MAT_ATTRIB_FRONT_SHININESS+(f))
-#define MAT_ATTRIB_INDEXES(f)  (MAT_ATTRIB_FRONT_INDEXES+(f))  
+#define MAT_ATTRIB_INDEXES(f)  (MAT_ATTRIB_FRONT_INDEXES+(f))
 
 #define MAT_INDEX_AMBIENT  0
 #define MAT_INDEX_DIFFUSE  1
@@ -676,7 +669,6 @@ struct gl_config
 #define MAT_BIT_BACK_SHININESS        (1<<MAT_ATTRIB_BACK_SHININESS)
 #define MAT_BIT_FRONT_INDEXES         (1<<MAT_ATTRIB_FRONT_INDEXES)
 #define MAT_BIT_BACK_INDEXES          (1<<MAT_ATTRIB_BACK_INDEXES)
-
 
 #define FRONT_MATERIAL_BITS (MAT_BIT_FRONT_EMISSION |   \
                  MAT_BIT_FRONT_AMBIENT |    \
@@ -2441,8 +2433,7 @@ struct gl_shader_program
     * \c NULL.
     */
    struct gl_shader *_LinkedShaders[MESA_SHADER_TYPES];
-};   
-
+};
 
 #define GLSL_DUMP      0x1  /**< Dump shaders to stdout */
 #define GLSL_LOG       0x2  /**< Write shaders to files */
@@ -3633,18 +3624,17 @@ struct gl_context
    /*@}*/
 };
 
-
 #ifdef DEBUG
 extern int MESA_VERBOSE;
 extern int MESA_DEBUG_FLAGS;
-# define MESA_FUNCTION __FUNCTION__
+#define MESA_FUNCTION __FUNCTION__
 #else
-# define MESA_VERBOSE 0
-# define MESA_DEBUG_FLAGS 0
-# define MESA_FUNCTION "a function"
-# ifndef NDEBUG
-#  define NDEBUG
-# endif
+#define MESA_VERBOSE 0
+#define MESA_DEBUG_FLAGS 0
+#define MESA_FUNCTION "a function"
+#ifndef NDEBUG
+#define NDEBUG
+#endif
 #endif
 
 
@@ -3676,8 +3666,6 @@ enum _debug
    DEBUG_INCOMPLETE_TEXTURE     = (1 << 2),
    DEBUG_INCOMPLETE_FBO         = (1 << 3)
 };
-
-
 
 #endif
 

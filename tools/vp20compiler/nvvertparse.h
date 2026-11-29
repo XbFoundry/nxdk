@@ -25,7 +25,6 @@
  *    Brian Paul
  */
 
-
 #ifndef NVVERTPARSE_H
 #define NVVERTPARSE_H
 
@@ -34,7 +33,6 @@
 int parse_nv_vertex_program(const char *str,
                             struct prog_instruction **out_instructions,
                             unsigned int *out_num_instructions);
-
 
 extern const char *
 _mesa_nv_vertex_input_register_name(unsigned int i);
