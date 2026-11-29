@@ -50,8 +50,8 @@ Pacman Packages
 ---------------
 The package workflow uses [LizardByte's Pacman Repo Builder](https://github.com/LizardByte/pacman-repo-builder)
 to build recipes from `pkgbuilds/<package>/PKGBUILD` against this SDK checkout.
-Recipes declare their SDK targets with `xbox_arch=('nxdk')` and stage files
-under `$pkgdir$XBOX_PREFIX`. The NXDK package prefix is `/opt/xbfoundry/nxdk`.
+Recipes declare the console architecture with `arch=('xbox')` and stage files
+under `$pkgdir$XBOX_PREFIX`. The original Xbox package prefix is `/opt/xbfoundry/xbox`.
 
 ### Build a local repository
 
@@ -61,16 +61,18 @@ unprivileged user once recipes are available.
 
 ```sh
 git submodule update --init --recursive
-bash scripts/build-repo.sh nxdk "$PWD/.work/repository"
+bash scripts/build-repo.sh xbox "$PWD/.work/repository"
 ```
 
-Pass a previous repository directory as the third argument to reuse unchanged
-packages. Use a checkout of the SDK commit you want the packages to target.
+Pass a previous repository directory for the same console as the third
+argument to reuse unchanged packages. Use a checkout of the SDK commit you
+want the packages to target.
 
 ### Publish and install
 
-Once recipes are present, successful default-branch builds with package
-changes update the `nxdk-stable` GitHub release. Publication uses the
+Each console has its own Pacman index and GitHub release tag named
+`<arch>-packages`. Successful default-branch builds with package changes
+publish `xbox.db` and its packages to `xbox-packages`. Publication uses the
 `GH_BOT_TOKEN` secret. Releases are unsigned by default. To enable signing,
 set the `PACMAN_SIGNING_PRIVATE_KEY` secret and the
 `PACMAN_SIGNING_FINGERPRINT` variable. Set the
@@ -80,21 +82,21 @@ When the SDK source or a submodule pin changes, run the package workflow
 manually to rebuild and publish the entire repository. Bump the affected
 recipes' `pkgrel` when installed copies should upgrade to the rebuild.
 
-For the unsigned release, save the following as `.work/nxdk.conf`.
+For the unsigned release, save the following as `.work/xbox.conf`.
 
 ```ini
 [options]
-Architecture = auto
+Architecture = xbox
 SigLevel = Never
 
-[nxdk]
-Server = https://github.com/XbFoundry/nxdk/releases/download/nxdk-stable
+[xbox]
+Server = https://github.com/XbFoundry/nxdk/releases/download/xbox-packages
 ```
 
 Use the wrapper to install a package in a dedicated root.
 
 ```sh
-bash scripts/nxdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/nxdk.conf" -Syu PACKAGE_NAME
+bash scripts/nxdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/xbox.conf" -Syu PACKAGE_NAME
 ```
 
 ### Run guest tests

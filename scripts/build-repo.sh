@@ -36,16 +36,16 @@ for recipe in "$repo_root/$recipe_dir"/*/PKGBUILD; do
     package_dir=$(dirname -- "$recipe")
     recipe_arches=$(
         cd -- "$package_dir"
-        unset xbox_arch
+        unset arch
         # shellcheck source=/dev/null
         source ./PKGBUILD
-        if [[ $(declare -p xbox_arch 2>/dev/null) != 'declare -a '* || -z ${xbox_arch[0]:-} ]]; then
-            printf 'Set the xbox_arch array in %s\n' "$recipe" >&2
+        if [[ $(declare -p arch 2>/dev/null) != 'declare -a '* || -z ${arch[0]:-} ]]; then
+            printf 'Set the arch array in %s\n' "$recipe" >&2
             exit 1
         fi
-        printf '%s\n' "${xbox_arch[@]}"
+        printf '%s\n' "${arch[@]}"
     )
-    if ! grep -Fxq -- "$target" <<< "$recipe_arches"; then
+    if ! grep -Fxq -e "$target" -e any <<< "$recipe_arches"; then
         printf 'Skipping %s for %s\n' "$(basename -- "$package_dir")" "$target"
         continue
     fi
@@ -63,6 +63,7 @@ build-pacman-repo print-config \
     --repository repository/"$target.db.tar.gz" \
     --container recipes \
     --require-pkgbuild \
+    --with-arch-filter "$target" \
     --with-clean-before-build true \
     --with-force-rebuild "${NXDK_REBUILD_ALL:-false}" \
     --with-check enabled \

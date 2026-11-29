@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  NXDK_RELEASE_TAG: nxdk-stable
   PACMAN_BUILDER_REPO: LizardByte/pacman-repo-builder
+  XBOX_ARCH: xbox
 
 defaults:
   run:
@@ -106,7 +106,8 @@ jobs:
           gh api -H 'Accept: application/vnd.github.raw+json' \
             "repos/$PACMAN_BUILDER_REPO/contents/ci/github-actions/fetch-repo.sh?ref=$PACMAN_BUILDER_TAG" \
             > "$RUNNER_TEMP/fetch-pacman-repo.sh"
-          bash "$RUNNER_TEMP/fetch-pacman-repo.sh" "$GITHUB_REPOSITORY" "$NXDK_RELEASE_TAG" nxdk .work/previous
+          bash "$RUNNER_TEMP/fetch-pacman-repo.sh" \
+            "$GITHUB_REPOSITORY" "$XBOX_ARCH-packages" "$XBOX_ARCH" .work/previous
 
       - name: Build Pacman repository
         id: repository
@@ -123,7 +124,7 @@ jobs:
           useradd --create-home packager
           chown -R packager:packager "$PWD"
           runuser -u packager -- env MAKEFLAGS="-j$(nproc)" NXDK_REBUILD_ALL="$NXDK_REBUILD_ALL" \
-            bash scripts/build-repo.sh nxdk "$PWD/.work/repository" "$PWD/.work/previous"
+            bash scripts/build-repo.sh "$XBOX_ARCH" "$PWD/.work/repository" "$PWD/.work/previous"
           printf 'ready=true\n' >> "$GITHUB_OUTPUT"
           if ! cmp -s .work/previous/build-state.yaml .work/repository/build-state.yaml ||
              ! cmp -s .work/previous/build-context .work/repository/build-context; then
@@ -134,7 +135,7 @@ jobs:
         if: steps.repository.outputs.ready == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: nxdk-pacman-repository
+          name: ${{ env.XBOX_ARCH }}-pacman-repository
           path: .work/repository
           include-hidden-files: true
           if-no-files-found: error
@@ -172,7 +173,7 @@ jobs:
       - name: Download Pacman repository
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          name: nxdk-pacman-repository
+          name: ${{ env.XBOX_ARCH }}-pacman-repository
           path: .work/repository
 
       - name: Prepare release assets
@@ -189,7 +190,7 @@ jobs:
               exit 1
             fi
             directory=.work/release
-            build-pacman-repo sign nxdk .work/repository "$directory"
+            build-pacman-repo sign "$XBOX_ARCH" .work/repository "$directory"
           fi
           printf 'directory=%s\n' "$directory" >> "$GITHUB_OUTPUT"
 
@@ -204,7 +205,7 @@ jobs:
             echo 'Skipping publication because the default branch has moved.'
           fi
 
-      - name: Update the stable GitHub release
+      - name: Update the package release
         if: steps.current.outputs.publish == 'true'
         uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd  # v1.21.0
         with:
@@ -215,5 +216,5 @@ jobs:
           commit: ${{ github.sha }}
           makeLatest: true
           name: NXDK packages
-          tag: ${{ env.NXDK_RELEASE_TAG }}
+          tag: ${{ format('{0}-packages', env.XBOX_ARCH) }}
           token: ${{ secrets.GH_BOT_TOKEN }}
