@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cmath>
 #include <cstdlib>
@@ -11,7 +12,11 @@
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avio.h>
+#include <libavutil/intreadwrite.h>
 #include <libavutil/mem.h>
+#include <libavutil/pixdesc.h>
+#include <libswresample/swresample.h>
+#include <libswscale/swscale.h>
 }
 
 #include "fixtures.hpp"
@@ -47,6 +52,8 @@ void free_decoder(AVCodecContext *decoder) { avcodec_free_context(&decoder); }
 void free_frame(AVFrame *frame) { av_frame_free(&frame); }
 
 void free_packet(AVPacket *packet) { av_packet_free(&packet); }
+
+void free_resampler(SwrContext *resampler) { swr_free(&resampler); }
 
 void decode_frame(AVCodecContext *decoder, const AVPacket *packet)
 {
@@ -114,6 +121,119 @@ TEST(FFmpegPackage, DecodesMPEG2FromMemory)
 TEST(FFmpegPackage, DecodesH263PlusFromMemory)
 {
     decode_from_memory({h263p_frame, sizeof(h263p_frame)}, AV_CODEC_ID_H263P);
+}
+
+TEST(FFmpegPackage, DecodesOpusAndConvertsToS16)
+{
+    constexpr int sample_rate = 48000;
+    // The OpusHead skips the first 312 samples of the 20 ms packet.
+    constexpr int samples_per_channel = 960 - 312;
+    constexpr int channels = 2;
+
+    const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_OPUS);
+    ASSERT_NE(codec, nullptr);
+    std::unique_ptr<AVCodecContext, decltype(&free_decoder)> decoder(avcodec_alloc_context3(codec), free_decoder);
+    ASSERT_NE(decoder, nullptr);
+    decoder->extradata = static_cast<std::uint8_t *>(av_mallocz(sizeof(opus_head) + AV_INPUT_BUFFER_PADDING_SIZE));
+    ASSERT_NE(decoder->extradata, nullptr);
+    std::memcpy(decoder->extradata, opus_head, sizeof(opus_head));
+    decoder->extradata_size = sizeof(opus_head);
+    decoder->pkt_timebase = {1, sample_rate};
+    ASSERT_EQ(avcodec_open2(decoder.get(), codec, nullptr), 0);
+
+    std::unique_ptr<AVPacket, decltype(&free_packet)> packet(av_packet_alloc(), free_packet);
+    ASSERT_NE(packet, nullptr);
+    ASSERT_EQ(av_new_packet(packet.get(), sizeof(opus_packet)), 0);
+    std::memcpy(packet->data, opus_packet, sizeof(opus_packet));
+    packet->pts = 0;
+
+    std::unique_ptr<AVFrame, decltype(&free_frame)> frame(av_frame_alloc(), free_frame);
+    ASSERT_NE(frame, nullptr);
+    ASSERT_EQ(avcodec_send_packet(decoder.get(), packet.get()), 0);
+    ASSERT_EQ(avcodec_receive_frame(decoder.get(), frame.get()), 0);
+    ASSERT_EQ(frame->sample_rate, sample_rate);
+    ASSERT_EQ(frame->ch_layout.nb_channels, channels);
+    ASSERT_EQ(frame->nb_samples, samples_per_channel);
+    ASSERT_EQ(frame->format, AV_SAMPLE_FMT_FLTP);
+
+    const AVChannelLayout stereo = AV_CHANNEL_LAYOUT_STEREO;
+    SwrContext *swr = nullptr;
+    const int status = swr_alloc_set_opts2(&swr, &stereo, AV_SAMPLE_FMT_S16, sample_rate,
+                                           &frame->ch_layout, AV_SAMPLE_FMT_FLTP, frame->sample_rate, 0, nullptr);
+    std::unique_ptr<SwrContext, decltype(&free_resampler)> resampler(swr, free_resampler);
+    ASSERT_EQ(status, 0);
+    ASSERT_EQ(swr_init(resampler.get()), 0);
+
+    std::array<std::int16_t, samples_per_channel * channels> samples{};
+    std::uint8_t *output[] = {reinterpret_cast<std::uint8_t *>(samples.data())};
+    const std::uint8_t *input[] = {frame->extended_data[0], frame->extended_data[1]};
+    ASSERT_EQ(swr_convert(resampler.get(), output, samples_per_channel, input, frame->nb_samples), samples_per_channel);
+    EXPECT_TRUE(std::any_of(samples.begin(), samples.end(), [](std::int16_t sample) { return sample != 0; }));
+}
+
+TEST(FFmpegPackage, ScalesYuv420pToXboxPixelFormats)
+{
+    constexpr int input_width = 32;
+    constexpr int input_height = 16;
+    constexpr int output_width = 64;
+    constexpr int output_height = 32;
+
+    std::unique_ptr<AVFrame, decltype(&free_frame)> input(av_frame_alloc(), free_frame);
+    ASSERT_NE(input, nullptr);
+    input->format = AV_PIX_FMT_YUV420P;
+    input->width = input_width;
+    input->height = input_height;
+    ASSERT_EQ(av_frame_get_buffer(input.get(), 32), 0);
+
+    for (int y = 0; y < input_height; ++y) {
+        auto *row = input->data[0] + y * input->linesize[0];
+        std::fill_n(row, input_width / 2, 16);
+        std::fill_n(row + input_width / 2, input_width / 2, 235);
+    }
+    for (int y = 0; y < input_height / 2; ++y) {
+        std::fill_n(input->data[1] + y * input->linesize[1], input_width / 2, 128);
+        std::fill_n(input->data[2] + y * input->linesize[2], input_width / 2, 128);
+    }
+
+    for (const auto format : {AV_PIX_FMT_BGR0, AV_PIX_FMT_RGB565LE, AV_PIX_FMT_RGB555LE}) {
+        SCOPED_TRACE(av_get_pix_fmt_name(format));
+        std::unique_ptr<SwsContext, decltype(&sws_freeContext)> scaler(
+            sws_getContext(input_width, input_height, AV_PIX_FMT_YUV420P, output_width, output_height,
+                           format, SWS_FAST_BILINEAR, nullptr, nullptr, nullptr),
+            sws_freeContext);
+        ASSERT_NE(scaler, nullptr);
+
+        std::unique_ptr<AVFrame, decltype(&free_frame)> output(av_frame_alloc(), free_frame);
+        ASSERT_NE(output, nullptr);
+        output->format = format;
+        output->width = output_width;
+        output->height = output_height;
+        ASSERT_EQ(av_frame_get_buffer(output.get(), 32), 0);
+        ASSERT_EQ(sws_scale(scaler.get(), input->data, input->linesize, 0, input_height,
+                            output->data, output->linesize),
+                  output_height);
+
+        const auto *row = output->data[0] + output_height / 2 * output->linesize[0];
+        constexpr int black_x = output_width / 4;
+        constexpr int white_x = output_width * 3 / 4;
+        if (format == AV_PIX_FMT_BGR0) {
+            for (int channel = 0; channel < 3; ++channel) {
+                EXPECT_LE(row[4 * black_x + channel], 2);
+                EXPECT_GE(row[4 * white_x + channel], 250);
+            }
+        } else {
+            const unsigned int black = AV_RL16(row + 2 * black_x);
+            const unsigned int white = AV_RL16(row + 2 * white_x);
+            const unsigned int green_bits = format == AV_PIX_FMT_RGB565LE ? 6 : 5;
+            const unsigned int green_mask = (1u << green_bits) - 1;
+            const unsigned int color_mask = (1u << (10 + green_bits)) - 1;
+            EXPECT_EQ(black & color_mask, 0u);
+            // Allow one level of rounding or dithering in each packed channel.
+            EXPECT_GE((white >> (5 + green_bits)) & 31u, 30u);
+            EXPECT_GE((white >> 5) & green_mask, green_mask - 1);
+            EXPECT_GE(white & 31u, 30u);
+        }
+    }
 }
 
 TEST(FFmpegPackage, UsesSdkExponentialAndRoundingFunctions)

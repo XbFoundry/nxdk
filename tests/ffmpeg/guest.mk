@@ -1,1 +1,1 @@
-PACKAGE_MODULES += libavformat libavcodec libavutil
+PACKAGE_MODULES += libavformat libavcodec libavutil libswscale libswresample
