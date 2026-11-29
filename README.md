@@ -57,7 +57,7 @@ under `$pkgdir$XBOX_PREFIX`. The original Xbox package prefix is `/opt/xbfoundry
 
 On Arch Linux, install the SDK build prerequisites and put
 `build-pacman-repo` on `PATH`. Initialize the SDK submodules and build as an
-unprivileged user once recipes are available.
+unprivileged user.
 
 ```sh
 git submodule update --init --recursive
@@ -102,8 +102,8 @@ bash scripts/nxdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/xbox.conf" -Syu PA
 ### Run guest tests
 
 Build the local xemu image with `docker buildx bake --load nxdk`.
-Use `python3 tests/run-xemu-tests.py --help` for the guest ISO runner and
-JUnit report options.
+See the [GoogleTest guest smoke test](tests/googletest/README.md) for instructions
+on building the guest ISO, running it locally, and finding the CI reports.
 
 Credits
 -------

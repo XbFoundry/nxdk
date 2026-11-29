@@ -1,0 +1,253 @@
+Subject: Port GoogleTest and GoogleMock to NXDK.
+
+diff --git a/googlemock/src/gmock-internal-utils.cc b/googlemock/src/gmock-internal-utils.cc
+index c4aca25..52703ae 100644
+--- a/googlemock/src/gmock-internal-utils.cc
++++ b/googlemock/src/gmock-internal-utils.cc
+@@ -160,13 +160,13 @@ GTEST_API_ void Log(LogSeverity severity, const std::string& message,
+ 
+   if (severity == kWarning) {
+     // Prints a GMOCK WARNING marker to make the warnings easily searchable.
+-    std::cout << "\nGMOCK WARNING:";
++    ::testing::internal::ConsoleOutput() << "\nGMOCK WARNING:";
+   }
+   // Pre-pends a new-line to message if it doesn't start with one.
+   if (message.empty() || message[0] != '\n') {
+-    std::cout << "\n";
++    ::testing::internal::ConsoleOutput() << "\n";
+   }
+-  std::cout << message;
++  ::testing::internal::ConsoleOutput() << message;
+   if (stack_frames_to_skip >= 0) {
+ #ifdef NDEBUG
+     // In opt mode, we have to be conservative and skip no stack frame.
+@@ -179,13 +179,13 @@ GTEST_API_ void Log(LogSeverity severity, const std::string& message,
+ 
+     // Appends a new-line to message if it doesn't end with one.
+     if (!message.empty() && *message.rbegin() != '\n') {
+-      std::cout << "\n";
++      ::testing::internal::ConsoleOutput() << "\n";
+     }
+-    std::cout << "Stack trace:\n"
++    ::testing::internal::ConsoleOutput() << "Stack trace:\n"
+               << ::testing::internal::GetCurrentOsStackTraceExceptTop(
+                      actual_to_skip);
+   }
+-  std::cout << ::std::flush;
++  ::testing::internal::ConsoleOutput() << ::std::flush;
+ }
+ 
+ GTEST_API_ WithoutMatchers WithoutMatchers::Get() { return WithoutMatchers(); }
+diff --git a/googlemock/src/gmock-spec-builders.cc b/googlemock/src/gmock-spec-builders.cc
+index 88e0c02..0c7eabd 100644
+--- a/googlemock/src/gmock-spec-builders.cc
++++ b/googlemock/src/gmock-spec-builders.cc
+@@ -500,21 +500,21 @@ class MockObjectRegistry {
+ 
+       // FIXME: Print the type of the leaked object.
+       // This can help the user identify the leaked object.
+-      std::cout << "\n";
++      ::testing::internal::ConsoleOutput() << "\n";
+       const MockObjectState& state = it->second;
+-      std::cout << internal::FormatFileLocation(state.first_used_file,
++      ::testing::internal::ConsoleOutput() << internal::FormatFileLocation(state.first_used_file,
+                                                 state.first_used_line);
+-      std::cout << " ERROR: this mock object";
++      ::testing::internal::ConsoleOutput() << " ERROR: this mock object";
+       if (!state.first_used_test.empty()) {
+-        std::cout << " (used in test " << state.first_used_test_suite << "."
++        ::testing::internal::ConsoleOutput() << " (used in test " << state.first_used_test_suite << "."
+                   << state.first_used_test << ")";
+       }
+-      std::cout << " should be deleted but never is. Its address is @"
++      ::testing::internal::ConsoleOutput() << " should be deleted but never is. Its address is @"
+                 << it->first << ".";
+       leaked_count++;
+     }
+     if (leaked_count > 0) {
+-      std::cout << "\nERROR: " << leaked_count << " leaked mock "
++      ::testing::internal::ConsoleOutput() << "\nERROR: " << leaked_count << " leaked mock "
+                 << (leaked_count == 1 ? "object" : "objects")
+                 << " found at program exit. Expectations on a mock object are "
+                    "verified when the object is destructed. Leaking a mock "
+@@ -523,7 +523,7 @@ class MockObjectRegistry {
+                    "you can suppress this error using "
+                    "testing::Mock::AllowLeak(mock_object), or you may use a "
+                    "fake or stub instead of a mock.\n";
+-      std::cout.flush();
++      ::testing::internal::ConsoleOutput().flush();
+       ::std::cerr.flush();
+       // RUN_ALL_TESTS() has already returned when this destructor is
+       // called.  Therefore we cannot use the normal Google Test
+diff --git a/googlemock/src/gmock_main.cc b/googlemock/src/gmock_main.cc
+index 6b55412..8a53b59 100644
+--- a/googlemock/src/gmock_main.cc
++++ b/googlemock/src/gmock_main.cc
+@@ -63,7 +63,7 @@ GTEST_API_ int _tmain(int argc, TCHAR** argv) {
+ #else
+ GTEST_API_ int main(int argc, char** argv) {
+ #endif  // GTEST_OS_WINDOWS_MOBILE
+-  std::cout << "Running main() from gmock_main.cc\n";
++  ::testing::internal::ConsoleOutput() << "Running main() from gmock_main.cc\n";
+   // Since Google Mock depends on Google Test, InitGoogleMock() is
+   // also responsible for initializing Google Test.  Therefore there's
+   // no need for calling testing::InitGoogleTest() separately.
+diff --git a/googletest/include/gtest/internal/gtest-port-arch.h b/googletest/include/gtest/internal/gtest-port-arch.h
+index fbffc95..0cd8961 100644
+--- a/googletest/include/gtest/internal/gtest-port-arch.h
++++ b/googletest/include/gtest/internal/gtest-port-arch.h
+@@ -36,7 +36,9 @@
+ #define GOOGLETEST_INCLUDE_GTEST_INTERNAL_GTEST_PORT_ARCH_H_
+ 
+ // Determines the platform on which Google Test is compiled.
+-#ifdef __CYGWIN__
++#if defined(NXDK)
++#define GTEST_OS_NXDK 1
++#elif defined(__CYGWIN__)
+ #define GTEST_OS_CYGWIN 1
+ #elif defined(__MINGW__) || defined(__MINGW32__) || defined(__MINGW64__)
+ #define GTEST_OS_WINDOWS_MINGW 1
+diff --git a/googletest/include/gtest/internal/gtest-port.h b/googletest/include/gtest/internal/gtest-port.h
+index 92e6591..23257ba 100644
+--- a/googletest/include/gtest/internal/gtest-port.h
++++ b/googletest/include/gtest/internal/gtest-port.h
+@@ -301,10 +301,10 @@
+ #include <type_traits>
+ #include <vector>
+ 
+-#ifndef _WIN32_WCE
++#if !defined(_WIN32_WCE) && !defined(NXDK)
+ #include <sys/stat.h>
+ #include <sys/types.h>
+-#endif  // !_WIN32_WCE
++#endif  // !_WIN32_WCE && !NXDK
+ 
+ #if defined __APPLE__
+ #include <AvailabilityMacros.h>
+@@ -403,6 +403,8 @@ typedef struct _CRITICAL_SECTION GTEST_CRITICAL_SECTION;
+ // WindowsTypesTest.CRITICAL_SECTIONIs_RTL_CRITICAL_SECTION.
+ typedef struct _RTL_CRITICAL_SECTION GTEST_CRITICAL_SECTION;
+ #endif
++#elif defined(GTEST_OS_NXDK)
++#include <string.h>
+ #elif defined(GTEST_OS_XTENSA)
+ #include <unistd.h>
+ // Xtensa toolchains define strcasecmp in the string.h header instead of
+@@ -428,7 +430,7 @@ typedef struct _RTL_CRITICAL_SECTION GTEST_CRITICAL_SECTION;
+ #define GTEST_HAS_POSIX_RE (__ANDROID_API__ >= 9)
+ #else
+ #if !(defined(GTEST_OS_WINDOWS) || defined(GTEST_OS_XTENSA) || \
+-      defined(GTEST_OS_QURT))
++      defined(GTEST_OS_QURT) || defined(GTEST_OS_NXDK))
+ #define GTEST_HAS_POSIX_RE 1
+ #else
+ #define GTEST_HAS_POSIX_RE 0
+@@ -518,8 +520,12 @@ typedef struct _RTL_CRITICAL_SECTION GTEST_CRITICAL_SECTION;
+ #endif  // GTEST_HAS_STD_WSTRING
+ 
+ #ifndef GTEST_HAS_FILE_SYSTEM
+-// Most platforms support a file system.
++// NXDK has stdio but lacks the descriptor and directory APIs used here.
++#if defined(GTEST_OS_NXDK)
++#define GTEST_HAS_FILE_SYSTEM 0
++#else
+ #define GTEST_HAS_FILE_SYSTEM 1
++#endif
+ #endif  // GTEST_HAS_FILE_SYSTEM
+ 
+ // Determines whether RTTI is available.
+@@ -804,6 +810,10 @@ typedef struct _RTL_CRITICAL_SECTION GTEST_CRITICAL_SECTION;
+ // Determine whether the compiler supports Microsoft's Structured Exception
+ // Handling.  This is supported by several Windows compilers but generally
+ // does not exist on any other system.
++#if defined(GTEST_OS_NXDK) && !defined(GTEST_HAS_SEH)
++#define GTEST_HAS_SEH 0
++#endif
++
+ #ifndef GTEST_HAS_SEH
+ // The user didn't tell us, so we need to figure it out.
+ 
+@@ -2028,6 +2038,14 @@ inline std::string StripTrailingSpaces(std::string str) {
+ // standard functions as macros, the wrapper cannot have the same name
+ // as the wrapped function.
+ 
++inline std::ostream& ConsoleOutput() {
++#if defined(GTEST_OS_NXDK)
++  return std::cerr;
++#else
++  return std::cout;
++#endif
++}
++
+ namespace posix {
+ 
+ // File system porting.
+@@ -2051,6 +2069,8 @@ inline bool IsDir(const StatStruct& st) { return (_S_IFDIR & st.st_mode) != 0; }
+ #endif
+ #endif  // GTEST_OS_WINDOWS_MOBILE
+ 
++#elif defined(GTEST_OS_NXDK)
++inline int FileNo(FILE*) { return -1; }
+ #elif defined(GTEST_OS_ESP8266)
+ typedef struct stat StatStruct;
+ 
+@@ -2104,6 +2124,13 @@ inline int StrCaseCmp(const char* s1, const char* s2) {
+ }
+ #endif  // __BORLANDC__
+ 
++#elif defined(GTEST_OS_NXDK)
++
++inline int DoIsATTY(int) { return 0; }
++inline int StrCaseCmp(const char* s1, const char* s2) {
++  return _stricmp(s1, s2);
++}
++
+ #else
+ 
+ inline int DoIsATTY(int fd) { return isatty(fd); }
+@@ -2206,7 +2233,9 @@ GTEST_DISABLE_DEPRECATED_POP_()
+ // MSVC-based platforms.  We map the GTEST_SNPRINTF_ macro to the appropriate
+ // function in order to achieve that.  We use macro definition here because
+ // snprintf is a variadic function.
+-#if defined(_MSC_VER) && !defined(GTEST_OS_WINDOWS_MOBILE)
++#if defined(GTEST_OS_NXDK)
++#define GTEST_SNPRINTF_ snprintf
++#elif defined(_MSC_VER) && !defined(GTEST_OS_WINDOWS_MOBILE)
+ // MSVC 2005 and above support variadic macros.
+ #define GTEST_SNPRINTF_(buffer, size, format, ...) \
+   _snprintf_s(buffer, size, size, format, __VA_ARGS__)
+diff --git a/googletest/src/gtest-port.cc b/googletest/src/gtest-port.cc
+index 433586f..bae8d94 100644
+--- a/googletest/src/gtest-port.cc
++++ b/googletest/src/gtest-port.cc
+@@ -51,7 +51,7 @@
+ #ifdef _MSC_VER
+ #include <crtdbg.h>
+ #endif  // _MSC_VER
+-#else
++#elif !defined(GTEST_OS_NXDK)
+ #include <unistd.h>
+ #endif  // GTEST_OS_WINDOWS
+ 
+diff --git a/googletest/src/gtest.cc b/googletest/src/gtest.cc
+index 3c85546..5cb7004 100644
+--- a/googletest/src/gtest.cc
++++ b/googletest/src/gtest.cc
+@@ -110,7 +110,7 @@
+ #include <sys/time.h>  // NOLINT
+ #endif                 // GTEST_OS_WINDOWS_MINGW
+ 
+-#else
++#elif !defined(GTEST_OS_NXDK)
+ 
+ // cpplint thinks that the header is already included, so we want to
+ // silence it.
+@@ -547,7 +547,7 @@ class FailureTest : public Test {
+       AssertHelper(TestPartResult::kNonFatalFailure, loc_.file.c_str(),
+                    loc_.line, "") = Message() << error_message_;
+     } else {
+-      std::cout << error_message_ << std::endl;
++      ::testing::internal::ConsoleOutput() << error_message_ << std::endl;
+     }
+   }
+ 

@@ -1,0 +1,78 @@
+pkgname=googletest
+pkgver=1.18.0
+pkgrel=1
+pkgdesc='C++ unit testing and mocking framework'
+arch=('xbox')
+url='https://github.com/google/googletest'
+license=('BSD-3-Clause')
+makedepends=('clang' 'llvm' 'patch')
+options=('staticlibs' '!strip' '!debug' '!lto' '!buildflags')
+source=("https://github.com/google/googletest/releases/download/v$pkgver/googletest-$pkgver.tar.gz"
+        '0001-nxdk-platform.patch')
+sha256sums=('6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5'
+            '728c1a3a190aec6dc97a2fe7ca4d4ffff504f55f5f24d44403815cff9ca02bb0')
+_libraries=('gtest' 'gtest_main' 'gmock' 'gmock_main')
+
+prepare() {
+    cd "$srcdir/googletest-$pkgver"
+    patch -Np1 --fuzz=0 -i "$srcdir/0001-nxdk-platform.patch"
+}
+
+build() {
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the pinned XbFoundry/nxdk checkout}/bin:$PATH"
+    cd "$srcdir/googletest-$pkgver"
+    local library component source_file
+    for library in "${_libraries[@]}"; do
+        case $library in
+            gtest*) component=googletest ;;
+            gmock*) component=googlemock ;;
+        esac
+        case $library in
+            *_main) source_file=$library ;;
+            *) source_file=$library-all ;;
+        esac
+        nxdk-cxx -std=c++17 -O2 -Igoogletest -Igoogletest/include -Igooglemock -Igooglemock/include \
+            -c "$component/src/$source_file.cc" -o "$library.obj"
+        llvm-lib "-out:$library.lib" "$library.obj"
+    done
+}
+
+check() {
+    cd "$srcdir/googletest-$pkgver"
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --demangle gtest.lib gmock.lib)
+    grep -Fq 'testing::InitGoogleTest(' <<< "$symbols"
+    grep -Fq 'testing::InitGoogleMock(' <<< "$symbols"
+    symbols=$(llvm-nm --defined-only --extern-only gtest_main.lib gmock_main.lib)
+    test "$(grep -c ' T _main$' <<< "$symbols")" -eq 2
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    cd "$srcdir/googletest-$pkgver"
+    install -d "$prefix/include" "$prefix/lib/pkgconfig"
+    cp -R googletest/include/gtest googlemock/include/gmock "$prefix/include/"
+    install -Dm644 LICENSE "$prefix/share/licenses/$pkgname/LICENSE"
+
+    local library requires
+    for library in "${_libraries[@]}"; do
+        install -m644 "$library.lib" "$prefix/lib/"
+        case $library in
+            gtest) requires= ;;
+            gtest_main | gmock) requires=gtest ;;
+            gmock_main) requires=gmock ;;
+        esac
+        cat > "$prefix/lib/pkgconfig/$library.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: $library
+Description: $pkgdesc
+Version: $pkgver
+Requires: $requires
+Libs: \${libdir}/$library.lib
+Cflags: -I\${includedir}
+EOF
+    done
+}
