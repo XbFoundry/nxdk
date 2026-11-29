@@ -25,6 +25,6 @@ ENTRYPOINT ["/usr/src/nxdk/docker_entry.sh"]
 # hadolint ignore=DL3050
 LABEL org.opencontainers.image.documentation='https://github.com/XboxDev/nxdk/wiki' \
       org.opencontainers.image.licenses='(Apache-2.0 AND BSD-3-Clause AND CC0-1.0 AND GPL-2.0-or-later AND MIT)' \
-      org.opencontainers.image.source='https://github.com/XboxDev/nxdk.git' \
-      org.opencontainers.image.url='https://github.com/XboxDev/nxdk.git' \
+      org.opencontainers.image.source='https://github.com/XbFoundry/xbdk' \
+      org.opencontainers.image.url='https://github.com/XbFoundry/xbdk' \
       org.opencontainers.image.vendor='XboxDev'
