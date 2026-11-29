@@ -105,7 +105,7 @@ jobs:
           PACKAGE_PREFIX: ${{ steps.nxdk.outputs.package-prefix }}
         run: |
           test -f "$XBOX_PACKAGE_PREFIX/share/xbdk-setup-smoke-dep.txt"
-          test -f "$PACKAGE_PREFIX/include/nxdk_setup_smoke.h"
+          test -f "$PACKAGE_PREFIX/include/xbdk_setup_smoke.h"
           pkg-config --exists xbdk-setup-smoke
           build=$(mktemp -d)
           cp tests/setup-action/{Makefile,main.c} "$build/"
