@@ -36,6 +36,34 @@ DWORD __stdcall set_openssl_win32_thread_local(void *argument)
     return set_openssl_thread_local(argument);
 }
 
+struct TlsReuseState {
+    DWORD old_index;
+    CRYPTO_THREAD_LOCAL key;
+    std::atomic<int> cleanup_calls{0};
+};
+
+DWORD __stdcall reuse_tls_index(void *argument)
+{
+    auto *state = static_cast<TlsReuseState *>(argument);
+    if (!TlsSetValue(state->old_index, &state->cleanup_calls) || !TlsFree(state->old_index)) {
+        return 1;
+    }
+
+    const int initialized = CRYPTO_THREAD_init_local(&state->key, [](void *value) {
+        ++*static_cast<std::atomic<int> *>(value);
+    });
+    return initialized ? 0 : 1;
+}
+
+void __stdcall allocate_during_fls_cleanup(void *argument)
+{
+    auto *index = static_cast<DWORD *>(argument);
+    *index = FlsAlloc(nullptr);
+    if (*index != FLS_OUT_OF_INDEXES) {
+        FlsSetValue(*index, argument);
+    }
+}
+
 } // namespace
 
 TEST(OpenSSLPackage, CleansUpThreadLocalStorageOnThreadExit)
@@ -78,6 +106,42 @@ TEST(OpenSSLPackage, CleansUpThreadLocalStorageOnThreadExit)
         ASSERT_EQ(result, 0);
         EXPECT_EQ(state.calls.load(), TSS_DTOR_ITERATIONS);
     }
+}
+
+TEST(OpenSSLPackage, ReusedTlsIndexStartsEmptyOnAllThreads)
+{
+    TlsReuseState state{};
+    state.old_index = TlsAlloc();
+    ASSERT_NE(state.old_index, TLS_OUT_OF_INDEXES);
+    ASSERT_TRUE(TlsSetValue(state.old_index, &state.cleanup_calls));
+
+    const std::unique_ptr<void, decltype(&CloseHandle)> worker(
+        CreateThread(nullptr, 0, reuse_tls_index, &state, 0, nullptr), CloseHandle);
+    ASSERT_NE(worker, nullptr);
+    ASSERT_EQ(WaitForSingleObject(worker.get(), INFINITE), WAIT_OBJECT_0);
+    DWORD exit_code;
+    ASSERT_TRUE(GetExitCodeThread(worker.get(), &exit_code));
+    ASSERT_EQ(exit_code, 0u);
+    const std::unique_ptr<CRYPTO_THREAD_LOCAL, decltype(&CRYPTO_THREAD_cleanup_local)> key(
+        &state.key, CRYPTO_THREAD_cleanup_local);
+
+    ASSERT_EQ(state.key, state.old_index);
+    EXPECT_EQ(CRYPTO_THREAD_get_local(&state.key), nullptr);
+    EXPECT_EQ(state.cleanup_calls.load(), 0);
+}
+
+TEST(OpenSSLPackage, KeepsFlsIndexReservedWhileRunningDestructor)
+{
+    const DWORD original_index = FlsAlloc(allocate_during_fls_cleanup);
+    ASSERT_NE(original_index, FLS_OUT_OF_INDEXES);
+
+    DWORD callback_index = FLS_OUT_OF_INDEXES;
+    ASSERT_TRUE(FlsSetValue(original_index, &callback_index));
+    ASSERT_TRUE(FlsFree(original_index));
+    ASSERT_NE(callback_index, FLS_OUT_OF_INDEXES);
+    EXPECT_NE(callback_index, original_index);
+    EXPECT_EQ(FlsGetValue(callback_index), &callback_index);
+    EXPECT_TRUE(FlsFree(callback_index));
 }
 
 TEST(OpenSSLPackage, UsesSdkWin32Atomics)
