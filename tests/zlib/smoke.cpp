@@ -3,7 +3,6 @@
 #include <cstring>
 
 #include <gtest/gtest.h>
-#include <png.h>
 #include <zlib.h>
 
 namespace {
@@ -52,28 +51,4 @@ TEST(ZlibPackage, RoundTripsCompressedData)
     ASSERT_EQ(decode_status, Z_STREAM_END);
     ASSERT_EQ(restored_size, sizeof(input));
     EXPECT_EQ(std::memcmp(restored.data(), input, sizeof(input)), 0);
-}
-
-TEST(ZlibPackage, DecodesPngWithSdkLibpng)
-{
-    // One RGBA pixel, generated from the PNG IHDR, IDAT and IEND chunks.
-    constexpr unsigned char png[] =
-        "\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d"
-        "\x49\x48\x44\x52\x00\x00\x00\x01\x00\x00\x00\x01"
-        "\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00"
-        "\x0d\x49\x44\x41\x54\x78\x9c\x63\x10\x32\x09\xfb"
-        "\x0f\x00\x02\x94\x01\x9c\x1d\x5b\x46\x5f\x00\x00"
-        "\x00\x00\x49\x45\x4e\x44\xae\x42\x60\x82";
-
-    png_image image{};
-    image.version = PNG_IMAGE_VERSION;
-    ASSERT_NE(png_image_begin_read_from_memory(&image, png, sizeof(png) - 1), 0) << image.message;
-    image.format = PNG_FORMAT_RGBA;
-    std::array<unsigned char, 4> pixel{};
-    const auto decoded = png_image_finish_read(&image, nullptr, pixel.data(), 0, nullptr);
-    png_image_free(&image);
-
-    ASSERT_NE(decoded, 0) << image.message;
-    const std::array<unsigned char, 4> expected{0x12, 0x34, 0x56, 0xff};
-    EXPECT_EQ(pixel, expected);
 }

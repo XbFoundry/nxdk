@@ -79,9 +79,10 @@ set the `PACMAN_SIGNING_PRIVATE_KEY` secret and the
 `PACMAN_SIGNING_FINGERPRINT` variable. Set the
 `PACMAN_SIGNING_PASSPHRASE` secret if the key requires a passphrase.
 
-When the SDK source or a submodule pin changes, run the package workflow
-manually to rebuild and publish the entire repository. Bump the affected
-recipes' `pkgrel` when installed copies should upgrade to the rebuild.
+The package workflow rebuilds all packages when the SDK fingerprint changes
+and publishes them after the xemu tests pass. With the same SDK fingerprint,
+the builder reuses packages whose recipes are unchanged. Bump the affected
+recipes' `pkgrel` when existing installations should upgrade to the rebuild.
 
 For the unsigned release, save the following as `.work/xbox.conf`.
 
@@ -100,11 +101,13 @@ Use the wrapper to install a package in a dedicated root.
 bash scripts/xbdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/xbox.conf" -Syu PACKAGE_NAME
 ```
 
-The Xbox `zlib` package provides the static library, headers, and pkg-config
-metadata. For a local SDK checkout, set `XBOX_PACKAGE_PREFIX` to the installed
-package prefix, such as `$PWD/.work/packages/opt/xbfoundry/xbox`. The SDK's
-`nxdk-pkg-config` wrapper searches that prefix for Xbox packages. Installing
-zlib enables the bundled libpng and SDL2_image builds.
+Xbox packages provide static libraries, headers, and pkg-config metadata.
+For a local SDK checkout, set `XBOX_PACKAGE_PREFIX` to the installed package
+prefix, such as `$PWD/.work/packages/opt/xbfoundry/xbox`. The SDK's
+`nxdk-pkg-config` wrapper searches that prefix for Xbox packages. Makefile
+projects can request package modules with `NXDK_PACKAGES`. For example, the
+SDL2_image sample requests `SDL2_image`. Installing `sdl2_image` also installs
+libpng, libjpeg-turbo, and zlib.
 
 ### Set up GitHub Actions
 
@@ -115,7 +118,7 @@ the existing `NXDK_DIR` environment variable in the same job.
 ```yaml
 - uses: XbFoundry/xbdk@master
   with:
-    install: googletest zlib
+    install: googletest sdl2_image
     msys2-install: mingw-w64-ucrt-x86_64-gperf
 
 - name: Build for Xbox

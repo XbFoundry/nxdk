@@ -38,7 +38,7 @@ with serial logging and uses the [xemu dashboard disk](https://github.com/xemu-p
 
 The guest job runs the GoogleTest smoke test alongside any package tests under
 `tests/<package>/`. Each package supplies `smoke.cpp` and a `guest.mk` that adds
-its pkg-config modules to `PACKAGE_MODULES`. The job streams colored GoogleTest
+its Xbox pkg-config modules to `PACKAGE_MODULES`. The job streams colored GoogleTest
 output and uploads the build log, emulator logs, and JUnit report as
 `xemu-package-results`.
 A guest test failure blocks package publication for that run.
