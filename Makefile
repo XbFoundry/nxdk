@@ -82,6 +82,20 @@ include $(NXDK_DIR)/lib/sdl/SDL2/Makefile.xbox
 include $(NXDK_DIR)/lib/sdl/Makefile
 endif
 
+NXDK_PKG_CONFIG = NXDK_DIR="$(NXDK_DIR)" "$(NXDK_DIR)/bin/nxdk-pkg-config"
+ifneq ($(XBOX_PACKAGE_PREFIX),)
+# Preserve the SDK's image library defaults when these packages are installed.
+NXDK_PACKAGES ?= $(foreach module,libpng libjpeg $(if $(NXDK_SDL),SDL2_image),$(shell $(NXDK_PKG_CONFIG) --exists $(module) && echo $(module)))
+endif
+
+NXDK_PACKAGE_MODULES := $(strip $(NXDK_PACKAGES))
+ifneq ($(NXDK_PACKAGE_MODULES),)
+NXDK_PACKAGE_CFLAGS := $(shell $(NXDK_PKG_CONFIG) --cflags $(NXDK_PACKAGE_MODULES))
+NXDK_CFLAGS += $(NXDK_PACKAGE_CFLAGS)
+NXDK_CXXFLAGS += $(NXDK_PACKAGE_CFLAGS)
+NXDK_LDFLAGS += $(shell $(NXDK_PKG_CONFIG) --libs $(NXDK_PACKAGE_MODULES))
+endif
+
 V = 0
 VE_0 := @
 VE_1 :=

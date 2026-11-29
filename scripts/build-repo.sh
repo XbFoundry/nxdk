@@ -10,7 +10,12 @@ fi
 source "$(dirname -- "${BASH_SOURCE[0]}")/target-config.sh" "$1"
 
 sdk_dir=$(cd -- "$repo_root/$sdk_path" && pwd -P)
-sdk_context=$(bash "$repo_root/scripts/sdk-build-context.sh" "$sdk_dir")
+# Docker builds from a source context and always starts with an empty repository.
+if (( $# == 2 )) && [[ -n ${XBOX_BUILD_CONTEXT:-} ]]; then
+    sdk_context=$XBOX_BUILD_CONTEXT
+else
+    sdk_context=$(bash "$repo_root/scripts/sdk-build-context.sh" "$sdk_dir")
+fi
 export "$sdk_variable=$sdk_dir"
 export XBOX_ARCH=$target
 export XBOX_PREFIX=/opt/xbfoundry/$target
@@ -29,6 +34,19 @@ if [[ -n ${3:-} ]]; then
     previous=$(cd -- "$3" && pwd -P)
 fi
 mkdir -p -- "$scratch/recipes" "$scratch/repository"
+export XBOX_BUILD_ROOT=$scratch/target
+export XBOX_BUILD_PACMAN_CONF=$scratch/target.conf
+export XBOX_BUILD_PACMAN=$repo_root/scripts/xbdk-pacman.sh
+export XBOX_PACKAGE_PREFIX=$XBOX_BUILD_ROOT$XBOX_PREFIX
+repository_url=$(printf '%s' "$scratch/repository" | sed 's/%/%25/g; s/ /%20/g; s/#/%23/g; s/?/%3F/g')
+cat > "$XBOX_BUILD_PACMAN_CONF" <<EOF
+[options]
+Architecture = $target
+SigLevel = Never
+
+[$target]
+Server = file://$repository_url
+EOF
 
 shopt -s nullglob
 selected=false
@@ -67,6 +85,7 @@ build-pacman-repo print-config \
     --with-clean-before-build true \
     --with-force-rebuild "${NXDK_REBUILD_ALL:-false}" \
     --with-check enabled \
+    --with-pacman "$repo_root/scripts/xbox-makepkg-pacman.sh" \
     --with-dereference-database-symlinks true \
     > build-pacman-repo.yaml
 build-pacman-repo build --build-only --previous "$previous" --build-context "$sdk_context"

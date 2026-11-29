@@ -1,0 +1,70 @@
+pkgname=libpng
+pkgver=1.6.37
+pkgrel=1
+pkgdesc='Reference library for reading and writing PNG files'
+arch=('xbox')
+url='https://github.com/glennrp/libpng'
+license=('Libpng')
+depends=('zlib')
+makedepends=(
+    'clang'
+    'llvm'
+    'make'
+    'pkgconf'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+
+_commit=a40189cf881e9f0db80511c382292a5604c3c3d1
+source=(
+    "${pkgname}-$pkgver.tar.gz::https://codeload.github.com/glennrp/libpng/tar.gz/$_commit"
+    'pnglibconf.h'
+    'build.mk'
+)
+sha256sums=(
+    'ed747514984fddf095142aa85e983111f13d64b877b1065ed0d990f7adb31eb7'
+    '3ea28983f27fd06a9be5c94d82c011a3db8c15cb46764fdd645af3559ce7bb84'
+    'b6e9619142c70a4e7704d514095a92f98a820ff9d9089cdd9b88ccff43644a27'
+)
+
+build() {
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    local cppflags
+    cppflags="-I$srcdir $(nxdk-pkg-config --cflags zlib)"
+    make -f "$srcdir/build.mk" SOURCE_DIR="$srcdir/libpng-$_commit" CPPFLAGS="$cppflags" libpng.lib
+}
+
+check() {
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/libpng.lib")
+    grep -q '^_png_image_begin_read_from_memory ' <<< "$symbols"
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    install -Dm644 "$srcdir/libpng.lib" "$prefix/lib/libpng.lib"
+    install -Dm644 -t "$prefix/include" \
+        "$srcdir/libpng-$_commit/png.h" \
+        "$srcdir/libpng-$_commit/pngconf.h" \
+        "$srcdir/pnglibconf.h"
+    install -Dm644 -t "$prefix/share/licenses/$pkgname" \
+        "$srcdir/libpng-$_commit/LICENSE"
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/libpng.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: libpng
+Description: $pkgdesc
+Version: $pkgver
+Requires: zlib
+Libs: \${libdir}/libpng.lib
+Cflags: -I\${includedir}
+EOF
+}

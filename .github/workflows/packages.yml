@@ -126,12 +126,6 @@ jobs:
         run: |
           useradd --create-home packager
           chown -R packager:packager "$PWD"
-          sdk_context=$(runuser -u packager -- bash scripts/sdk-build-context.sh "$PWD")
-          if [[ $GITHUB_EVENT_NAME == push && -s .work/previous/build-context &&
-                $(cat .work/previous/build-context) != "$sdk_context" ]]; then
-            echo 'The SDK build inputs have changed. Run this workflow manually to publish a full rebuild.'
-            exit 0
-          fi
           runuser -u packager -- env MAKEFLAGS="-j$(nproc)" NXDK_REBUILD_ALL="$NXDK_REBUILD_ALL" \
             bash scripts/build-repo.sh "$XBOX_ARCH" "$PWD/.work/repository" "$PWD/.work/previous"
           printf '%s\n' "$GITHUB_SHA" > .work/repository/sdk-revision

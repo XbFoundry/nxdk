@@ -6,22 +6,33 @@ FROM archlinux/archlinux:base-devel AS xbox-package-builder
 
 RUN pacman -Syu --needed --noconfirm \
         clang \
+        curl \
         llvm \
+        pkgconf \
     && pacman -Scc --noconfirm
+
+RUN curl --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -fsSL \
+        https://github.com/LizardByte/pacman-repo-builder/releases/latest/download/build-pacman-repo \
+        -o /tmp/build-pacman-repo \
+    && install -m755 /tmp/build-pacman-repo /usr/local/bin/build-pacman-repo \
+    && rm /tmp/build-pacman-repo
 
 COPY bin/ /sdk/bin/
 COPY lib/ /sdk/lib/
-COPY scripts/xbdk-pacman.sh /usr/local/bin/xbdk-pacman
-ENV NXDK_DIR=/sdk
-
-WORKDIR /recipes/zlib
-COPY pkgbuilds/zlib/ ./
+COPY scripts/ /sdk/scripts/
+COPY targets/ /sdk/targets/
+COPY pkgbuilds/zlib/ /sdk/pkgbuilds/zlib/
+COPY pkgbuilds/libpng/ /sdk/pkgbuilds/libpng/
+COPY pkgbuilds/libjpeg-turbo/ /sdk/pkgbuilds/libjpeg-turbo/
+COPY pkgbuilds/sdl2_image/ /sdk/pkgbuilds/sdl2_image/
+WORKDIR /sdk
 RUN useradd --create-home packager \
-    && chown -R packager:packager . \
-    && printf '%s\n' 'source /etc/makepkg.conf' 'CARCH=xbox' > /tmp/makepkg-xbox.conf \
-    && runuser -u packager -- makepkg --config /tmp/makepkg-xbox.conf --noconfirm \
-    && printf '%s\n' '[options]' 'Architecture = xbox' 'SigLevel = Never' > /tmp/pacman-xbox.conf \
-    && bash /usr/local/bin/xbdk-pacman /packages /tmp/pacman-xbox.conf -U --noconfirm ./*.pkg.tar.zst
+    && mkdir /build \
+    && chown packager:packager /build \
+    && runuser -u packager -- env XBOX_BUILD_CONTEXT=docker bash scripts/build-repo.sh xbox /build/repository \
+    && printf '%s\n' '[options]' 'Architecture = xbox' 'SigLevel = Never' \
+        '[xbox]' 'Server = file:///build/repository' > /tmp/pacman-xbox.conf \
+    && bash scripts/xbdk-pacman.sh /packages /tmp/pacman-xbox.conf -Sy --noconfirm sdl2_image
 
 FROM scratch AS xbox-packages
 COPY --from=xbox-package-builder /packages/opt/xbfoundry/xbox/ /

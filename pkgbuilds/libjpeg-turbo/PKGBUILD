@@ -1,0 +1,75 @@
+pkgname=libjpeg-turbo
+pkgver=2.0.4
+pkgrel=1
+pkgdesc='JPEG codec with the libjpeg API'
+arch=('xbox')
+url='https://github.com/libjpeg-turbo/libjpeg-turbo'
+license=(
+    'IJG'
+    'BSD-3-Clause'
+    'Zlib'
+)
+makedepends=(
+    'clang'
+    'llvm'
+    'make'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+
+_commit=166e34213e4f4e2363ce058a7bcc69fd03e38b76
+source=(
+    "${pkgname}-$pkgver.tar.gz::https://codeload.github.com/libjpeg-turbo/libjpeg-turbo/tar.gz/$_commit"
+    'jconfig.h'
+    'jconfigint.h'
+    'build.mk'
+)
+sha256sums=(
+    'c665a4e2b316456a8d7c6545a8a4b6548cdff7bfecf085e6d1275d7db6163c3f'
+    '4b8385156dde8d645d08611b03b469c5483ca9f4128f4ad450dd1d89cd946467'
+    '716645c55452f4209c44cb30cdaef87c2f1f45516f57bd032730e76d34ebd732'
+    '71a57f0e0f3a77c97c29ee906e9c40a8aee8a13c34a6a72a96988e32fe26a70c'
+)
+
+build() {
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    local cppflags
+    cppflags="-I$srcdir"
+    make -f "$srcdir/build.mk" SOURCE_DIR="$srcdir/libjpeg-turbo-$_commit" CPPFLAGS="$cppflags" libjpeg.lib
+}
+
+check() {
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/libjpeg.lib")
+    grep -q '^_jpeg_CreateDecompress ' <<< "$symbols"
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    install -Dm644 "$srcdir/libjpeg.lib" "$prefix/lib/libjpeg.lib"
+    install -Dm644 -t "$prefix/include" \
+        "$srcdir/libjpeg-turbo-$_commit/jpeglib.h" \
+        "$srcdir/libjpeg-turbo-$_commit/jerror.h" \
+        "$srcdir/libjpeg-turbo-$_commit/jmorecfg.h" \
+        "$srcdir/jconfig.h"
+    install -Dm644 -t "$prefix/share/licenses/$pkgname" \
+        "$srcdir/libjpeg-turbo-$_commit/LICENSE.md" \
+        "$srcdir/libjpeg-turbo-$_commit/README.ijg"
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/libjpeg.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: libjpeg
+Description: $pkgdesc
+Version: $pkgver
+Libs: \${libdir}/libjpeg.lib
+Cflags: -I\${includedir}
+EOF
+}

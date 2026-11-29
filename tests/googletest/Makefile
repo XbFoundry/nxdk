@@ -8,12 +8,11 @@ ifneq ($(strip $(GUEST_PACKAGES)),)
 include $(addsuffix /guest.mk,$(GUEST_PACKAGES))
 endif
 
+NXDK_PACKAGES = $(PACKAGE_MODULES)
 include $(NXDK_DIR)/Makefile
 
-PACKAGE_CFLAGS := $(shell pkg-config --cflags $(PACKAGE_MODULES))
-NXDK_CXXFLAGS := $(PACKAGE_CFLAGS) $(NXDK_CXXFLAGS)
 CXXFLAGS += -std=c++17
-LDFLAGS += -safeseh:no $(shell pkg-config --static --libs $(PACKAGE_MODULES))
+LDFLAGS += -safeseh:no
 
 # Build the SDK's regular-file flush under a separate symbol for the guest.
 pdclib-file-flush.c: $(NXDK_DIR)/lib/pdclib/platform/xbox/functions/_PDCLIB/_PDCLIB_flushbuffer.c
