@@ -100,6 +100,7 @@ jobs:
           install -Dm755 "$RUNNER_TEMP/build-pacman-repo" /usr/local/bin/build-pacman-repo
 
       - name: Download published repo snapshot
+        id: snapshot
         if: hashFiles('pkgbuilds/*/PKGBUILD') != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -109,12 +110,19 @@ jobs:
             > "$RUNNER_TEMP/fetch-pacman-repo.sh"
           bash "$RUNNER_TEMP/fetch-pacman-repo.sh" \
             "$GITHUB_REPOSITORY" "$XBOX_ARCH-packages" "$XBOX_ARCH" .work/previous
+          has_sdk_revision=false
+          if [[ -s .work/previous/build-state.yaml ]]; then
+            has_sdk_revision=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$XBOX_ARCH-packages" \
+              --jq 'any(.assets[]; .name == "sdk-revision")')
+          fi
+          printf 'has_sdk_revision=%s\n' "$has_sdk_revision" >> "$GITHUB_OUTPUT"
 
       - name: Build Pacman repo
         id: repository
         if: hashFiles('pkgbuilds/*/PKGBUILD') != ''
         env:
           NXDK_REBUILD_ALL: ${{ github.event_name == 'workflow_dispatch' }}
+          HAS_SDK_REVISION: ${{ steps.snapshot.outputs.has_sdk_revision }}
         run: |
           useradd --create-home packager
           chown -R packager:packager "$PWD"
@@ -126,8 +134,10 @@ jobs:
           fi
           runuser -u packager -- env MAKEFLAGS="-j$(nproc)" NXDK_REBUILD_ALL="$NXDK_REBUILD_ALL" \
             bash scripts/build-repo.sh "$XBOX_ARCH" "$PWD/.work/repository" "$PWD/.work/previous"
+          printf '%s\n' "$GITHUB_SHA" > .work/repository/sdk-revision
           printf 'ready=true\n' >> "$GITHUB_OUTPUT"
-          if ! cmp -s .work/previous/build-state.yaml .work/repository/build-state.yaml ||
+          if [[ $HAS_SDK_REVISION != true ]] ||
+             ! cmp -s .work/previous/build-state.yaml .work/repository/build-state.yaml ||
              ! cmp -s .work/previous/build-context .work/repository/build-context; then
             printf 'publish=true\n' >> "$GITHUB_OUTPUT"
           fi
@@ -251,6 +261,7 @@ jobs:
             fi
             directory=.work/release
             build-pacman-repo sign "$XBOX_ARCH" .work/repository "$directory"
+            install -m644 .work/repository/sdk-revision "$directory/sdk-revision"
           fi
           printf 'directory=%s\n' "$directory" >> "$GITHUB_OUTPUT"
 

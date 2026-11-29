@@ -99,6 +99,43 @@ Use the wrapper to install a package in a dedicated root.
 bash scripts/xbdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/xbox.conf" -Syu PACKAGE_NAME
 ```
 
+### Set up GitHub Actions
+
+The setup action checks out xbdk and configures its toolchain on GitHub-hosted
+Windows, macOS, and Linux runners. Later steps can use the `nxdk` shell and
+the existing `NXDK_DIR` environment variable in the same job.
+
+```yaml
+- uses: XbFoundry/xbdk@master
+  with:
+    install: googletest
+    msys2-install: mingw-w64-ucrt-x86_64-gperf
+
+- name: Build for Xbox
+  shell: nxdk {0}
+  run: make
+```
+
+| Input           | Purpose                                                                  |
+| --------------- | ------------------------------------------------------------------------ |
+| `xbox-arch`     | Console architecture. Defaults to `xbox`.                                |
+| `install`       | Space-separated Xbox package names for an unsigned repository.           |
+| `repository`    | HTTPS server or local snapshot. Defaults to the `xbox-packages` release. |
+| `sdk-revision`  | Optional full SDK commit SHA. See the defaults below.                    |
+| `msys2-install` | Additional packages for the Windows MSYS2 UCRT64 environment.            |
+
+Pin the `uses:` ref to a Git commit to keep the action implementation fixed.
+The action defaults to the snapshot's SDK commit when installing packages and
+to its own action ref for SDK-only setup. Pass `sdk-revision` to select a
+specific SDK commit. When installing packages,
+the action checks that the pinned SDK matches the snapshot's build context.
+Pass `repository` a fixed snapshot to pin the package archives as well.
+MSYS2 package installation uses the normal MSYS2 repositories with system
+updates disabled.
+
+The action outputs `sdk-path`, `sdk-revision`, and `package-prefix`, and
+sets `PKG_CONFIG_LIBDIR` so later steps can find the installed Xbox packages.
+
 ### Run guest tests
 
 Build the local xemu image with `docker buildx bake --load xbox`.

@@ -1,0 +1,77 @@
+---
+name: Setup XBDK
+description: Set up the XbFoundry Xbox SDK and install packages from a Pacman repository.
+branding:
+  icon: package
+  color: green
+inputs:
+  xbox-arch:
+    description: Xbox SDK target.
+    default: xbox
+  install:
+    description: Whitespace-separated list of unsigned packages to install.
+    default: ''
+  repository:
+    description: HTTPS Pacman server URL or path to a local snapshot. Defaults to the target's packages release.
+    default: ''
+  sdk-revision:
+    description: Full Git commit SHA to check out. Defaults to the repository's SDK revision or the action ref.
+    default: ''
+  msys2-install:
+    description: Whitespace-separated list of additional MSYS2 packages to install on Windows.
+    default: ''
+outputs:
+  sdk-path:
+    description: Native path to the checked-out SDK.
+    value: ${{ steps.setup.outputs.sdk-path }}
+  sdk-revision:
+    description: Git commit checked out for the Xbox SDK.
+    value: ${{ steps.setup.outputs.sdk-revision }}
+  package-prefix:
+    description: Native path to the isolated package installation prefix.
+    value: ${{ steps.setup.outputs.package-prefix }}
+runs:
+  using: composite
+  steps:
+    - name: Setup MSYS2
+      if: runner.os == 'Windows'
+      uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c  # v2.34.0
+      with:
+        msystem: UCRT64
+        path-type: inherit
+        update: false
+        install: >-
+          bison
+          curl
+          flex
+          git
+          make
+          patch
+          perl
+          mingw-w64-ucrt-x86_64-clang
+          mingw-w64-ucrt-x86_64-cmake
+          mingw-w64-ucrt-x86_64-compiler-rt
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-lld
+          mingw-w64-ucrt-x86_64-llvm
+          mingw-w64-ucrt-x86_64-llvm-tools
+          mingw-w64-ucrt-x86_64-nasm
+          mingw-w64-ucrt-x86_64-pkgconf
+          ${{ inputs.msys2-install }}
+
+    - name: Setup SDK and Pacman packages
+      id: setup
+      shell: ${{ runner.os == 'Windows' && 'msys2 {0}' || 'bash' }}
+      env:
+        ACTION_ROOT: ${{ github.action_path }}
+        ACTION_REPOSITORY: ${{ github.action_repository }}
+        ACTION_REF: ${{ github.action_ref }}
+        INPUT_XBOX_ARCH: ${{ inputs.xbox-arch }}
+        INPUT_INSTALL: ${{ inputs.install }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_SDK_REVISION: ${{ inputs.sdk-revision }}
+      run: |
+        if [[ $RUNNER_OS == Windows ]]; then
+          ACTION_ROOT=$(cygpath -u "$ACTION_ROOT")
+        fi
+        bash "$ACTION_ROOT/scripts/setup-action.sh"
