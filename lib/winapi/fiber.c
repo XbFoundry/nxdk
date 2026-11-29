@@ -23,13 +23,12 @@ static uint32_t fls_bitmap[FLS_MAXIMUM_AVAILABLE / 32];
 static uint32_t fls_releasing[FLS_MAXIMUM_AVAILABLE / 32];
 static PFLS_CALLBACK_FUNCTION fls_dtors[FLS_MAXIMUM_AVAILABLE];
 
-// Gets run by the CRT on startup.
+// WinMainCRTStartup returns outside ExitThread. The worker running main
+// registers later through WinapiThreadStartup.
 static __cdecl VOID fls_init (VOID)
 {
     InitializeCriticalSection(&fls_lock);
     InitializeListHead(&fls_nodes_list);
-    // Register the startup thread alongside the workers registered by CreateThread.
-    InsertTailList(&fls_nodes_list, &fls_node.listEntry);
 }
 #pragma comment(linker, "/include:___fls_init_p")
 __attribute__((section(".CRT$XXT"))) void(__cdecl *const __fls_init_p)(void) = fls_init;

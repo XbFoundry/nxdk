@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 #include <nxdk/entropy.h>
 #include <windows.h>
+#include <xboxkrnl/xboxkrnl.h>
 #include <openssl/core_names.h>
 #include <openssl/crypto.h>
 #include <openssl/err.h>
@@ -64,7 +65,50 @@ void __stdcall allocate_during_fls_cleanup(void *argument)
     }
 }
 
+struct CrtFlsProbe {
+    HANDLE thread = nullptr;
+    DWORD index = FLS_OUT_OF_INDEXES;
+    BOOL stored = FALSE;
+    int destructor_calls = 0;
+};
+
+CrtFlsProbe crt_fls_probe;
+
+void __stdcall count_crt_fls_cleanup(void *value)
+{
+    ++*static_cast<int *>(value);
+}
+
+void __cdecl seed_crt_fls_probe()
+{
+    if (!NT_SUCCESS(ObOpenObjectByPointer(KeGetCurrentThread(), &PsThreadObjectType, &crt_fls_probe.thread))) {
+        return;
+    }
+    crt_fls_probe.index = FlsAlloc(count_crt_fls_cleanup);
+    if (crt_fls_probe.index != FLS_OUT_OF_INDEXES) {
+        crt_fls_probe.stored = FlsSetValue(crt_fls_probe.index, &crt_fls_probe.destructor_calls);
+    }
+}
+
 } // namespace
+
+// Run on the bootstrap thread after the SDK's FLS pre-initializer.
+#pragma comment(linker, "/include:_openssl_crt_fls_probe")
+extern "C" {
+__attribute__((section(".CRT$XXU"))) void(__cdecl *openssl_crt_fls_probe)(void) = seed_crt_fls_probe;
+}
+
+TEST(OpenSSLPackage, DoesNotRetainFlsForTerminatedCrtThread)
+{
+    const std::unique_ptr<void, decltype(&CloseHandle)> startup_thread(crt_fls_probe.thread, CloseHandle);
+    ASSERT_NE(startup_thread, nullptr);
+    ASSERT_TRUE(crt_fls_probe.stored);
+    ASSERT_EQ(WaitForSingleObject(startup_thread.get(), 5000), WAIT_OBJECT_0);
+
+    const int calls_before_free = crt_fls_probe.destructor_calls;
+    ASSERT_TRUE(FlsFree(crt_fls_probe.index));
+    EXPECT_EQ(crt_fls_probe.destructor_calls, calls_before_free);
+}
 
 TEST(OpenSSLPackage, CleansUpThreadLocalStorageOnThreadExit)
 {
@@ -108,7 +152,7 @@ TEST(OpenSSLPackage, CleansUpThreadLocalStorageOnThreadExit)
     }
 }
 
-TEST(OpenSSLPackage, ReusedTlsIndexStartsEmptyOnAllThreads)
+TEST(OpenSSLPackage, ReusedTlsIndexStartsEmptyOnMainAndWorker)
 {
     TlsReuseState state{};
     state.old_index = TlsAlloc();
