@@ -1,5 +1,6 @@
 NXDK_SRCS := \
 	$(NXDK_DIR)/lib/nxdk/configsector.c \
+	$(NXDK_DIR)/lib/nxdk/entropy.c \
 	$(NXDK_DIR)/lib/nxdk/format.c \
 	$(NXDK_DIR)/lib/nxdk/mount.c \
 	$(NXDK_DIR)/lib/nxdk/net.c \
