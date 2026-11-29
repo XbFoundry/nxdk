@@ -1,0 +1,34 @@
+diff --git a/providers/implementations/rands/seeding/rand_unix.c b/providers/implementations/rands/seeding/rand_unix.c
+index 19c0c3c..30bffb6 100644
+--- a/providers/implementations/rands/seeding/rand_unix.c
++++ b/providers/implementations/rands/seeding/rand_unix.c
+@@ -50,7 +50,9 @@
+     || defined(__DJGPP__)
+ #include <sys/types.h>
+ #include <sys/stat.h>
+-#ifndef OPENSSL_RAND_SEED_NONE
++#if defined(NXDK)
++#include <nxdk/entropy.h>
++#elif !defined(OPENSSL_RAND_SEED_NONE)
+ #include <fcntl.h>
+ #endif
+ #include <unistd.h>
+@@ -333,6 +335,10 @@ static ssize_t sysctl_random(char *buf, size_t buflen)
+  */
+ static ssize_t syscall_random(void *buf, size_t buflen)
+ {
++#if defined(NXDK)
++    size_t chunk = buflen > NXDK_GETENTROPY_MAX ? NXDK_GETENTROPY_MAX : buflen;
++    return getentropy(buf, chunk) == 0 ? (ssize_t)chunk : -1;
++#else
+     /*
+      * Note: 'buflen' equals the size of the buffer which is used by the
+      * get_entropy() callback of the RAND_DRBG. It is roughly bounded by
+@@ -406,6 +412,7 @@ static ssize_t syscall_random(void *buf, size_t buflen)
+     errno = ENOSYS;
+     return -1;
+ #endif
++#endif /* NXDK */
+ }
+ #endif /* defined(OPENSSL_RAND_SEED_GETRANDOM) */
+ 

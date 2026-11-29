@@ -24,6 +24,27 @@ LONG64 InterlockedExchange64 (LONG64 volatile *Target, LONG64 Value);
 PVOID InterlockedExchangePointer (PVOID volatile *Target, PVOID Value);
 PVOID InterlockedCompareExchangePointer (PVOID volatile *Destination, PVOID Exchange, PVOID Comperand);
 
+// The 64-bit operations require 8-byte-aligned destinations.
+static inline LONG64 InterlockedAdd64 (LONG64 volatile *Addend, LONG64 Value)
+{
+    return __atomic_add_fetch(Addend, Value, __ATOMIC_SEQ_CST);
+}
+
+static inline LONG64 InterlockedAnd64 (LONG64 volatile *Destination, LONG64 Value)
+{
+    return __atomic_fetch_and(Destination, Value, __ATOMIC_SEQ_CST);
+}
+
+static inline LONG64 InterlockedOr64 (LONG64 volatile *Destination, LONG64 Value)
+{
+    return __atomic_fetch_or(Destination, Value, __ATOMIC_SEQ_CST);
+}
+
+static inline LONG InterlockedOr (LONG volatile *Destination, LONG Value)
+{
+    return __atomic_fetch_or(Destination, Value, __ATOMIC_SEQ_CST);
+}
+
 #ifdef UNICODE
 typedef LPCWSTR LPCTSTR;
 #else

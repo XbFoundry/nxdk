@@ -1,0 +1,244 @@
+Subject: Use NXDK threads, thread-local storage, and system time
+
+Use the legacy Win32 threading backend with the SDK's C11 thread-local
+storage to preserve cleanup callbacks. The platform headers supplied by the
+recipe provide the console's clock and filesystem adapters.
+
+diff --git a/crypto/threads_pthread.c b/crypto/threads_pthread.c
+index 7cf820b..f01a5aa 100644
+--- a/crypto/threads_pthread.c
++++ b/crypto/threads_pthread.c
+@@ -67,7 +67,7 @@
+ #include <atomic.h>
+ #endif
+ 
+-#if defined(OPENSSL_THREADS) && !defined(CRYPTO_TDEBUG) && !defined(OPENSSL_SYS_WINDOWS)
++#if defined(OPENSSL_THREADS) && !defined(CRYPTO_TDEBUG) && !defined(OPENSSL_SYS_WINDOWS) && !defined(NXDK)
+ 
+ #if defined(OPENSSL_SYS_UNIX)
+ #include <sys/types.h>
+diff --git a/crypto/threads_win.c b/crypto/threads_win.c
+index 22b59f6..dcd243d 100644
+--- a/crypto/threads_win.c
++++ b/crypto/threads_win.c
+@@ -22,7 +22,7 @@
+ #include "internal/rcu.h"
+ #include "rcu_internal.h"
+ 
+-#if defined(OPENSSL_THREADS) && !defined(CRYPTO_TDEBUG) && defined(OPENSSL_SYS_WINDOWS)
++#if defined(OPENSSL_THREADS) && !defined(CRYPTO_TDEBUG) && (defined(OPENSSL_SYS_WINDOWS) || defined(NXDK))
+ 
+ #ifdef USE_RWLOCK
+ typedef struct {
+@@ -551,15 +551,22 @@ int CRYPTO_THREAD_run_once(CRYPTO_ONCE *once, void (*init)(void))
+ 
+ int CRYPTO_THREAD_init_local(CRYPTO_THREAD_LOCAL *key, void (*cleanup)(void *))
+ {
++#ifdef NXDK
++    return tss_create(key, cleanup) == thrd_success;
++#else
+     *key = TlsAlloc();
+     if (*key == TLS_OUT_OF_INDEXES)
+         return 0;
+ 
+     return 1;
++#endif
+ }
+ 
+ void *CRYPTO_THREAD_get_local(CRYPTO_THREAD_LOCAL *key)
+ {
++#ifdef NXDK
++    return tss_get(*key);
++#else
+     DWORD last_error;
+     void *ret;
+ 
+@@ -580,22 +587,32 @@ void *CRYPTO_THREAD_get_local(CRYPTO_THREAD_LOCAL *key)
+     ret = TlsGetValue(*key);
+     SetLastError(last_error);
+     return ret;
++#endif
+ }
+ 
+ int CRYPTO_THREAD_set_local(CRYPTO_THREAD_LOCAL *key, void *val)
+ {
++#ifdef NXDK
++    return tss_set(*key, val) == thrd_success;
++#else
+     if (TlsSetValue(*key, val) == 0)
+         return 0;
+ 
+     return 1;
++#endif
+ }
+ 
+ int CRYPTO_THREAD_cleanup_local(CRYPTO_THREAD_LOCAL *key)
+ {
++#ifdef NXDK
++    tss_delete(*key);
++    return 1;
++#else
+     if (TlsFree(*key) == 0)
+         return 0;
+ 
+     return 1;
++#endif
+ }
+ 
+ CRYPTO_THREAD_ID CRYPTO_THREAD_get_current_id(void)
+diff --git a/crypto/time.c b/crypto/time.c
+index c8380ca..fb46523 100644
+--- a/crypto/time.c
++++ b/crypto/time.c
+@@ -12,6 +12,10 @@
+ #include "internal/time.h"
+ #include "internal/e_os.h"
+ 
++#ifdef NXDK
++#include <sys/time.h>
++#endif
++
+ OSSL_TIME ossl_time_now(void)
+ {
+     OSSL_TIME r;
+diff --git a/include/internal/thread_arch.h b/include/internal/thread_arch.h
+index fed6923..b5a66c9 100644
+--- a/include/internal/thread_arch.h
++++ b/include/internal/thread_arch.h
+@@ -14,7 +14,10 @@
+ #include "internal/e_os.h"
+ #include "internal/time.h"
+ 
+-#if defined(OPENSSL_THREADS) && defined(OPENSSL_SYS_UNIX)
++#if defined(OPENSSL_THREADS) && defined(NXDK)
++#define OPENSSL_THREADS_WINNT
++#define OPENSSL_THREADS_WINNT_LEGACY
++#elif defined(OPENSSL_THREADS) && defined(OPENSSL_SYS_UNIX)
+ #define OPENSSL_THREADS_POSIX
+ #elif defined(OPENSSL_THREADS) && defined(OPENSSL_SYS_VMS)
+ #define OPENSSL_THREADS_POSIX
+diff --git a/include/openssl/buffer.h b/include/openssl/buffer.h
+index 09b35e8..ce752db 100644
+--- a/include/openssl/buffer.h
++++ b/include/openssl/buffer.h
+@@ -27,7 +27,9 @@ extern "C" {
+ #endif
+ 
+ #include <stddef.h>
++#ifndef NXDK
+ #include <sys/types.h>
++#endif
+ 
+ #ifndef OPENSSL_NO_DEPRECATED_3_0
+ #define BUF_strdup(s) OPENSSL_strdup(s)
+diff --git a/include/openssl/crypto.h.in b/include/openssl/crypto.h.in
+index a9ade25..81e8e16 100644
+--- a/include/openssl/crypto.h.in
++++ b/include/openssl/crypto.h.in
+@@ -537,7 +537,12 @@ int OPENSSL_INIT_set_config_appname(OPENSSL_INIT_SETTINGS *settings,
+ void OPENSSL_INIT_free(OPENSSL_INIT_SETTINGS *settings);
+ 
+ #if defined(OPENSSL_THREADS) && !defined(CRYPTO_TDEBUG)
+-#if defined(_WIN32)
++#if defined(NXDK)
++typedef unsigned long CRYPTO_THREAD_ID;
++typedef unsigned int CRYPTO_THREAD_LOCAL;
++typedef long CRYPTO_ONCE;
++#define CRYPTO_ONCE_STATIC_INIT 0
++#elif defined(_WIN32)
+ #if defined(BASETYPES) || defined(_WINDEF_H)
+ /* application has to include <windows.h> in order to use this */
+ typedef DWORD CRYPTO_THREAD_LOCAL;
+diff --git a/include/openssl/e_os2.h b/include/openssl/e_os2.h
+index 8cec931..f3d7cde 100644
+--- a/include/openssl/e_os2.h
++++ b/include/openssl/e_os2.h
+@@ -57,7 +57,7 @@ extern "C" {
+ #if defined(__CYGWIN__) || defined(OPENSSL_SYS_CYGWIN)
+ #define OPENSSL_SYS_WIN32_CYGWIN
+ #else
+-#if defined(_WIN32) || defined(OPENSSL_SYS_WIN32)
++#if (defined(_WIN32) && !defined(NXDK)) || defined(OPENSSL_SYS_WIN32)
+ #undef OPENSSL_SYS_UNIX
+ #if !defined(OPENSSL_SYS_WIN32)
+ #define OPENSSL_SYS_WIN32
+@@ -217,7 +217,7 @@ typedef INTN ossl_ssize_t;
+ #undef OPENSSL_NO_STDINT_H
+ #endif
+ 
+-#ifdef _WIN32
++#if defined(_WIN32) || defined(NXDK)
+ #ifdef _WIN64
+ typedef int64_t ossl_ssize_t;
+ #define OSSL_SSIZE_MAX INT64_MAX
+diff --git a/include/openssl/e_ostime.h b/include/openssl/e_ostime.h
+index 2927aee..a9f7e84 100644
+--- a/include/openssl/e_ostime.h
++++ b/include/openssl/e_ostime.h
+@@ -22,7 +22,9 @@
+  */
+ 
+ /* IWYU pragma: begin_exports */
+-#if defined(OPENSSL_SYS_WINDOWS)
++#if defined(NXDK)
++struct timeval;
++#elif defined(OPENSSL_SYS_WINDOWS)
+ #if !defined(_WINSOCKAPI_)
+ /*
+  * winsock2.h defines _WINSOCK2API_ and both winsock2.h and winsock.h define
+diff --git a/include/openssl/seed.h b/include/openssl/seed.h
+index 8c2b20a..70e1422 100644
+--- a/include/openssl/seed.h
++++ b/include/openssl/seed.h
+@@ -46,7 +46,9 @@
+ #ifndef OPENSSL_NO_SEED
+ #include <openssl/e_os2.h>
+ #include <openssl/crypto.h>
++#ifndef NXDK
+ #include <sys/types.h>
++#endif
+ 
+ #ifdef __cplusplus
+ extern "C" {
+diff --git a/include/openssl/ssl.h.in b/include/openssl/ssl.h.in
+index bdf5d20..05e9cb7 100644
+--- a/include/openssl/ssl.h.in
++++ b/include/openssl/ssl.h.in
+@@ -2014,8 +2014,10 @@ __owur int SSL_read_early_data(SSL *s, void *buf, size_t num,
+     size_t *readbytes);
+ __owur int SSL_peek(SSL *ssl, void *buf, int num);
+ __owur int SSL_peek_ex(SSL *ssl, void *buf, size_t num, size_t *readbytes);
++#ifndef NXDK
+ __owur ossl_ssize_t SSL_sendfile(SSL *s, int fd, off_t offset, size_t size,
+     int flags);
++#endif
+ __owur int SSL_write(SSL *ssl, const void *buf, int num);
+ __owur int SSL_write_ex(SSL *s, const void *buf, size_t num, size_t *written);
+ __owur int SSL_write_early_data(SSL *s, const void *buf, size_t num,
+diff --git a/providers/implementations/rands/seeding/rand_unix.c b/providers/implementations/rands/seeding/rand_unix.c
+index 95c4ff8..19c0c3c 100644
+--- a/providers/implementations/rands/seeding/rand_unix.c
++++ b/providers/implementations/rands/seeding/rand_unix.c
+@@ -50,7 +50,9 @@
+     || defined(__DJGPP__)
+ #include <sys/types.h>
+ #include <sys/stat.h>
++#ifndef OPENSSL_RAND_SEED_NONE
+ #include <fcntl.h>
++#endif
+ #include <unistd.h>
+ #include <sys/time.h>
+ 
+diff --git a/util/mkerr.pl b/util/mkerr.pl
+index 16555d4..0543c9a 100644
+--- a/util/mkerr.pl
++++ b/util/mkerr.pl
+@@ -196,7 +196,7 @@ close IN;
+ 
+ if ( ! $statefile ) {
+     $statefile = $config;
+-    $statefile =~ s/.ec/.txt/;
++    $statefile =~ s/\.ec\z/.txt/;
+ }
+ 
+ # Unless a rewrite or a report was explicitly requested, skip the run

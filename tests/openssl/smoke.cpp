@@ -1,0 +1,136 @@
+#include <algorithm>
+#include <array>
+#include <cerrno>
+#include <cstring>
+#include <memory>
+
+#include <gtest/gtest.h>
+#include <nxdk/entropy.h>
+#include <windows.h>
+#include <openssl/core_names.h>
+#include <openssl/crypto.h>
+#include <openssl/err.h>
+#include <openssl/evp.h>
+#include <openssl/params.h>
+#include <openssl/rand.h>
+#include <openssl/ssl.h>
+
+TEST(OpenSSLPackage, UsesSdkWin32Atomics)
+{
+    constexpr LONG64 high_bit = 1LL << 40;
+    alignas(8) volatile LONG64 wide = high_bit | 1;
+    EXPECT_EQ(InterlockedAdd64(&wide, 2), high_bit | 3);
+    EXPECT_EQ(InterlockedAnd64(&wide, high_bit | 2), high_bit | 3);
+    EXPECT_EQ(InterlockedOr64(&wide, 1), high_bit | 2);
+    EXPECT_EQ(InterlockedOr64(&wide, 0), high_bit | 3);
+
+    volatile LONG value = 1;
+    EXPECT_EQ(InterlockedOr(&value, 2), 1);
+    EXPECT_EQ(InterlockedOr(&value, 0), 3);
+}
+
+TEST(OpenSSLPackage, UsesSdkAnsiSemaphore)
+{
+    HANDLE semaphore = CreateSemaphoreA(nullptr, 0, 1, nullptr);
+    ASSERT_NE(semaphore, nullptr);
+    EXPECT_EQ(WaitForSingleObject(semaphore, 0), WAIT_TIMEOUT);
+    EXPECT_TRUE(ReleaseSemaphore(semaphore, 1, nullptr));
+    EXPECT_EQ(WaitForSingleObject(semaphore, 0), WAIT_OBJECT_0);
+    EXPECT_TRUE(CloseHandle(semaphore));
+}
+
+TEST(OpenSSLPackage, ComputesSHA256)
+{
+    constexpr std::array<unsigned char, 32> expected{
+        0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40,
+        0xde, 0x5d, 0xae, 0x22, 0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17,
+        0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad};
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+    unsigned int digest_size = 0;
+
+    ASSERT_EQ(
+        EVP_Digest("abc", 3, digest.data(), &digest_size, EVP_sha256(), nullptr),
+        1);
+    ASSERT_EQ(digest_size, expected.size());
+    EXPECT_TRUE(std::equal(expected.begin(), expected.end(), digest.begin()));
+}
+
+TEST(OpenSSLPackage, CreatesTLSContext)
+{
+    std::unique_ptr<OSSL_LIB_CTX, decltype(&OSSL_LIB_CTX_free)> library(
+        OSSL_LIB_CTX_new(), OSSL_LIB_CTX_free);
+    ASSERT_NE(library, nullptr);
+    std::unique_ptr<EVP_RAND, decltype(&EVP_RAND_free)> algorithm(
+        EVP_RAND_fetch(library.get(), "TEST-RAND", nullptr), EVP_RAND_free);
+    ASSERT_NE(algorithm, nullptr);
+    std::unique_ptr<EVP_RAND_CTX, decltype(&EVP_RAND_CTX_free)> random(
+        EVP_RAND_CTX_new(algorithm.get(), nullptr), EVP_RAND_CTX_free);
+    ASSERT_NE(random, nullptr);
+
+    // Supply deterministic bytes only to this test's private library context.
+    std::array<unsigned char, 256> test_entropy{};
+    unsigned int strength = 256;
+    const OSSL_PARAM params[] = {
+        OSSL_PARAM_construct_uint(OSSL_RAND_PARAM_STRENGTH, &strength),
+        OSSL_PARAM_construct_octet_string(OSSL_RAND_PARAM_TEST_ENTROPY,
+                                          test_entropy.data(),
+                                          test_entropy.size()),
+        OSSL_PARAM_construct_end(),
+    };
+    ASSERT_EQ(EVP_RAND_instantiate(random.get(), strength, 0, nullptr, 0, params),
+              1);
+    ASSERT_EQ(RAND_set0_private(library.get(), random.get()), 1);
+    random.release();
+
+    std::unique_ptr<SSL_CTX, decltype(&SSL_CTX_free)> context(
+        SSL_CTX_new_ex(library.get(), nullptr, TLS_method()), SSL_CTX_free);
+    ASSERT_NE(context, nullptr)
+        << ERR_error_string(ERR_peek_last_error(), nullptr);
+    EXPECT_EQ(SSL_CTX_set_min_proto_version(context.get(), TLS1_2_VERSION), 1);
+    EXPECT_EQ(SSL_CTX_get_min_proto_version(context.get()), TLS1_2_VERSION);
+}
+
+TEST(OpenSSLPackage, SeedsFromTheRegisteredSdkSource)
+{
+    std::array<unsigned char, NXDK_GETENTROPY_MAX + 1> bytes{};
+    EXPECT_EQ(getentropy(nullptr, 0), 0);
+    EXPECT_EQ(getentropy(nullptr, 1), -1);
+    EXPECT_EQ(errno, EFAULT);
+    EXPECT_EQ(getentropy(bytes.data(), bytes.size()), -1);
+    EXPECT_EQ(errno, EIO);
+    EXPECT_EQ(getentropy(bytes.data(), 1), -1);
+    EXPECT_EQ(errno, ENOSYS);
+
+    using Context = std::unique_ptr<OSSL_LIB_CTX, decltype(&OSSL_LIB_CTX_free)>;
+    const Context unseeded(OSSL_LIB_CTX_new(), OSSL_LIB_CTX_free);
+    ASSERT_NE(unseeded, nullptr);
+    EXPECT_EQ(RAND_bytes_ex(unseeded.get(), bytes.data(), 32, 0), 0);
+    ERR_clear_error();
+
+    // This fixture drives the SDK adapter with test data. Applications must
+    // register a cryptographically secure source.
+    static bool fail = true;
+    const auto source = +[](void *buffer, size_t length) {
+        std::memset(buffer, 0x42, length);
+        return fail ? -1 : 0;
+    };
+    EXPECT_EQ(nxSetEntropySource(nullptr), -1);
+    EXPECT_EQ(errno, EINVAL);
+    ASSERT_EQ(nxSetEntropySource(source), 0);
+    EXPECT_EQ(nxSetEntropySource(source), 0);
+    EXPECT_EQ(nxSetEntropySource(+[](void *, size_t) { return -1; }), -1);
+    EXPECT_EQ(errno, EBUSY);
+    EXPECT_EQ(getentropy(bytes.data(), 1), -1);
+    EXPECT_EQ(errno, EIO);
+    EXPECT_EQ(bytes[0], 0);
+    EXPECT_EQ(RAND_bytes_ex(unseeded.get(), bytes.data(), 32, 0), 0);
+    ERR_clear_error();
+
+    fail = false;
+    EXPECT_EQ(getentropy(bytes.data(), NXDK_GETENTROPY_MAX), 0);
+    EXPECT_EQ(bytes[NXDK_GETENTROPY_MAX - 1], 0x42);
+    const Context seeded(OSSL_LIB_CTX_new(), OSSL_LIB_CTX_free);
+    ASSERT_NE(seeded, nullptr);
+    EXPECT_EQ(RAND_bytes_ex(seeded.get(), bytes.data(), 32, 0), 1)
+        << ERR_error_string(ERR_peek_last_error(), nullptr);
+}

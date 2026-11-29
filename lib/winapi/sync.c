@@ -528,6 +528,11 @@ HANDLE CreateSemaphore (LPSECURITY_ATTRIBUTES lpSemaphoreAttributes, LONG lIniti
     return handle;
 }
 
+HANDLE CreateSemaphoreA (LPSECURITY_ATTRIBUTES lpSemaphoreAttributes, LONG lInitialCount, LONG lMaximumCount, LPCSTR lpName)
+{
+    return CreateSemaphore(lpSemaphoreAttributes, lInitialCount, lMaximumCount, lpName);
+}
+
 BOOL ReleaseSemaphore (HANDLE hSemaphore, LONG lReleaseCount, LPLONG lpPreviousCount)
 {
     NTSTATUS status;
