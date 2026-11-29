@@ -38,7 +38,7 @@ prepare() {
 }
 
 build() {
-    export PATH="${NXDK_DIR:?Set NXDK_DIR to the pinned XbFoundry/nxdk checkout}/bin:$PATH"
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
     cd "$srcdir/googletest-$pkgver"
     local library component source_file
     for library in "${_libraries[@]}"; do

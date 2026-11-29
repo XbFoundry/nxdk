@@ -9,7 +9,7 @@ instructions on using the installed package.
 
 ## TODO
 
-- [ ] Update nxdk's libc++ fork to enable `std::cout`, then remove the
+- [ ] Update the SDK's libc++ fork to enable `std::cout`, then remove the
   `std::cout`-to-`std::cerr` redirects from
   [`0001-nxdk-platform.patch`](0001-nxdk-platform.patch). Remove the full patch
   once GoogleTest builds and passes the xemu smoke test without the remaining

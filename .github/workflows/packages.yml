@@ -1,5 +1,5 @@
 ---
-name: NXDK packages
+name: XBDK packages
 permissions: {}
 
 on:
@@ -165,16 +165,16 @@ jobs:
       - name: Build xemu test image
         env:
           GITHUB_API_AUTH: "Authorization: Bearer ${{ github.token }}"
-        run: docker buildx bake --load nxdk
+        run: docker buildx bake --load "$XBOX_ARCH"
 
       - name: Prepare xemu support files
         run: |
           fixtures="$RUNNER_TEMP/xemu-support"
           mkdir -p "$fixtures"
           docker run --rm --user "$(id -u):$(id -g)" \
-            --mount "type=bind,source=$GITHUB_WORKSPACE/containers/nxdk,target=/tools,readonly" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/containers/$XBOX_ARCH,target=/tools,readonly" \
             --mount "type=bind,source=$fixtures,target=/fixtures" \
-            xbox-ci:nxdk bash /tools/prepare-xemu.sh /fixtures
+            "xbdk-ci:$XBOX_ARCH" bash /tools/prepare-xemu.sh /fixtures
 
       - name: Run package guest tests in xemu
         run: |
@@ -185,7 +185,7 @@ jobs:
             --mount "type=bind,source=$RUNNER_TEMP/$XBOX_ARCH-repository,target=/repository,readonly" \
             --mount "type=bind,source=$RUNNER_TEMP/xemu-support,target=/fixtures,readonly" \
             --mount "type=bind,source=$results,target=/results" \
-            xbox-ci:nxdk bash /workspace/tests/googletest/run-in-xemu.sh /repository /fixtures /results
+            "xbdk-ci:$XBOX_ARCH" bash /workspace/tests/googletest/run-in-xemu.sh /repository /fixtures /results
 
       - name: Upload xemu report
         if: ${{ !cancelled() }}
@@ -198,7 +198,7 @@ jobs:
 
 
   release:
-    name: Publish NXDK repository
+    name: Publish XBDK repository
     needs:
       - build
       - xemu
@@ -275,6 +275,6 @@ jobs:
           body: Built from ${{ github.sha }}.
           commit: ${{ github.sha }}
           makeLatest: true
-          name: NXDK packages
+          name: XBDK packages
           tag: ${{ format('{0}-packages', env.XBOX_ARCH) }}
           token: ${{ secrets.GH_BOT_TOKEN }}

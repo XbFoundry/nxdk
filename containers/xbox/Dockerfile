@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM archlinux/archlinux:base-devel AS nxdk-tools
+FROM archlinux/archlinux:base-devel AS xbox-tools
 
 RUN pacman -Syu --needed --noconfirm \
         alsa-lib \
@@ -27,7 +27,7 @@ RUN pacman -Syu --needed --noconfirm \
         xorg-server-xvfb \
     && pacman -Scc --noconfirm
 
-FROM nxdk-tools AS xemu-release
+FROM xbox-tools AS xemu-release
 WORKDIR /tmp
 RUN --mount=type=secret,id=github_api_auth <<'EOF'
 set -eu
@@ -56,11 +56,11 @@ mv squashfs-root /opt/xemu
 rm xemu.AppImage xemu.sha256 xemu-release.json xemu-asset.json
 EOF
 
-FROM nxdk-tools
+FROM xbox-tools
 COPY --from=xemu-release /opt/xemu /opt/xemu
 
 COPY --chmod=755 xemu.sh /usr/local/bin/xemu
-RUN groupadd --gid 1000 nxdk \
-    && useradd --create-home --uid 1000 --gid 1000 nxdk
+RUN groupadd --gid 1000 xbdk \
+    && useradd --create-home --uid 1000 --gid 1000 xbdk
 USER 1000:1000
-WORKDIR /home/nxdk
+WORKDIR /home/xbdk

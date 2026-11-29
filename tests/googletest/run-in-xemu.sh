@@ -31,19 +31,19 @@ SigLevel = Never
 [xbox]
 Server = file://$repository
 EOF
-bash "$root/scripts/nxdk-pacman.sh" "$work/packages" "$work/pacman.conf" \
+bash "$root/scripts/xbdk-pacman.sh" "$work/packages" "$work/pacman.conf" \
     -Sy --noconfirm googletest "${guest_packages[@]}"
 
-mkdir "$work/nxdk" "$work/guest" "$work/results"
-cp -a -- "$root"/{Makefile,bin,lib,share,tools} "$work/nxdk/"
+mkdir "$work/sdk" "$work/guest" "$work/results"
+cp -a -- "$root"/{Makefile,bin,lib,share,tools} "$work/sdk/"
 mkdir -m 700 "$work/runtime"
 cp -- "$guest_source/"{Makefile,main.cpp,console-serial.c} "$work/guest/"
 for package in "${guest_packages[@]}"; do
     cp -R -- "$root/tests/$package" "$work/guest/$package"
 done
-chown -R nxdk:nxdk "$work/"{nxdk,guest,results,runtime}
+chown -R xbdk:xbdk "$work/"{sdk,guest,results,runtime}
 package_list=${guest_packages[*]}
-if ! runuser -u nxdk -- env NXDK_DIR="$work/nxdk" PATH="$work/nxdk/bin:$PATH" \
+if ! runuser -u xbdk -- env NXDK_DIR="$work/sdk" PATH="$work/sdk/bin:$PATH" \
     PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/packages/opt/xbfoundry/xbox/lib/pkgconfig" \
     make -C "$work/guest" -j"$(nproc)" GUEST_PACKAGES="$package_list" \
     > "$output/build.log" 2>&1; then
@@ -52,7 +52,7 @@ if ! runuser -u nxdk -- env NXDK_DIR="$work/nxdk" PATH="$work/nxdk/bin:$PATH" \
 fi
 
 status=0
-runuser -u nxdk -- env XDG_RUNTIME_DIR="$work/runtime" xvfb-run -a python -B \
+runuser -u xbdk -- env XDG_RUNTIME_DIR="$work/runtime" xvfb-run -a python -B \
     "$root/tests/run-xemu-tests.py" --iso "$work/guest/googletest.iso" \
     --bios "$fixtures/bios.bin" \
     --disk "$fixtures/xbox-hdd.qcow2" --output "$work/results" || status=$?

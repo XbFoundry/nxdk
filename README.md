@@ -1,7 +1,8 @@
-nxdk - *the new open source xdk*
-================================
-nxdk is a software development kit for the original Xbox. nxdk is a revitalization of [OpenXDK](https://web.archive.org/web/20170624051336/http://openxdk.sourceforge.net:80/).
-It is maintained by the [XboxDev](https://github.com/XboxDev/XboxDev) community.
+xbdk
+====
+xbdk is XbFoundry's software development kit for the original Xbox.
+It is a fork of [nxdk](https://github.com/XboxDev/nxdk), which the XboxDev community built on
+[OpenXDK](https://web.archive.org/web/20170624051336/http://openxdk.sourceforge.net:80/).
 
 Notable features:
 - Portable toolchain that works on modern versions of Windows, macOS and Linux.
@@ -16,12 +17,11 @@ Notable features:
 
 Build Status
 ------
-![CI Status for "Build Samples"](https://github.com/XboxDev/nxdk/actions/workflows/build_samples.yml/badge.svg)
+![CI Status for "Build Samples"](https://github.com/XbFoundry/xbdk/actions/workflows/build_samples.yml/badge.svg)
 
 Status
 ------
-While nxdk still is in early stages of development, it can already be used in many projects.
-Take a look at the [list of projects](https://github.com/XboxDev/nxdk/wiki/Projects-using-nxdk) that are build on top of nxdk. Additionally, the [provided samples](https://github.com/XboxDev/nxdk/tree/master/samples) show how to use common features.
+The [samples](samples/) show how to use common SDK features. The upstream wiki lists [projects using nxdk](https://github.com/XboxDev/nxdk/wiki/Projects-using-nxdk).
 
 Getting Started
 ---------------
@@ -36,15 +36,15 @@ You will need the following tools:
 
 OS-specific instructions for installing these prerequisites can be found in the [Wiki](https://github.com/XboxDev/nxdk/wiki/Install-the-Prerequisites)
 
-### Download nxdk
-    git clone --recursive https://github.com/XbFoundry/nxdk.git
+### Download xbdk
+    git clone --recursive https://github.com/XbFoundry/xbdk.git
 
 ### Build Samples
-Samples are easily built by running the activation script `bin/activate`, which will spawn a shell that is fully set up to start using nxdk, and then running the Makefile in one of the sample directories. Details can be found in the [Wiki](https://github.com/XboxDev/nxdk/wiki/Build-a-Sample). nxdk also supports automatic [creation of ISO files](https://github.com/XboxDev/nxdk/wiki/Create-an-XISO).
+Samples are easily built by running the activation script `bin/activate`, which will spawn a shell that is fully set up to start using xbdk, and then running the Makefile in one of the sample directories. Details can be found in the [Wiki](https://github.com/XboxDev/nxdk/wiki/Build-a-Sample). xbdk also supports automatic [creation of ISO files](https://github.com/XboxDev/nxdk/wiki/Create-an-XISO).
 
 Next Steps
 ----------
-Copy one of the sample directories to get started. You can copy it anywhere you like. Run nxdk's activation script `bin/activate`, then, in the directory of your program, you can simply run `make`.
+Copy one of the sample directories to get started. You can copy it anywhere you like. Run the SDK's activation script `bin/activate`, then, in the directory of your program, you can simply run `make`.
 
 Pacman Packages
 ---------------
@@ -90,18 +90,18 @@ Architecture = xbox
 SigLevel = Never
 
 [xbox]
-Server = https://github.com/XbFoundry/nxdk/releases/download/xbox-packages
+Server = https://github.com/XbFoundry/xbdk/releases/download/xbox-packages
 ```
 
 Use the wrapper to install a package in a dedicated root.
 
 ```sh
-bash scripts/nxdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/xbox.conf" -Syu PACKAGE_NAME
+bash scripts/xbdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/xbox.conf" -Syu PACKAGE_NAME
 ```
 
 ### Run guest tests
 
-Build the local xemu image with `docker buildx bake --load nxdk`.
+Build the local xemu image with `docker buildx bake --load xbox`.
 See the [GoogleTest guest smoke test](tests/googletest/README.md) for instructions
 on building the guest ISO, running it locally, and finding the CI reports.
 

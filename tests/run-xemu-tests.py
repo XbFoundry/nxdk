@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run an NXDK package test ISO in xemu and write JUnit from the serial log."""
+"""Run an XBDK package test ISO in xemu and write JUnit from the serial log."""
 
 import argparse
 import json
@@ -36,7 +36,7 @@ def write_report(transcript, report):
 
     failed = sum(result == "FAIL" for result, *_ in cases)
     skipped = sum(result == "SKIP" for result, *_ in cases)
-    suite = ET.Element("testsuite", name="NXDK on xemu", tests=str(expected),
+    suite = ET.Element("testsuite", name="XBDK on xemu", tests=str(expected),
                        failures=str(failed), skipped=str(skipped))
     for result, name, test, duration in cases:
         case = ET.SubElement(suite, "testcase", classname=name, name=test,
@@ -194,7 +194,9 @@ def main():
         "--xemu", default="xemu", help="xemu executable or command on PATH"
     )
     parser.add_argument("--iso", required=True, type=existing_file)
-    parser.add_argument("--boot-rom", type=existing_file, help="optional MCPX boot ROM")
+    parser.add_argument(
+        "--boot-rom", type=existing_file, help="optional MCPX boot ROM"
+    )
     parser.add_argument("--bios", required=True, type=existing_file)
     parser.add_argument("--disk", required=True, type=existing_file)
     parser.add_argument("--output", required=True, type=Path)
