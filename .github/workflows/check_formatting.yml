@@ -1,3 +1,4 @@
+---
 name: Formatting checks
 
 on:
@@ -14,7 +15,7 @@ jobs:
       fail-fast: false
     steps:
       - name: Clone Tree
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
       - name: Check each commit for CRLF line endings
@@ -23,8 +24,8 @@ jobs:
         run: |
           git fetch origin master
           error_found=0
-          for commit in $(git log origin/master..$PR_SHA --pretty=format:"%H"); do
-            title=$(git log -1 --pretty=format:"%s" $commit)
+          for commit in $(git log "origin/master..$PR_SHA" --pretty=format:%H); do
+            title=$(git log -1 --pretty=format:%s "$commit")
             echo "Checking commit $commit: $title"
             if git show "$commit" | grep -qP '^\+.*\r$'; then
               echo "CRLF line endings added in commit $commit"
