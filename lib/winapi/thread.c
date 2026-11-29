@@ -5,6 +5,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <fibersapi_internal_.h>
+#include <pdclib/_PDCLIB_xbox_tss.h>
 #include <process.h>
 #include <processthreadsapi.h>
 #include <string.h>
@@ -88,6 +89,7 @@ HANDLE CreateThread (LPSECURITY_ATTRIBUTES lpThreadAttributes, SIZE_T dwStackSiz
 
 VOID ExitThread (DWORD dwExitCode)
 {
+    _PDCLIB_xbox_tss_cleanup();
     fls_unregister_thread();
     PsTerminateSystemThread(dwExitCode);
 }

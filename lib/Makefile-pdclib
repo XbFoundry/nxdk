@@ -8,6 +8,11 @@ PDCLIB_MATH_DIR := $(NXDK_DIR)/lib/pdclib/platform/xbox/functions/math
 PDCLIB_SRCS := $(filter-out $(PDCLIB_MATH_DIR)/exp2.c $(PDCLIB_MATH_DIR)/lrint.c,$(PDCLIB_SRCS))
 PDCLIB_SRCS += $(NXDK_DIR)/lib/xboxrt/libc_extensions/math_ext_.c
 
+# Route C11 thread termination through the same cleanup as Win32 threads.
+PDCLIB_THREAD_DIR := $(NXDK_DIR)/lib/pdclib/platform/xbox/functions/threads
+PDCLIB_SRCS := $(filter-out $(PDCLIB_THREAD_DIR)/thrd_create.c $(PDCLIB_THREAD_DIR)/thrd_exit.c,$(PDCLIB_SRCS))
+PDCLIB_SRCS += $(NXDK_DIR)/lib/xboxrt/libc_extensions/threads_ext_.c
+
 PDCLIB_OBJS = $(addsuffix .obj, $(basename $(PDCLIB_SRCS)))
 
 $(NXDK_DIR)/lib/libpdclib.lib: $(PDCLIB_OBJS)

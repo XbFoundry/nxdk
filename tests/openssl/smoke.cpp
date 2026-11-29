@@ -1,8 +1,11 @@
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cerrno>
 #include <cstring>
 #include <memory>
+
+#include <threads.h>
 
 #include <gtest/gtest.h>
 #include <nxdk/entropy.h>
@@ -14,6 +17,65 @@
 #include <openssl/params.h>
 #include <openssl/rand.h>
 #include <openssl/ssl.h>
+
+namespace {
+
+struct ThreadCleanupState {
+    CRYPTO_THREAD_LOCAL key;
+    std::atomic<int> calls{0};
+};
+
+int set_openssl_thread_local(void *argument)
+{
+    auto *state = static_cast<ThreadCleanupState *>(argument);
+    return CRYPTO_THREAD_set_local(&state->key, state) ? 0 : 1;
+}
+
+DWORD __stdcall set_openssl_win32_thread_local(void *argument)
+{
+    return set_openssl_thread_local(argument);
+}
+
+} // namespace
+
+TEST(OpenSSLPackage, CleansUpThreadLocalStorageOnThreadExit)
+{
+    ThreadCleanupState state{};
+    ASSERT_EQ(CRYPTO_THREAD_init_local(&state.key, [](void *value) {
+                  auto *thread = static_cast<ThreadCleanupState *>(value);
+                  // Leave a value at the limit so a duplicate cleanup pass is observable.
+                  if (++thread->calls <= TSS_DTOR_ITERATIONS) {
+                      CRYPTO_THREAD_set_local(&thread->key, value);
+                  }
+              }),
+              1);
+    const std::unique_ptr<CRYPTO_THREAD_LOCAL, decltype(&CRYPTO_THREAD_cleanup_local)> key(
+        &state.key, CRYPTO_THREAD_cleanup_local);
+
+    const std::unique_ptr<void, decltype(&CloseHandle)> win32_thread(
+        CreateThread(nullptr, 0, set_openssl_win32_thread_local, &state, 0, nullptr), CloseHandle);
+    ASSERT_NE(win32_thread, nullptr);
+    ASSERT_EQ(WaitForSingleObject(win32_thread.get(), INFINITE), WAIT_OBJECT_0);
+    DWORD exit_code;
+    ASSERT_TRUE(GetExitCodeThread(win32_thread.get(), &exit_code));
+    ASSERT_EQ(exit_code, 0u);
+    EXPECT_EQ(state.calls.load(), TSS_DTOR_ITERATIONS) << "Win32 worker";
+
+    const thrd_start_t c11_starts[] = {
+        set_openssl_thread_local,
+        [](void *argument) -> int { thrd_exit(set_openssl_thread_local(argument)); },
+    };
+    for (const auto start : c11_starts) {
+        SCOPED_TRACE(start == set_openssl_thread_local ? "C11 return" : "C11 thrd_exit");
+        state.calls = 0;
+        thrd_t worker;
+        ASSERT_EQ(thrd_create(&worker, start, &state), thrd_success);
+        int result;
+        ASSERT_EQ(thrd_join(worker, &result), thrd_success);
+        ASSERT_EQ(result, 0);
+        EXPECT_EQ(state.calls.load(), TSS_DTOR_ITERATIONS);
+    }
+}
 
 TEST(OpenSSLPackage, UsesSdkWin32Atomics)
 {
