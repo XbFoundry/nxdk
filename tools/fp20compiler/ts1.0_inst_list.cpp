@@ -386,6 +386,6 @@ bool ts10_init_more()
         ts10_init(instring+7);
         ts10_parse();
     }
-    
+
 
   */
