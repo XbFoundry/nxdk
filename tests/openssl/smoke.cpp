@@ -63,7 +63,10 @@ TEST(OpenSSLPackage, CleansUpThreadLocalStorageOnThreadExit)
 
     const thrd_start_t c11_starts[] = {
         set_openssl_thread_local,
-        [](void *argument) -> int { thrd_exit(set_openssl_thread_local(argument)); },
+        [](void *argument) {
+            thrd_exit(set_openssl_thread_local(argument));
+            return 1;
+        },
     };
     for (const auto start : c11_starts) {
         SCOPED_TRACE(start == set_openssl_thread_local ? "C11 return" : "C11 thrd_exit");
