@@ -17,7 +17,7 @@ void XReboot(void);
 
 /**
  * Retrieves information persisted by the process that launched the current XBE.
- * 
+ *
  * launchDataType will (likely) be one of the LDT_* defines in xboxkrnl.h
  *
  * Returns non-zero in the case of failure.
