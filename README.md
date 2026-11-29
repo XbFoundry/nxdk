@@ -37,7 +37,7 @@ You will need the following tools:
 OS-specific instructions for installing these prerequisites can be found in the [Wiki](https://github.com/XboxDev/nxdk/wiki/Install-the-Prerequisites)
 
 ### Download nxdk
-    git clone --recursive https://github.com/XboxDev/nxdk.git
+    git clone --recursive https://github.com/XbFoundry/nxdk.git
 
 ### Build Samples
 Samples are easily built by running the activation script `bin/activate`, which will spawn a shell that is fully set up to start using nxdk, and then running the Makefile in one of the sample directories. Details can be found in the [Wiki](https://github.com/XboxDev/nxdk/wiki/Build-a-Sample). nxdk also supports automatic [creation of ISO files](https://github.com/XboxDev/nxdk/wiki/Create-an-XISO).
@@ -45,6 +45,63 @@ Samples are easily built by running the activation script `bin/activate`, which 
 Next Steps
 ----------
 Copy one of the sample directories to get started. You can copy it anywhere you like. Run nxdk's activation script `bin/activate`, then, in the directory of your program, you can simply run `make`.
+
+Pacman Packages
+---------------
+The package workflow uses [LizardByte's Pacman Repo Builder](https://github.com/LizardByte/pacman-repo-builder)
+to build recipes from `pkgbuilds/<package>/PKGBUILD` against this SDK checkout.
+Recipes declare their SDK targets with `xbox_arch=('nxdk')` and stage files
+under `$pkgdir$XBOX_PREFIX`. The NXDK package prefix is `/opt/xbfoundry/nxdk`.
+
+### Build a local repository
+
+On Arch Linux, install the SDK build prerequisites and put
+`build-pacman-repo` on `PATH`. Initialize the SDK submodules and build as an
+unprivileged user once recipes are available.
+
+```sh
+git submodule update --init --recursive
+bash scripts/build-repo.sh nxdk "$PWD/.work/repository"
+```
+
+Pass a previous repository directory as the third argument to reuse unchanged
+packages. Use a checkout of the SDK commit you want the packages to target.
+
+### Publish and install
+
+Once recipes are present, successful default-branch builds with package
+changes update the `nxdk-stable` GitHub release. Publication uses the
+`GH_BOT_TOKEN` secret. Releases are unsigned by default. To enable signing,
+set the `PACMAN_SIGNING_PRIVATE_KEY` secret and the
+`PACMAN_SIGNING_FINGERPRINT` variable. Set the
+`PACMAN_SIGNING_PASSPHRASE` secret if the key requires a passphrase.
+
+When the SDK source or a submodule pin changes, run the package workflow
+manually to rebuild and publish the entire repository. Bump the affected
+recipes' `pkgrel` when installed copies should upgrade to the rebuild.
+
+For the unsigned release, save the following as `.work/nxdk.conf`.
+
+```ini
+[options]
+Architecture = auto
+SigLevel = Never
+
+[nxdk]
+Server = https://github.com/XbFoundry/nxdk/releases/download/nxdk-stable
+```
+
+Use the wrapper to install a package in a dedicated root.
+
+```sh
+bash scripts/nxdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/nxdk.conf" -Syu PACKAGE_NAME
+```
+
+### Run guest tests
+
+Build the local xemu image with `docker buildx bake --load nxdk`.
+Use `python3 tests/run-xemu-tests.py --help` for the guest ISO runner and
+JUnit report options.
 
 Credits
 -------
