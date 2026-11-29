@@ -1,4 +1,5 @@
 **/.git
+.work/
 tools/cg/mac
 tools/cg/win
 lib/sdl/SDL2/test

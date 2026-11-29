@@ -8,6 +8,7 @@
 set -e
 
 eval "$(./bin/activate -s)"
+export XBOX_PACKAGE_PREFIX="${XBOX_PACKAGE_PREFIX:-$PWD/.work/xbox}"
 
 if [ "$(uname)" = 'Darwin' ]; then
     NUMCORES=$(sysctl -n hw.logicalcpu)

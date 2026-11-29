@@ -5,7 +5,6 @@ include $(NXDK_DIR)/lib/nxdk/Makefile
 include $(NXDK_DIR)/lib/pbkit/Makefile
 include $(NXDK_DIR)/lib/usb/Makefile
 include $(NXDK_DIR)/lib/xboxrt/Makefile
-include $(NXDK_DIR)/lib/zlib/Makefile
 include $(NXDK_DIR)/lib/libpng/Makefile
 include $(NXDK_DIR)/lib/libjpeg/Makefile
 include $(NXDK_DIR)/lib/xboxkrnl/Makefile

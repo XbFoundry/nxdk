@@ -4,8 +4,32 @@ name: Build Samples
 on: [push, pull_request]
 
 jobs:
+  xbox-packages:
+    name: Build Xbox packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - name: Build and install packages
+        run: docker buildx build --target xbox-packages --output "type=local,dest=$RUNNER_TEMP/xbox" .
+      - name: Upload packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: xbox-build-packages
+          path: ${{ runner.temp }}/xbox
+          if-no-files-found: error
+
   windows:
     name: Windows
+    needs: xbox-packages
     runs-on: windows-latest
     timeout-minutes: 20
     env:
@@ -23,6 +47,12 @@ jobs:
           7z x -y msys64.7z "-oC:\tools\"
           echo "Updating MSYS2 environment..."
           C:\tools\msys64\usr\bin\bash.exe -elc "pacman -Syu --noconfirm"
+          C:\tools\msys64\usr\bin\bash.exe -elc "pacman -S --needed --noconfirm mingw-w64-x86_64-pkgconf"
+      - name: Download Xbox packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: xbox-build-packages
+          path: .work/xbox
       - name: Build
         env:
           MSYS2_ARCH: x86_64
@@ -30,6 +60,7 @@ jobs:
         run: C:\tools\msys64\usr\bin\bash.exe -elc "cd $(cygpath $env:GITHUB_WORKSPACE) && ./.ci_build_samples.sh"
   macos:
     name: macOS
+    needs: xbox-packages
     runs-on: macOS-latest
     timeout-minutes: 20
     steps:
@@ -44,10 +75,16 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: |
           brew install lld llvm coreutils pkgconf
+      - name: Download Xbox packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: xbox-build-packages
+          path: .work/xbox
       - name: Build
         run: ./.ci_build_samples.sh
   ubuntu:
     name: Ubuntu
+    needs: xbox-packages
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -59,5 +96,10 @@ jobs:
         run: |
           sudo apt-get -y update
           sudo apt-get -y install llvm lld pkgconf
+      - name: Download Xbox packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: xbox-build-packages
+          path: .work/xbox
       - name: Build
         run: ./.ci_build_samples.sh

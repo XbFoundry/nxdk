@@ -1,3 +1,6 @@
+# PNG support uses the Xbox zlib package when it is installed.
+ZLIB_CFLAGS := $(shell NXDK_DIR="$(NXDK_DIR)" "$(NXDK_DIR)/bin/nxdk-pkg-config" --cflags zlib 2>/dev/null)
+
 LIBPNG_DIR = $(NXDK_DIR)/lib/libpng/libpng
 
 LIBPNG_SRCS = $(LIBPNG_DIR)/png.c \
@@ -18,11 +21,16 @@ LIBPNG_SRCS = $(LIBPNG_DIR)/png.c \
 
 LIBPNG_OBJS = $(addsuffix .obj, $(basename $(LIBPNG_SRCS)))
 
-NXDK_CFLAGS += -I$(LIBPNG_DIR) -I$(NXDK_DIR)/lib/libpng
+ifneq ($(ZLIB_CFLAGS),)
+LIBPNG_CFLAGS := -I$(LIBPNG_DIR) -I$(NXDK_DIR)/lib/libpng $(ZLIB_CFLAGS)
+NXDK_CFLAGS += $(LIBPNG_CFLAGS)
+NXDK_CXXFLAGS += $(LIBPNG_CFLAGS)
+NXDK_LDFLAGS += $(shell NXDK_DIR="$(NXDK_DIR)" "$(NXDK_DIR)/bin/nxdk-pkg-config" --libs zlib)
 
 $(NXDK_DIR)/lib/libpng.lib: $(LIBPNG_OBJS)
 
 main.exe: $(NXDK_DIR)/lib/libpng.lib
+endif
 
 CLEANRULES += clean-libpng
 

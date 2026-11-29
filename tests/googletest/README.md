@@ -8,7 +8,8 @@ root with `sdk_root` set to the absolute path of that package root.
 export NXDK_DIR="$PWD"
 export PATH="$NXDK_DIR/bin:$PATH"
 export PKG_CONFIG_PATH=
-export PKG_CONFIG_LIBDIR="$sdk_root/opt/xbfoundry/xbox/lib/pkgconfig"
+export XBOX_PACKAGE_PREFIX="$sdk_root/opt/xbfoundry/xbox"
+export PKG_CONFIG_LIBDIR="$XBOX_PACKAGE_PREFIX/lib/pkgconfig"
 pkg-config --exists gmock
 mkdir -p .work/googletest
 cp tests/googletest/{Makefile,main.cpp,console-serial.c} .work/googletest/
