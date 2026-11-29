@@ -54,14 +54,14 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Check Bash syntax and test the xemu JUnit parser
+      - name: Check Bash syntax and test xemu JUnit parser
         run: |
           for script in scripts/*.sh targets/*.conf containers/*/*.sh tests/googletest/run-in-xemu.sh; do
             bash -n "$script"
           done
           python -B tests/test_xemu_runner.py
 
-      - name: Verify the XbFoundry SDK submodules
+      - name: Verify SDK submodules
         run: |
           status=$(git -c safe.directory="$PWD" submodule status --recursive)
           printf '%s\n' "$status"
