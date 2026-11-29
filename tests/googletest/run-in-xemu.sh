@@ -44,6 +44,7 @@ done
 chown -R xbdk:xbdk "$work/"{sdk,guest,results,runtime}
 package_list=${guest_packages[*]}
 if ! runuser -u xbdk -- env NXDK_DIR="$work/sdk" PATH="$work/sdk/bin:$PATH" \
+    XBOX_PACKAGE_PREFIX="$work/packages/opt/xbfoundry/xbox" \
     PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/packages/opt/xbfoundry/xbox/lib/pkgconfig" \
     make -C "$work/guest" -j"$(nproc)" GUEST_PACKAGES="$package_list" \
     > "$output/build.log" 2>&1; then

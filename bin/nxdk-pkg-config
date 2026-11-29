@@ -7,11 +7,17 @@
 export PKG_CONFIG_DIR=""
 export PKG_CONFIG_PATH=""
 export PKG_CONFIG_SYSROOT_DIR=""
-export PKG_CONFIG_LIBDIR=${NXDK_DIR}/lib/pkgconfig:${NXDK_DIR}/share/pkgconfig
+export PKG_CONFIG_LIBDIR="${NXDK_DIR}/lib/pkgconfig:${NXDK_DIR}/share/pkgconfig"
+if [ -n "${XBOX_PACKAGE_PREFIX:-}" ]; then
+    export PKG_CONFIG_LIBDIR="${XBOX_PACKAGE_PREFIX}/lib/pkgconfig:${PKG_CONFIG_LIBDIR}"
+fi
 
 [ "$1" = '--version' ] && exec pkgconf --version
-exec pkgconf \
-    --define-variable=NXDK_DIR=${NXDK_DIR} \
+result=$(pkgconf \
+    "--define-variable=NXDK_DIR=${NXDK_DIR}" \
     --define-prefix \
     --static \
-    "$@" | sed 's/\.lib\.lib/\.lib/g'
+    "$@") || exit "$?"
+if [ -n "$result" ]; then
+    printf '%s\n' "$result" | sed 's/\.lib\.lib/\.lib/g'
+fi

@@ -6,3 +6,4 @@ Dockerfile text eol=lf
 Makefile text eol=lf
 PKGBUILD text eol=lf
 targets/*.conf text eol=lf
+bin/* text eol=lf
