@@ -11,6 +11,8 @@ extern "C" {
 int rand_s(unsigned int *randomValue);
 #endif
 
+void *_aligned_realloc(void *memblock, size_t size, size_t alignment);
+
 // Win32 extension for reversing byte order
 unsigned short _byteswap_ushort(unsigned short val);
 unsigned long _byteswap_ulong(unsigned long val);

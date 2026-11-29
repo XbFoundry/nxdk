@@ -1,0 +1,209 @@
+Subject: Build the Xbox multimedia libraries against NXDK
+
+Use the Xbox SDK's clock and Win32 thread primitives. Keep descriptor
+I/O and executable-memory code out of this custom-AVIO build.
+
+diff --git a/compat/w32pthreads.h b/compat/w32pthreads.h
+index 548c608..a3b4d81 100644
+--- a/compat/w32pthreads.h
++++ b/compat/w32pthreads.h
+@@ -170,6 +170,9 @@ static inline int pthread_cond_init(pthread_cond_t *cond, const void *unused_att
+ /* native condition variables do not destroy */
+ static inline int pthread_cond_destroy(pthread_cond_t *cond)
+ {
++#ifdef NXDK
++    UninitializeConditionVariable(cond);
++#endif
+     return 0;
+ }
+ 
+@@ -209,7 +212,7 @@ static inline int pthread_cond_signal(pthread_cond_t *cond)
+ 
+ static inline int win32_thread_setname(const char *name)
+ {
+-#if !HAVE_UWP
++#if !HAVE_UWP && !defined(NXDK)
+     typedef HRESULT (WINAPI *SetThreadDescriptionFn)(HANDLE, PCWSTR);
+ 
+     // Although SetThreadDescription lives in kernel32.dll, on Windows Server 2016,
+diff --git a/libavutil/time.c b/libavutil/time.c
+index e34f2a3..0ca98ad 100644
+--- a/libavutil/time.c
++++ b/libavutil/time.c
+@@ -65,7 +65,7 @@ int64_t av_gettime_relative(void)
+         clock_gettime(CLOCK_MONOTONIC, &ts);
+         return (int64_t)ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
+     }
+-#elif defined(_WIN32)
++#elif defined(_WIN32) || defined(NXDK)
+     LARGE_INTEGER freq;
+     LARGE_INTEGER counter;
+     QueryPerformanceFrequency(&freq);
+@@ -83,7 +83,7 @@ int av_gettime_relative_is_monotonic(void)
+         return 0;
+ #endif
+     return 1;
+-#elif defined(_WIN32)
++#elif defined(_WIN32) || defined(NXDK)
+     return 1;
+ #else
+     return 0;
+diff --git a/libswscale/filters.c b/libswscale/filters.c
+index fb54d2b..6ce7717 100644
+--- a/libswscale/filters.c
++++ b/libswscale/filters.c
+@@ -404,6 +404,7 @@ av_unused static double sinc(double x, const double *params)
+     return sin(x) / x;
+ }
+ 
++#ifndef NXDK
+ av_unused static double jinc(double x, const double *params)
+ {
+     if (x < 1e-8)
+@@ -412,6 +413,8 @@ av_unused static double jinc(double x, const double *params)
+     return 2.0 * j1(x) / x;
+ }
+ 
++#endif
++
+ av_unused static double sphinx(double x, const double *params)
+ {
+     if (x < 1e-8)
+diff --git a/libswscale/jit.c b/libswscale/jit.c
+index 3a6ef61..2453972 100644
+--- a/libswscale/jit.c
++++ b/libswscale/jit.c
+@@ -59,7 +59,7 @@ void ff_sws_jit_free(void *ptr, size_t size)
+         munmap(ptr, size);
+ }
+ 
+-#elif HAVE_VIRTUALALLOC
++#elif HAVE_VIRTUALALLOC && !defined(NXDK)
+ 
+ #include <windows.h>
+ 
+diff --git a/nxdk/compat.h b/nxdk/compat.h
+new file mode 100644
+index 0000000..d66f712
+--- /dev/null
++++ b/nxdk/compat.h
+@@ -0,0 +1,51 @@
++#ifndef AV_NXDK_COMPAT_H
++#define AV_NXDK_COMPAT_H
++
++#include <errno.h>
++#include <malloc.h>
++#include <math.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <string.h>
++#include <sys/types.h>
++
++/* This port exposes demuxers through custom AVIO instead of file descriptors. */
++static inline int open(const char *path, int flags, ...)
++{
++    (void)path;
++    (void)flags;
++    errno = ENOSYS;
++    return -1;
++}
++
++static inline int close(int fd)
++{
++    (void)fd;
++    errno = ENOSYS;
++    return -1;
++}
++
++static inline ssize_t read(int fd, void *data, size_t size)
++{
++    (void)fd;
++    (void)data;
++    (void)size;
++    errno = ENOSYS;
++    return -1;
++}
++
++static inline FILE *fdopen(int fd, const char *mode)
++{
++    (void)fd;
++    (void)mode;
++    errno = ENOSYS;
++    return NULL;
++}
++
++static inline int isatty(int fd)
++{
++    (void)fd;
++    return 0;
++}
++
++#endif
+diff --git a/nxdk/fcntl.h b/nxdk/fcntl.h
+new file mode 100644
+index 0000000..0224cb3
+--- /dev/null
++++ b/nxdk/fcntl.h
+@@ -0,0 +1,12 @@
++#ifndef AV_NXDK_FCNTL_H
++#define AV_NXDK_FCNTL_H
++
++#define O_RDONLY 0
++#define O_WRONLY 1
++#define O_RDWR 2
++#define O_CREAT 0x100
++#define O_EXCL 0x200
++#define O_TRUNC 0x400
++#define O_APPEND 0x800
++
++#endif
+diff --git a/nxdk/sys/stat.h b/nxdk/sys/stat.h
+new file mode 100644
+index 0000000..f7cb673
+--- /dev/null
++++ b/nxdk/sys/stat.h
+@@ -0,0 +1,27 @@
++#ifndef AV_NXDK_SYS_STAT_H
++#define AV_NXDK_SYS_STAT_H
++
++#include <direct.h>
++#include <errno.h>
++#include <sys/types.h>
++
++struct stat {
++    off_t st_size;
++    mode_t st_mode;
++};
++
++static inline int fstat(int fd, struct stat *info)
++{
++    (void)fd;
++    (void)info;
++    errno = ENOSYS;
++    return -1;
++}
++
++static inline int mkdir(const char *path, mode_t mode)
++{
++    (void)mode;
++    return _mkdir(path);
++}
++
++#endif
+diff --git a/nxdk/sys/types.h b/nxdk/sys/types.h
+new file mode 100644
+index 0000000..61f6669
+--- /dev/null
++++ b/nxdk/sys/types.h
+@@ -0,0 +1,11 @@
++#ifndef AV_NXDK_SYS_TYPES_H
++#define AV_NXDK_SYS_TYPES_H
++
++#include <stddef.h>
++#include <stdint.h>
++#include <stat.h>
++
++typedef int ssize_t;
++typedef int64_t off_t;
++
++#endif

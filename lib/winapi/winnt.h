@@ -9,6 +9,8 @@
 
 #include <xboxkrnl/xboxdef.h>
 
+#define MemoryBarrier() __atomic_thread_fence(__ATOMIC_SEQ_CST)
+
 typedef LONG HRESULT;
 
 typedef CHAR *LPSTR;
