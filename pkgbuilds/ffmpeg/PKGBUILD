@@ -1,0 +1,144 @@
+pkgname=ffmpeg
+pkgver=9.1
+pkgrel=1
+pkgdesc='Multimedia decoding, demuxing, scaling, and resampling libraries'
+arch=('xbox')
+url='https://ffmpeg.org/'
+license=('LGPL-2.1-or-later')
+makedepends=(
+    'clang'
+    'lld'
+    'llvm'
+    'make'
+    'nasm'
+    'patch'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+source=(
+    "https://ffmpeg.org/releases/ffmpeg-$pkgver.tar.xz"
+    '0001-nxdk-platform.patch'
+    'ffmpeg-cc.sh'
+    'ffmpeg-nasm.sh'
+)
+sha256sums=(
+    '1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433'
+    '4051a5cad8f73e69f01c73770215252063ff10a972f2caf25c78ce74061e5410'
+    'a35595c1e6a287c98debcfa99b78712904b421ea563a0e028a55439960e82359'
+    'c9b2e6031bf5b0055c9c9b4b2a6c1fd63c8b865143bd1a9e499a473ee4cc58fd'
+)
+_libraries=(
+    'avutil'
+    'avcodec'
+    'avformat'
+    'swscale'
+    'swresample'
+)
+
+prepare() {
+    cd "$srcdir/ffmpeg-$pkgver"
+    patch -Np1 --fuzz=0 -i "$srcdir/0001-nxdk-platform.patch"
+    install -m755 "$srcdir/ffmpeg-cc.sh" "$srcdir/ffmpeg-nasm.sh" nxdk/
+}
+
+build() {
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    # Configure links target executables to probe the SDK, without running them.
+    make --no-print-directory -f "$NXDK_DIR/Makefile" \
+        "$NXDK_DIR/lib/libpdclib.lib" "$NXDK_DIR/lib/libxboxrt.lib" \
+        "$NXDK_DIR/lib/libwinapi.lib" "$NXDK_DIR/lib/libnxdk_hal.lib" \
+        "$NXDK_DIR/lib/xboxkrnl/libxboxkrnl.lib"
+
+    cd "$srcdir/ffmpeg-$pkgver"
+    mkdir -p "$srcdir/tmp"
+    export TMPDIR="$srcdir/tmp"
+    ./configure \
+        --prefix="${XBOX_PREFIX:-/opt/xbfoundry/xbox}" \
+        --enable-cross-compile \
+        --target-os=none \
+        --arch=x86 \
+        --cpu=pentium3 \
+        --cc=./nxdk/ffmpeg-cc.sh \
+        --cxx=nxdk-cxx \
+        --ar=llvm-ar \
+        --ranlib=llvm-ranlib \
+        --nm=llvm-nm \
+        --enable-static \
+        --disable-shared \
+        --disable-autodetect \
+        --extra-cflags=-mstackrealign \
+        --disable-inline-asm \
+        --enable-x86asm \
+        --x86asmexe=./nxdk/ffmpeg-nasm.sh \
+        --disable-sse2 \
+        --disable-amd3dnow \
+        --disable-amd3dnowext \
+        --disable-runtime-cpudetect \
+        --disable-debug \
+        --disable-doc \
+        --disable-programs \
+        --disable-network \
+        --disable-avdevice \
+        --disable-avfilter \
+        --disable-pthreads \
+        --enable-w32threads \
+        --disable-os2threads \
+        --disable-symver \
+        --disable-everything \
+        --disable-iconv \
+        --disable-zlib \
+        --disable-bzlib \
+        --disable-lzma \
+        --enable-avutil \
+        --enable-avcodec \
+        --enable-avformat \
+        --enable-swscale \
+        --enable-swresample \
+        --enable-parser=aac,h263,h264,mpegaudio,mpegvideo,opus \
+        --enable-decoder=aac,flac,h263,h263i,h263p,h264,mp3,mpeg2video,opus,pcm_s16le,vorbis \
+        --enable-demuxer=aac,flac,h264,matroska,mov,mp3,mpegts,mpegvideo,ogg,wav
+    make
+}
+
+check() {
+    cd "$srcdir/ffmpeg-$pkgver"
+    local entry library symbol symbols
+    for entry in avutil:av_frame_alloc avcodec:avcodec_find_decoder \
+                 avformat:avformat_open_input swscale:sws_scale swresample:swr_convert; do
+        library=${entry%:*}
+        symbol=${entry#*:}
+        symbols=$(llvm-nm --defined-only --extern-only --format=posix "lib$library/lib$library.a")
+        if ! grep -q "^_${symbol} " <<< "$symbols"; then
+            printf 'lib%s is missing %s\n' "$library" "$symbol" >&2
+            return 1
+        fi
+    done
+    grep -Fxq '#define CONFIG_H264_DECODER 1' config_components.h
+    grep -Fxq '#define CONFIG_MPEG2VIDEO_DECODER 1' config_components.h
+    grep -Fxq '#define CONFIG_H263P_DECODER 1' config_components.h
+    grep -Fxq '#define CONFIG_MOV_DEMUXER 1' config_components.h
+    grep -Fxq '#define CONFIG_FILE_PROTOCOL 0' config_components.h
+    grep -Fxq '#define HAVE_SSE2 0' config.h
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    cd "$srcdir/ffmpeg-$pkgver"
+    make DESTDIR="$pkgdir" install-libs install-headers
+    install -Dm644 COPYING.LGPLv2.1 "$prefix/share/licenses/$pkgname/COPYING.LGPLv2.1"
+
+    local library
+    for library in "${_libraries[@]}"; do
+        mv "$prefix/lib/lib$library.a" "$prefix/lib/lib$library.lib"
+        sed -i 's|^prefix=.*|prefix=${pcfiledir}/../..|;
+                s|^libdir=.*|libdir=${prefix}/lib|;
+                s|^includedir=.*|includedir=${prefix}/include|;
+                s|^Libs:.*|Libs: ${libdir}/lib'"$library"'.lib|' \
+            "$prefix/lib/pkgconfig/lib$library.pc"
+    done
+}

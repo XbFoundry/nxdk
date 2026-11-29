@@ -3,6 +3,11 @@ PDCLIB_SRCS := \
 	$(shell find $(NXDK_DIR)/lib/pdclib/platform/xbox/ -name "*.c") \
 	$(shell find $(NXDK_DIR)/lib/pdclib/platform/xbox/ -name "*.s")
 
+# Supply real implementations for the Xbox math functions that PDCLib stubs out.
+PDCLIB_MATH_DIR := $(NXDK_DIR)/lib/pdclib/platform/xbox/functions/math
+PDCLIB_SRCS := $(filter-out $(PDCLIB_MATH_DIR)/exp2.c $(PDCLIB_MATH_DIR)/lrint.c,$(PDCLIB_SRCS))
+PDCLIB_SRCS += $(NXDK_DIR)/lib/xboxrt/libc_extensions/math_ext_.c
+
 PDCLIB_OBJS = $(addsuffix .obj, $(basename $(PDCLIB_SRCS)))
 
 $(NXDK_DIR)/lib/libpdclib.lib: $(PDCLIB_OBJS)

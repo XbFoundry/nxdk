@@ -4,7 +4,9 @@
 
 #include <assert.h>
 #include <errno.h>
+#include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 #include <threads.h>
 #include <windows.h>
 #include <xboxkrnl/xboxkrnl.h>
@@ -101,6 +103,33 @@ long double strtold(const char *_PDCLIB_restrict nptr, char **_PDCLIB_restrict e
 {
     assert(0);
     return 0.0;
+}
+
+/* PDCLib uses dlmalloc for both malloc and aligned_alloc. */
+size_t dlmalloc_usable_size(void *mem);
+
+void *_aligned_realloc(void *memblock, size_t size, size_t alignment)
+{
+    if (!alignment || (alignment & (alignment - 1)) || (memblock && ((uintptr_t)memblock & (alignment - 1)))) {
+        errno = EINVAL;
+        return NULL;
+    }
+    if (!size && memblock) {
+        _aligned_free(memblock);
+        return NULL;
+    }
+
+    void *replacement = _aligned_malloc(size, alignment);
+    if (!replacement) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    if (memblock) {
+        size_t old_size = dlmalloc_usable_size(memblock);
+        memcpy(replacement, memblock, old_size < size ? old_size : size);
+        _aligned_free(memblock);
+    }
+    return replacement;
 }
 
 int mbtowc(wchar_t *pwc, const char *string, size_t n)
