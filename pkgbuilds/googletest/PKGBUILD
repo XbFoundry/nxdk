@@ -2,13 +2,9 @@ pkgname=googletest
 pkgver=1.18.0
 pkgrel=1
 pkgdesc='C++ unit testing and mocking framework'
-arch=(
-    'xbox'
-)
+arch=('xbox')
 url='https://github.com/google/googletest'
-license=(
-    'BSD-3-Clause'
-)
+license=('BSD-3-Clause')
 makedepends=(
     'clang'
     'llvm'

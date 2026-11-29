@@ -99,7 +99,7 @@ jobs:
             --output "$RUNNER_TEMP/build-pacman-repo"
           install -Dm755 "$RUNNER_TEMP/build-pacman-repo" /usr/local/bin/build-pacman-repo
 
-      - name: Download the published repository snapshot
+      - name: Download published repo snapshot
         if: hashFiles('pkgbuilds/*/PKGBUILD') != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -110,7 +110,7 @@ jobs:
           bash "$RUNNER_TEMP/fetch-pacman-repo.sh" \
             "$GITHUB_REPOSITORY" "$XBOX_ARCH-packages" "$XBOX_ARCH" .work/previous
 
-      - name: Build Pacman repository
+      - name: Build Pacman repo
         id: repository
         if: hashFiles('pkgbuilds/*/PKGBUILD') != ''
         env:
@@ -132,7 +132,7 @@ jobs:
             printf 'publish=true\n' >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Upload Pacman repository
+      - name: Upload Pacman repo
         if: steps.repository.outputs.ready == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -142,7 +142,7 @@ jobs:
           if-no-files-found: error
 
   xemu:
-    name: Package guest smoke tests in xemu
+    name: Package tests in xemu
     needs: build
     if: needs.build.outputs.ready == 'true'
     permissions:
@@ -156,7 +156,7 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Download Pacman repository
+      - name: Download Pacman repo
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: ${{ env.XBOX_ARCH }}-pacman-repository
@@ -228,7 +228,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: *install-builder
 
-      - name: Download Pacman repository
+      - name: Download Pacman repo
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: ${{ env.XBOX_ARCH }}-pacman-repository
