@@ -29,10 +29,14 @@ RUN pacman -Syu --needed --noconfirm \
 
 FROM nxdk-tools AS xemu-release
 WORKDIR /tmp
-RUN <<'EOF'
+RUN --mount=type=secret,id=github_api_auth <<'EOF'
 set -eu
 
-curl --proto "=https" --proto-redir "=https" -fsSL \
+set --
+if [ -s /run/secrets/github_api_auth ]; then
+    set -- -H @/run/secrets/github_api_auth
+fi
+curl --proto "=https" --proto-redir "=https" --retry 2 --retry-all-errors -fsSL "$@" \
     https://api.github.com/repos/xemu-project/xemu/releases/latest -o xemu-release.json
 jq -e '
     .tag_name as $tag
@@ -41,7 +45,8 @@ jq -e '
 ' xemu-release.json > xemu-asset.json
 url=$(jq -er '.browser_download_url' xemu-asset.json)
 digest=$(jq -er '.digest | capture("^sha256:(?<sha>[a-f0-9]{64})$").sha' xemu-asset.json)
-curl --proto "=https" --proto-redir "=https" -fsSL "$url" -o xemu.AppImage
+curl --proto "=https" --proto-redir "=https" --retry 2 --retry-all-errors -fsSL \
+    "$url" -o xemu.AppImage
 printf '%s  xemu.AppImage\n' "$digest" > xemu.sha256
 sha256sum --check --strict xemu.sha256
 chmod +x xemu.AppImage
