@@ -54,7 +54,7 @@ fi
 status=0
 runuser -u nxdk -- env XDG_RUNTIME_DIR="$work/runtime" xvfb-run -a python -B \
     "$root/tests/run-xemu-tests.py" --iso "$work/guest/googletest.iso" \
-    --boot-rom "$fixtures/mcpx.bin" --bios "$fixtures/bios.bin" \
+    --bios "$fixtures/bios.bin" \
     --disk "$fixtures/xbox-hdd.qcow2" --output "$work/results" || status=$?
 for report in guest.log host.log junit.xml; do
     if [[ -f $work/results/$report ]]; then

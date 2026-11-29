@@ -150,18 +150,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Prepare xemu support files
-        run: |
-          archive="$RUNNER_TEMP/Xbox-Emulator-Files.zip"
-          fixtures="$RUNNER_TEMP/xemu-support"
-          curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL -o "$archive" \
-            https://github.com/K3V1991/Xbox-Emulator-Files/releases/latest/download/Xbox-Emulator-Files.zip
-          mkdir -p "$fixtures"
-          unzip -p "$archive" mcpx/mcpx_1.0.bin > "$fixtures/mcpx.bin"
-          unzip -p "$archive" bios/Complex_4627.bin > "$fixtures/bios.bin"
-          unzip -p "$archive" hdd/xbox_hdd.qcow2 > "$fixtures/xbox-hdd.qcow2"
-          rm -- "$archive"
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -176,6 +164,15 @@ jobs:
 
       - name: Build xemu test image
         run: docker buildx bake --load nxdk
+
+      - name: Prepare xemu support files
+        run: |
+          fixtures="$RUNNER_TEMP/xemu-support"
+          mkdir -p "$fixtures"
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/containers/nxdk,target=/tools,readonly" \
+            --mount "type=bind,source=$fixtures,target=/fixtures" \
+            xbox-ci:nxdk bash /tools/prepare-xemu.sh /fixtures
 
       - name: Run package guest tests in xemu
         run: |

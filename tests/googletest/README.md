@@ -15,20 +15,25 @@ cp tests/googletest/{Makefile,main.cpp,console-serial.c} .work/googletest/
 make -C .work/googletest
 ```
 
-Run the generated ISO with your xemu boot ROM, BIOS, and disk image. The runner
+Run the generated ISO with your xemu BIOS and disk image. The runner
 streams the GoogleTest console through xemu and saves the serial log and JUnit
 XML to the output directory.
 
 ```bash
 python tests/run-xemu-tests.py \
     --iso .work/googletest/googletest.iso \
-    --boot-rom "$MCPX_BOOT_ROM" \
     --bios "$XBOX_BIOS" \
     --disk "$XBOX_DISK" \
     --output .work/googletest/results
 ```
 
+Pass `--boot-rom "$MCPX_BOOT_ROM"` for firmware that requires a separate
+MCPX boot ROM.
+
 ## Run the guest in GitHub Actions
+
+CI builds the latest published [OXOS](https://github.com/kooscode/oxos) release
+with serial logging and uses the [xemu dashboard disk](https://github.com/xemu-project/xemu-dashboard).
 
 The guest job runs the GoogleTest smoke test alongside any package tests under
 `tests/<package>/`. Each package supplies `smoke.cpp` and a `guest.mk` that adds

@@ -121,7 +121,7 @@ def run_emulator(args):
             "[net]\nenable = false\n[sys.files]\n"
             + "".join(
                 f"{key} = {json.dumps(value.as_posix(), ensure_ascii=False)}\n"
-                for key, value in files.items()
+                for key, value in files.items() if value is not None
             ),
             encoding="utf-8",
         )
@@ -194,7 +194,7 @@ def main():
         "--xemu", default="xemu", help="xemu executable or command on PATH"
     )
     parser.add_argument("--iso", required=True, type=existing_file)
-    parser.add_argument("--boot-rom", required=True, type=existing_file)
+    parser.add_argument("--boot-rom", type=existing_file, help="optional MCPX boot ROM")
     parser.add_argument("--bios", required=True, type=existing_file)
     parser.add_argument("--disk", required=True, type=existing_file)
     parser.add_argument("--output", required=True, type=Path)
