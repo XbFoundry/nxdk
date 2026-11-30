@@ -2,6 +2,7 @@
 #include <array>
 #include <atomic>
 #include <cerrno>
+#include <cstdint>
 #include <cstring>
 #include <memory>
 
@@ -10,6 +11,7 @@
 #include <gtest/gtest.h>
 #include <nxdk/entropy.h>
 #include <windows.h>
+#include <xboxkrnl/xboxkrnl.h>
 #include <openssl/core_names.h>
 #include <openssl/crypto.h>
 #include <openssl/err.h>
@@ -17,6 +19,8 @@
 #include <openssl/params.h>
 #include <openssl/rand.h>
 #include <openssl/ssl.h>
+
+extern "C" std::uintptr_t openssl_test_fls_first_thread();
 
 namespace {
 
@@ -64,7 +68,38 @@ void __stdcall allocate_during_fls_cleanup(void *argument)
     }
 }
 
+struct CrtFlsProbe {
+    HANDLE thread = nullptr;
+    std::uintptr_t head_entry = 0;
+};
+
+CrtFlsProbe crt_fls_probe;
+
+void __cdecl capture_crt_fls_list()
+{
+    if (NT_SUCCESS(ObOpenObjectByPointer(KeGetCurrentThread(), &PsThreadObjectType, &crt_fls_probe.thread))) {
+        crt_fls_probe.head_entry = openssl_test_fls_first_thread();
+    }
+}
+
 } // namespace
+
+// Capture the list on the bootstrap thread after the SDK initializes it.
+#pragma comment(linker, "/include:_openssl_crt_fls_probe")
+extern "C" {
+__attribute__((section(".CRT$XXU"))) void(__cdecl *openssl_crt_fls_probe)(void) = capture_crt_fls_list;
+}
+
+TEST(OpenSSLPackage, DoesNotRetainFlsForTerminatedCrtThread)
+{
+    const std::unique_ptr<void, decltype(&CloseHandle)> startup_thread(crt_fls_probe.thread, CloseHandle);
+    ASSERT_NE(startup_thread, nullptr);
+    ASSERT_EQ(WaitForSingleObject(startup_thread.get(), 5000), WAIT_OBJECT_0);
+
+    const auto main_entry = openssl_test_fls_first_thread();
+    ASSERT_NE(main_entry, 0u);
+    EXPECT_NE(main_entry, crt_fls_probe.head_entry);
+}
 
 TEST(OpenSSLPackage, CleansUpThreadLocalStorageOnThreadExit)
 {
