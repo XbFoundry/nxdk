@@ -30,13 +30,13 @@ package() {
 
     mkdir -p -- "$tree"
     git -C "$sdk" archive HEAD -- LICENSES Makefile lib share tools \
-        scripts/prepare-sdk.sh \
         ':!lib/libcxx' ':!lib/pdclib' ':!tools/extract-xiso' | tar -x -C "$tree"
     bash "$sdk/scripts/stage-sdk-submodule.sh" tools/extract-xiso "$tree/tools/extract-xiso"
     install -d "$prefix/share/licenses/$pkgname"
     install -m644 "$tree"/LICENSES/* "$prefix/share/licenses/$pkgname/"
     install -m644 "$tree/tools/extract-xiso/LICENSE.TXT" \
         "$prefix/share/licenses/$pkgname/extract-xiso-LICENSE.TXT"
-    install -m755 "$tree/scripts/prepare-sdk.sh" "$prefix/share/xbdk/prepare-sdk.sh"
-    rm -r -- "$tree/scripts"
+    install -m755 "$tree/share/xbdk/prepare-sdk.sh" "$prefix/share/xbdk/prepare-sdk.sh"
+    rm -- "$tree/share/xbdk/prepare-sdk.sh"
+    rmdir -- "$tree/share/xbdk"
 }
