@@ -1,22 +1,24 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/usr/bin/env sh
+set -eu
 
-if (( $# != 1 )); then
-    echo "Usage: bash $0 SDK_WORK_DIRECTORY" >&2
+if [ "$#" -ne 1 ]; then
+    echo "Usage: $0 SDK_WORK_DIRECTORY" >&2
     exit 2
 fi
 
-installed=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/sdk" && pwd -P)
+installed=$(cd -- "$(dirname -- "$0")/sdk" && pwd -P)
 parent=$(cd -- "$(dirname -- "$1")" && pwd -P)
 destination=$parent/$(basename -- "$1")
-if [[ $destination =~ [[:space:]] ]]; then
-    echo 'Choose an SDK work directory without whitespace.' >&2
-    exit 2
-fi
-if [[ $destination == "$installed"/* ]]; then
-    echo 'Choose a work directory outside the package installation.' >&2
-    exit 2
-fi
+case $destination in
+    *[[:space:]]*)
+        echo 'Choose an SDK work directory without whitespace.' >&2
+        exit 2
+        ;;
+    "$installed"/*)
+        echo 'Choose a work directory outside the installed SDK tree.' >&2
+        exit 2
+        ;;
+esac
 
 # Reserve a new directory so parallel calls cannot overwrite a working SDK.
 mkdir -- "$destination"
