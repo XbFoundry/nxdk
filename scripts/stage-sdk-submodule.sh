@@ -14,4 +14,4 @@ pin=$(git -C "$sdk" rev-parse --verify "HEAD:$submodule")
 
 # Use the gitlink pin even if the source checkout has local changes or generated files.
 mkdir -p -- "$destination"
-git -C "$sdk/$submodule" archive "$pin" -- "$@" | tar -x -C "$destination"
+git -c tar.umask=0022 -C "$sdk/$submodule" archive "$pin" -- "$@" | tar -x -C "$destination"

@@ -29,7 +29,7 @@ package() {
     local tree=$prefix/share/xbdk/sdk
 
     mkdir -p -- "$tree"
-    git -C "$sdk" archive HEAD -- LICENSES Makefile lib share tools \
+    git -c tar.umask=0022 -C "$sdk" archive HEAD -- LICENSES Makefile lib share tools \
         ':!lib/libcxx' ':!lib/pdclib' ':!tools/extract-xiso' | tar -x -C "$tree"
     bash "$sdk/scripts/stage-sdk-submodule.sh" tools/extract-xiso "$tree/tools/extract-xiso"
     install -d "$prefix/share/licenses/$pkgname"
