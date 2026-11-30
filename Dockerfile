@@ -6,6 +6,7 @@ FROM archlinux/archlinux:base-devel AS xbox-package-builder
 
 RUN pacman -Syu --needed --noconfirm \
         clang \
+        cmake \
         curl \
         llvm \
         pkgconf \
@@ -17,6 +18,7 @@ RUN curl --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -f
     && install -m755 /tmp/build-pacman-repo /usr/local/bin/build-pacman-repo \
     && rm /tmp/build-pacman-repo
 
+COPY Makefile /sdk/Makefile
 COPY bin/ /sdk/bin/
 COPY lib/ /sdk/lib/
 COPY scripts/ /sdk/scripts/
@@ -24,15 +26,18 @@ COPY targets/ /sdk/targets/
 COPY pkgbuilds/zlib/ /sdk/pkgbuilds/zlib/
 COPY pkgbuilds/libpng/ /sdk/pkgbuilds/libpng/
 COPY pkgbuilds/libjpeg-turbo/ /sdk/pkgbuilds/libjpeg-turbo/
-COPY pkgbuilds/sdl2_image/ /sdk/pkgbuilds/sdl2_image/
+COPY pkgbuilds/freetype/ /sdk/pkgbuilds/freetype/
+COPY pkgbuilds/sdl/ /sdk/pkgbuilds/sdl/
+COPY pkgbuilds/sdl_image/ /sdk/pkgbuilds/sdl_image/
+COPY pkgbuilds/sdl_ttf/ /sdk/pkgbuilds/sdl_ttf/
 WORKDIR /sdk
 RUN useradd --create-home packager \
     && mkdir /build \
     && chown packager:packager /build \
-    && runuser -u packager -- env XBOX_BUILD_CONTEXT=docker bash scripts/build-repo.sh xbox /build/repository \
+    && runuser -u packager -- env XBOX_BUILD_CONTEXT=docker MAKEFLAGS="-j$(nproc)" bash scripts/build-repo.sh xbox /build/repository \
     && printf '%s\n' '[options]' 'Architecture = xbox' 'SigLevel = Never' \
         '[xbox]' 'Server = file:///build/repository' > /tmp/pacman-xbox.conf \
-    && bash scripts/xbdk-pacman.sh /packages /tmp/pacman-xbox.conf -Sy --noconfirm sdl2_image
+    && bash scripts/xbdk-pacman.sh /packages /tmp/pacman-xbox.conf -Sy --noconfirm sdl_image sdl_ttf
 
 FROM scratch AS xbox-packages
 COPY --from=xbox-package-builder /packages/opt/xbfoundry/xbox/ /

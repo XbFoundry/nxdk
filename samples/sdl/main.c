@@ -14,9 +14,12 @@
 #include <hal/xbox.h>
 #include <hal/video.h>
 #include <windows.h>
-#include "stdio.h"
+#include <stdio.h>
+#include <stdlib.h>
 #include "string.h"
-#include <SDL.h>
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 
 static void printSDLErrorAndReboot(void)
 {
@@ -183,56 +186,28 @@ static const int SCREEN_HEIGHT = 480;
 
 static SDL_Rect *positions, *velocities;
 
-SDL_Texture *
-LoadSprite(SDL_Renderer *renderer, char *file)
+static SDL_Texture *LoadSprite(SDL_Renderer *renderer)
 {
-    SDL_Surface *temp;
-    SDL_Texture *sprite;
-
-#if 0
-    /* Load the sprite image */
-    temp = SDL_LoadBMP(file);
-    if (temp == NULL) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Couldn't load %s: %s", file, SDL_GetError());
-        return 0;
-    }
-#else
-    /* Create a compatible surface, note that the colors are RGB ordered */
-    temp = SDL_CreateRGBSurface(0, image.width, image.height, 32, 0xff, 0xff00, 0xff0000, 0xff000000);
-    if (temp == NULL) {
+    SDL_Surface *surface = SDL_CreateSurface(image.width, image.height, SDL_PIXELFORMAT_RGBA32);
+    if (!surface) {
         return NULL;
     }
-    memcpy(temp->pixels, image.pixel_data, temp->pitch * image.height);
-#endif
-
-    /* Set transparent pixel as the pixel at (0,0) */
-    if (temp->format->palette) {
-        SDL_SetColorKey(temp, 1, *(Uint8 *)temp->pixels);
-    }
-
-    /* Create textures from the image */
-    sprite = SDL_CreateTextureFromSurface(renderer, temp);
-    if (!sprite) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Couldn't create texture: %s\n", SDL_GetError());
-        SDL_FreeSurface(temp);
-        return 0;
-    }
-    SDL_FreeSurface(temp);
-
-    /* We're ready to roll. :) */
+    memcpy(surface->pixels, image.pixel_data, surface->pitch * image.height);
+    SDL_Texture *sprite = SDL_CreateTextureFromSurface(renderer, surface);
+    SDL_DestroySurface(surface);
     return sprite;
 }
 
 void MoveSprites(SDL_Renderer *renderer, SDL_Texture *sprite)
 {
-    int sprite_w, sprite_h;
+    float sprite_w, sprite_h;
     int i;
     SDL_Rect viewport;
     SDL_Rect *position, *velocity;
 
     /* Query the sizes */
-    SDL_RenderGetViewport(renderer, &viewport);
-    SDL_QueryTexture(sprite, NULL, NULL, &sprite_w, &sprite_h);
+    SDL_GetRenderViewport(renderer, &viewport);
+    SDL_GetTextureSize(sprite, &sprite_w, &sprite_h);
 
     /* Draw a gray background */
     SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0xFF);
@@ -254,7 +229,8 @@ void MoveSprites(SDL_Renderer *renderer, SDL_Texture *sprite)
         }
 
         /* Blit the sprite onto the screen */
-        SDL_RenderCopy(renderer, sprite, NULL, position);
+        const SDL_FRect destination = {position->x, position->y, position->w, position->h};
+        SDL_RenderTexture(renderer, sprite, NULL, &destination);
     }
 
     /* Update the screen! */
@@ -264,40 +240,33 @@ void MoveSprites(SDL_Renderer *renderer, SDL_Texture *sprite)
 void demo(void)
 {
     int i, done;
-    const char *driver;
     SDL_Window *window;
     SDL_Renderer *renderer;
     SDL_Texture *sprite;
     int window_w, window_h;
-    int sprite_w, sprite_h;
+    float sprite_w, sprite_h;
     SDL_Event event;
 
     /* Enable standard application logging */
-    SDL_LogSetPriority(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_INFO);
+    SDL_SetLogPriority(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_INFO);
 
-    if (SDL_VideoInit(NULL) < 0) {
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Couldn't initialize SDL video.\n");
         printSDLErrorAndReboot();
     }
 
-    driver = SDL_GetCurrentVideoDriver();
-
-    window = SDL_CreateWindow("Demo",
-                              SDL_WINDOWPOS_UNDEFINED,
-                              SDL_WINDOWPOS_UNDEFINED,
-                              SCREEN_WIDTH, SCREEN_HEIGHT,
-                              SDL_WINDOW_SHOWN);
+    window = SDL_CreateWindow("Demo", SCREEN_WIDTH, SCREEN_HEIGHT, 0);
     if (window == NULL) {
         debugPrint("Window could not be created!\n");
-        SDL_VideoQuit();
+        SDL_Quit();
         printSDLErrorAndReboot();
     }
 
     /* Create the renderer */
-    renderer = SDL_CreateRenderer(window, -1, 0);
+    renderer = SDL_CreateRenderer(window, NULL);
     if (!renderer) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Couldn't create renderer.\n");
-        SDL_VideoQuit();
+        SDL_Quit();
         printSDLErrorAndReboot();
     }
 
@@ -305,26 +274,26 @@ void demo(void)
     SDL_SetRenderDrawColor(renderer, 0xA0, 0xA0, 0xA0, 0xFF);
     SDL_RenderClear(renderer);
 
-    sprite = LoadSprite(renderer, "icon.bmp");
+    sprite = LoadSprite(renderer);
     if (!sprite) {
-        SDL_VideoQuit();
+        SDL_Quit();
         printSDLErrorAndReboot();
     }
 
     /* Allocate memory for the sprite info */
     SDL_GetWindowSize(window, &window_w, &window_h);
-    SDL_QueryTexture(sprite, NULL, NULL, &sprite_w, &sprite_h);
+    SDL_GetTextureSize(sprite, &sprite_w, &sprite_h);
     positions = (SDL_Rect *)SDL_malloc(NUM_SPRITES * sizeof(SDL_Rect));
     velocities = (SDL_Rect *)SDL_malloc(NUM_SPRITES * sizeof(SDL_Rect));
     if (!positions || !velocities) {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Out of memory!\n");
-        SDL_VideoQuit();
+        SDL_Quit();
         printSDLErrorAndReboot();
     }
 
     for (i = 0; i < NUM_SPRITES; ++i) {
-        positions[i].x = rand() * (i + 1) % (window_w - sprite_w);
-        positions[i].y = rand() * (i + 1) % (window_h - sprite_h);
+        positions[i].x = rand() * (i + 1) % (window_w - (int)sprite_w);
+        positions[i].y = rand() * (i + 1) % (window_h - (int)sprite_h);
         positions[i].w = sprite_w;
         positions[i].h = sprite_h;
         velocities[i].x = 0;
@@ -341,15 +310,7 @@ void demo(void)
         /* Check for events */
         while (SDL_PollEvent(&event)) {
             switch (event.type) {
-            case SDL_WINDOWEVENT:
-                switch (event.window.event) {
-                case SDL_WINDOWEVENT_EXPOSED:
-                    SDL_SetRenderDrawColor(renderer, 0xA0, 0xA0, 0xA0, 0xFF);
-                    SDL_RenderClear(renderer);
-                    break;
-                }
-                break;
-            case SDL_QUIT:
+            case SDL_EVENT_QUIT:
                 done = 1;
                 break;
             default:
@@ -359,13 +320,14 @@ void demo(void)
         MoveSprites(renderer, sprite);
     }
 
-    SDL_VideoQuit();
+    SDL_Quit();
 }
 
 int main(void)
 {
     XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
 
+    SDL_SetMainReady();
     demo();
     return 0;
 }

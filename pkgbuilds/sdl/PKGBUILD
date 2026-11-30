@@ -1,0 +1,95 @@
+pkgname=sdl
+pkgver=3.4.20
+pkgrel=2
+pkgdesc='SDL3 multimedia library for graphics, audio, and input'
+arch=('xbox')
+url='https://github.com/libsdl-org/SDL'
+license=(
+    'MIT'
+    'Zlib'
+)
+makedepends=(
+    'clang'
+    'llvm'
+    'make'
+    'patch'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+_xgu_commit=9cac8b0d791dab7815570a30b8bb34dc90621a55
+_patches=(
+    '0001-add-nxdk-platform.patch'
+    '0002-add-xbox-backends.patch'
+    '0003-add-xgu-renderer.patch'
+    '0004-add-nxdk-build.patch'
+    '0005-fix-xbox-runtime.patch'
+)
+source=(
+    "https://github.com/libsdl-org/SDL/releases/download/release-$pkgver/SDL3-$pkgver.tar.gz"
+    "xgu-$_xgu_commit.tar.gz::https://codeload.github.com/Ryzee119/xgu/tar.gz/$_xgu_commit"
+    "${_patches[@]}"
+)
+sha256sums=(
+    'f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f'
+    'c0baf3f524400550eebba855c7639332bbbc2037800d782dce99e43d1a346c89'
+    'eeb922369cd39ecfb75f7553080b0425438288e581e580a8a19c86c166604033'
+    '82c6c9d4b07528244f4fb72a69fb2c1cef2e9a96a3ed34656b734600601d21b5'
+    '124278f316624e16088598b30f36aa59542d7383997e7baf23caaef8cbe9be9d'
+    '48475e9903e101e3f7a7e9298a58b48aeb9b11b0d9760eac08434ab156074d43'
+    '0c99fe6ed8642affa369df392caaa7e6e690f502bd1aaf25c6cbe9438f64ca6a'
+)
+
+prepare() {
+    local patch_file
+    cd "$srcdir/SDL3-$pkgver"
+    for patch_file in "${_patches[@]}"; do
+        patch -Np1 --fuzz=0 -i "$srcdir/$patch_file"
+    done
+    install -d src/nxdk/render/xgu
+    cp -a "$srcdir/xgu-$_xgu_commit/." src/nxdk/render/xgu/
+}
+
+build() {
+    CFLAGS=-O2 PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH" \
+        make --no-print-directory -C "$srcdir/SDL3-$pkgver" -f Makefile.nxdk libSDL3.lib
+}
+
+check() {
+    local symbols symbol
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/SDL3-$pkgver/libSDL3.lib")
+    for symbol in _SDL_Init _SDL_CreateWindowAndRenderer _XBOX_bootstrap _XBOXAUDIO_bootstrap \
+                  _SDL_XBOX_JoystickDriver _nxdk_RenderDriver; do
+        if ! grep -q "^${symbol} " <<< "$symbols"; then
+            printf 'SDL3 archive is missing %s\n' "$symbol" >&2
+            return 1
+        fi
+    done
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    cd "$srcdir/SDL3-$pkgver"
+    install -Dm644 libSDL3.lib "$prefix/lib/libSDL3.lib"
+    install -Dm644 -t "$prefix/include/SDL3" include/SDL3/*.h
+    install -Dm644 LICENSE.txt "$prefix/share/licenses/$pkgname/SDL.txt"
+    install -Dm644 src/nxdk/LICENSE.txt "$prefix/share/licenses/$pkgname/port.txt"
+    install -Dm644 src/nxdk/render/xgu/LICENSE "$prefix/share/licenses/$pkgname/xgu.txt"
+
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/sdl3.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: SDL3
+Description: $pkgdesc
+Version: $pkgver
+Libs: \${libdir}/libSDL3.lib
+Cflags: -I\${includedir}
+EOF
+}

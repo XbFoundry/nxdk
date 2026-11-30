@@ -1,2 +1,0 @@
-NXDK_SDL = y
-PACKAGE_MODULES += SDL2_image

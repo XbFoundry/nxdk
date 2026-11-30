@@ -1,6 +1,0 @@
-Name: SDL2_ttf
-Description: ttf library for Simple DirectMedia Layer with FreeType 2 support
-Version: 2.0.14
-Requires: sdl2 >= 2.0.9
-Libs: -l${NXDK_DIR}/lib/libSDL_ttf.lib -l${NXDK_DIR}/lib/libfreetype.lib
-Cflags: -I${NXDK_DIR}/lib/sdl -I${NXDK_DIR}/lib/sdl/SDL_ttf

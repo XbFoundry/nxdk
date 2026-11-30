@@ -1,0 +1,69 @@
+pkgname=sdl_image
+pkgver=3.4.8
+pkgrel=1
+pkgdesc='Image loading library for SDL3'
+arch=('xbox')
+url='https://github.com/libsdl-org/SDL_image'
+license=('Zlib')
+depends=(
+    'sdl'
+    'libpng'
+    'libjpeg-turbo'
+)
+makedepends=(
+    'clang'
+    'llvm'
+    'make'
+    'pkgconf'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+source=(
+    "$pkgname-$pkgver.tar.gz::https://codeload.github.com/libsdl-org/SDL_image/tar.gz/refs/tags/release-$pkgver"
+    'build.mk'
+)
+sha256sums=(
+    'a3cdbe4bee5dc6251bea15c379bde2bc87bc1eb78a6d68784852f51732d41c24'
+    '8328fbe726ec02bea28409c3dc89512ec3098d84cafce8637fb7e4b603c32d9f'
+)
+
+build() {
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    local cppflags
+    cppflags="$(nxdk-pkg-config --cflags sdl3 libpng libjpeg)"
+    cd "$srcdir"
+    CPPFLAGS="$cppflags" make -f "$srcdir/build.mk" SOURCE_DIR="$srcdir/SDL_image-release-$pkgver" libSDL3_image.lib
+}
+
+check() {
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/libSDL3_image.lib")
+    grep -q '^_IMG_LoadPNG_IO ' <<< "$symbols"
+    grep -q '^_IMG_LoadJPG_IO ' <<< "$symbols"
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    local source_dir="$srcdir/SDL_image-release-$pkgver"
+    install -Dm644 "$srcdir/libSDL3_image.lib" "$prefix/lib/libSDL3_image.lib"
+    install -Dm644 -t "$prefix/include/SDL3_image" "$source_dir/include/SDL3_image"/*.h
+    install -Dm644 -t "$prefix/share/licenses/$pkgname" "$source_dir/LICENSE.txt"
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/SDL3_image.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: SDL3_image
+Description: $pkgdesc
+Version: $pkgver
+Requires: sdl3 libpng libjpeg
+Libs: \${libdir}/libSDL3_image.lib
+Cflags: -I\${includedir}
+EOF
+}

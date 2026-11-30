@@ -19,3 +19,10 @@ pdclib-file-flush.c: $(NXDK_DIR)/lib/pdclib/platform/xbox/functions/_PDCLIB/_PDC
 	cp "$<" "$@"
 
 pdclib-file-flush.obj: CFLAGS += -D_PDCLIB_flushbuffer=nxdk_flush_regular_file
+
+define stage-guest-asset
+$(GEN_XISO): $(OUTPUT_DIR)/$(notdir $(1))
+$(OUTPUT_DIR)/$(notdir $(1)): $(1) | $(OUTPUT_DIR)
+	$$(VE)cp "$$<" "$$@"
+endef
+$(foreach asset,$(GUEST_ASSETS),$(eval $(call stage-guest-asset,$(asset))))

@@ -1,13 +1,11 @@
-XBE_TITLE = nxdk\ sample\ -\ SDL2_ttf
+XBE_TITLE = nxdk\ sample\ -\ SDL3_ttf
 GEN_XISO = $(XBE_TITLE).iso
 SRCS = $(CURDIR)/main.c
 NXDK_DIR ?= $(CURDIR)/../..
-NXDK_SDL = y
-
-all_local: cp_font all
+NXDK_PACKAGES = SDL3_ttf
 
 include $(NXDK_DIR)/Makefile
 
-cp_font:
-	@mkdir -p $(OUTPUT_DIR)
-	cp vegur-regular.ttf $(OUTPUT_DIR)/
+$(GEN_XISO): $(OUTPUT_DIR)/vegur-regular.ttf
+$(OUTPUT_DIR)/vegur-regular.ttf: $(CURDIR)/vegur-regular.ttf | $(OUTPUT_DIR)
+	$(VE)cp "$<" "$@"

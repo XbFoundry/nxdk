@@ -9,7 +9,7 @@ Notable features:
 - No complicated cross-compiling or big library dependencies! Builds with `make` and just needs standard tools and llvm.
 - Modern C / C++ standards and compiler features.
 - Supports popular APIs like Windows API and BSD sockets.
-- SDL2 support for input, audio and 2D graphics.
+- SDL3 packages for input, audio and 2D graphics.
 - Custom API for 3D graphics using NVIDIA-designed shader-languages (with additional Xbox extensions).
 - Open-Source drivers which can be modified to get the most out of the hardware.
 - Modifiable startup code, for as much system control as necessary.
@@ -105,9 +105,13 @@ Xbox packages provide static libraries, headers, and pkg-config metadata.
 For a local SDK checkout, set `XBOX_PACKAGE_PREFIX` to the installed package
 prefix, such as `$PWD/.work/packages/opt/xbfoundry/xbox`. The SDK's
 `nxdk-pkg-config` wrapper searches that prefix for Xbox packages. Makefile
-projects can request package modules with `NXDK_PACKAGES`. For example, the
-SDL2_image sample requests `SDL2_image`. Installing `sdl2_image` also installs
-libpng, libjpeg-turbo, and zlib.
+projects can request package modules with `NXDK_PACKAGES`.
+
+The SDL samples use the `sdl3`, `SDL3_image`, and `SDL3_ttf` modules. Install
+the `sdl_image` and `sdl_ttf` packages to get the full stack, including SDL3,
+libpng, libjpeg-turbo, zlib, and FreeType. The `NXDK_SDL=y` Makefile option
+selects the `sdl3` module. Update SDL2 application code using the
+[SDL3 migration guide](https://wiki.libsdl.org/SDL3/README-migration).
 
 ### Set up GitHub Actions
 
@@ -118,7 +122,7 @@ the existing `NXDK_DIR` environment variable in the same job.
 ```yaml
 - uses: XbFoundry/xbdk@master
   with:
-    install: googletest sdl2_image
+    install: googletest sdl_image sdl_ttf
     msys2-install: mingw-w64-ucrt-x86_64-gperf
 
 - name: Build for Xbox
@@ -170,7 +174,7 @@ Code Overview
 * `lib/net` - Network stack for the Xbox based on lwIP.
 * `lib/pdclib` - Xbox port of PDCLib, a CC0-licensed C standard library.
 * `lib/pbkit` - A low level library for interfacing with the Xbox GPU.
-* `lib/sdl` - Xbox ports of SDL2 and SDL_ttf.
+* `pkgbuilds` - Recipes for Xbox packages, including the SDL3 stack.
 * `lib/usb` - USB support from OpenXDK. Hacked together parts of an old Linux OHCI stack.
 * `lib/winapi` - Xbox specific implementations of common useful WinAPI-functions.
 * `lib/xboxkrnl` - Header and import library for interfacing with the Xbox kernel.
