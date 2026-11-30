@@ -26,16 +26,17 @@ run_as_root() {
 
 check_host_tools() {
     local command
-    for command in bison cc clang cmake curl flex lld llvm-ar llvm-dlltool make nasm pacman pkgconf; do
+    local -a commands=(bison cc clang cmake curl flex g++ lld llvm-ar llvm-dlltool make nasm pacman pkgconf)
+    case $host_os in
+        macOS) commands+=(gmv greadlink) ;;
+        Windows) commands+=(sha256sum) ;;
+    esac
+    for command in "${commands[@]}"; do
         if ! command -v "$command" >/dev/null; then
             printf 'Missing host tool: %s\n' "$command" >&2
             return 1
         fi
     done
-    if [[ $host_os == macOS ]] && ! command -v greadlink >/dev/null; then
-        echo 'Missing host tool: greadlink (install Homebrew coreutils).' >&2
-        return 1
-    fi
 }
 
 setup_host_tools() {
@@ -237,24 +238,26 @@ xbdk-pacman() {
 }
 
 _xbdk_prepare_workspace() (
-    workspace=$1
-    source_script=$2
-    staging=$workspace.preparing
+    local workspace=$1 source_script=$2 staging mover=mv
+    if [[ $_xbdk_host_os == macOS ]]; then
+        mover=gmv
+    fi
+    if [[ -d $workspace ]]; then
+        return 0
+    fi
 
-    # Prepare off to the side so other shells only see a complete SDK.
-    if ! mkdir -- "$staging"; then
-        printf 'Could not reserve the SDK work directory at %s.\n' "$staging" >&2
-        return 1
-    fi
+    # Use a new staging directory for every attempt. A concurrent shell can
+    # publish first, so keep its complete workspace and discard this copy.
+    staging=$(mktemp -d "${workspace%/*}/.preparing.XXXXXX") || return
     trap 'rm -rf -- "$staging"' EXIT
-    if [[ ! -d $workspace ]]; then
-        sh "$source_script" "$staging/sdk" && mv -- "$staging/sdk" "$workspace"
-    fi
+    sh "$source_script" "$staging/sdk" || return
+    "$mover" -nT -- "$staging/sdk" "$workspace" || [[ -d $workspace ]] || return
+    [[ -d $workspace ]]
 )
 
 xbdk-activate() {
     local prefix=$_xbdk_home/packages/opt/xbfoundry/xbox
-    local share=$prefix/share/xbdk sdk_info version context workspace
+    local share=$prefix/share/xbdk sdk_info version context key workspace
     if ! sdk_info=$("$_xbdk_pacman" --config "$_xbdk_home/pacman.conf" -Q xbdk); then
         echo 'Install the SDK with xbdk-pacman -Syu xbdk before activating it.' >&2
         return 1
@@ -265,7 +268,13 @@ xbdk-activate() {
         echo 'The installed SDK has invalid package metadata.' >&2
         return 1
     fi
-    workspace=$_xbdk_home/workspaces/${version//:/_}-$context
+    key=${version//:/_}-$context
+    if [[ $_xbdk_host_os == Windows ]]; then
+        # Leave room for CMake's nested extract-xiso build paths.
+        key=$(printf '%s\n' "$version" "$context" | sha256sum) || return
+        key=${key:0:16}
+    fi
+    workspace=$_xbdk_home/workspaces/$key
     if [[ ! -d $workspace ]]; then
         mkdir -p -- "$_xbdk_home/workspaces" || return
         _xbdk_prepare_workspace "$workspace" "$share/prepare-sdk.sh" || return

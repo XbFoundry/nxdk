@@ -245,22 +245,28 @@ jobs:
           else
             trap 'sudo -- rm -rf -- "$work"' EXIT
           fi
+          location=$work/installation
+          if [[ $RUNNER_OS == Windows ]]; then
+            location=$work/xbdk-package-installation-in-a-development-directory-with-a-long-name
+          fi
           cp -- install.sh "$work/install.sh"
-          bash "$work/install.sh" --location "$work/installation" \
-            --repository "$temp/$XBOX_ARCH-repository"
-          source "$work/installation/activate.sh"
-          test ! -e "$work/installation/packages/opt"
+          bash "$work/install.sh" --location "$location" --repository "$temp/$XBOX_ARCH-repository"
+          source "$location/activate.sh"
+          test ! -e "$location/packages/opt"
           if xbdk-pacman -Qq xbdk zlib; then
             echo 'Repository setup unexpectedly installed Xbox packages.'
             exit 1
           fi
           xbdk-pacman -Syu --noconfirm xbdk zlib
           xbdk-pacman -Q xbdk zlib
-          pacman --config "$work/installation/pacman.conf" -Q xbdk zlib
+          pacman --config "$location/pacman.conf" -Q xbdk zlib
+          xbdk-activate &
+          first_activation=$!
           xbdk-activate
-          [[ $NXDK_DIR -ef $work/installation/workspaces/"$(basename -- "$NXDK_DIR")" ]]
+          wait "$first_activation"
+          [[ $NXDK_DIR -ef $location/workspaces/"$(basename -- "$NXDK_DIR")" ]]
           [[ $(command -v nxdk-cc) == "$NXDK_DIR/bin/nxdk-cc" ]]
-          bash tests/installed-sdk/build.sh
+          bash tests/installed-sdk/build.sh --use-activated-sdk
           xbdk-pacman -R --noconfirm zlib
           test ! -e "$XBOX_PACKAGE_PREFIX/lib/libzlib.lib"
           xbdk-pacman -Syu --noconfirm

@@ -5,7 +5,7 @@ fixture=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
-if [[ ${RUNNER_OS:-} == Windows ]]; then
+if [[ ${RUNNER_OS:-} == Windows && ${1:-} != --use-activated-sdk ]]; then
     # Exercise an SDK path long enough to exceed the llvm-lib command-line limit.
     worktree=$work/workspace-for-building-an-xbox-project-from-the-installed-sdk-packages
     mkdir -- "$worktree"
