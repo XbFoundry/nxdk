@@ -74,15 +74,21 @@ ifneq ($(NXDK_CXX),)
 include $(NXDK_DIR)/lib/libcxx/Makefile.nxdk
 endif
 
-include $(NXDK_DIR)/lib/net/Makefile
-
 NXDK_PKG_CONFIG = NXDK_DIR="$(NXDK_DIR)" "$(NXDK_DIR)/bin/nxdk-pkg-config"
 ifneq ($(XBOX_PACKAGE_PREFIX),)
 # Preserve the SDK's image library defaults when these packages are installed.
 NXDK_PACKAGES ?= $(foreach module,libpng libjpeg,$(shell $(NXDK_PKG_CONFIG) --exists $(module) && echo $(module)))
 endif
 
-NXDK_PACKAGE_MODULES := $(strip $(NXDK_PACKAGES) $(if $(NXDK_SDL),sdl3))
+# Preserve implicit networking when lwIP is installed, and check explicit requests.
+NXDK_LWIP_MODULE := lwip
+ifeq ($(strip $(NXDK_NET)$(filter lwip,$(NXDK_PACKAGES))),)
+NXDK_LWIP_MODULE := $(if $(XBOX_PACKAGE_PREFIX),$(shell $(NXDK_PKG_CONFIG) --exists lwip && echo lwip))
+else ifeq ($(shell $(NXDK_PKG_CONFIG) --exists lwip && echo lwip),)
+$(error Install the lwip Xbox package and set XBOX_PACKAGE_PREFIX to its installation prefix)
+endif
+
+NXDK_PACKAGE_MODULES := $(strip $(NXDK_PACKAGES) $(if $(NXDK_SDL),sdl3) $(filter-out $(NXDK_PACKAGES),$(NXDK_LWIP_MODULE)))
 ifneq ($(NXDK_PACKAGE_MODULES),)
 NXDK_PACKAGE_CFLAGS := $(shell $(NXDK_PKG_CONFIG) --cflags $(NXDK_PACKAGE_MODULES))
 NXDK_CFLAGS += $(NXDK_PACKAGE_CFLAGS)

@@ -1,0 +1,83 @@
+pkgname=lwip
+pkgver=2.2.1
+pkgrel=1
+pkgdesc='Lightweight TCP/IP stack with the Xbox Ethernet integration'
+arch=('xbox')
+url='https://savannah.nongnu.org/projects/lwip/'
+license=(
+    'BSD-3-Clause'
+    'MIT'
+)
+makedepends=(
+    'clang'
+    'llvm'
+    'make'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+_lwip_tag=STABLE-${pkgver//./_}_RELEASE
+source=(
+    "lwip-$pkgver.tar.gz::https://codeload.github.com/lwip-tcpip/lwip/tar.gz/refs/tags/$_lwip_tag"
+    'lwip.mk'
+    'LICENSE.xbdk'
+)
+sha256sums=(
+    'ce0b7461c0ad9602c376f0bf07c5eb7253b48c7bf66f011c6bf3e2a96731c539'
+    'f2a457542b63bd8eca3a8400d431c3010829404bbb957168c9723d80fb46b671'
+    '52f4934ed1f63834fd75a846349b57022f7b7eba7ed0fbbd6ad5905231175f7b'
+)
+
+build() {
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    make -f "$srcdir/lwip.mk" LWIPDIR="$srcdir/lwip-$_lwip_tag/src" CFLAGS=-O2 libnxdk_net.lib
+}
+
+check() {
+    local symbols symbol
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/libnxdk_net.lib")
+    for symbol in _tcpip_init _lwip_socket _nxNetInit _nvnetif_init; do
+        if ! grep -q "^${symbol} " <<< "$symbols"; then
+            printf 'lwIP archive is missing %s\n' "$symbol" >&2
+            return 1
+        fi
+    done
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    local lwip_dir=$srcdir/lwip-$_lwip_tag
+    local xbox_net=$NXDK_DIR/lib/net
+    local headers=$prefix/include/lwip
+    local licenses=$prefix/share/licenses/$pkgname
+
+    install -Dm644 "$srcdir/libnxdk_net.lib" "$prefix/lib/libnxdk_net.lib"
+    install -d "$headers"
+    cp -R "$lwip_dir/src/include/." "$headers/"
+    cp -R "$xbox_net/nforceif/include/." "$headers/"
+    install -Dm644 -t "$headers" "$xbox_net"/nvnetdrv/*.h
+    install -Dm644 "$lwip_dir/COPYING" "$licenses/lwip.txt"
+    install -Dm644 "$srcdir/LICENSE.xbdk" "$licenses/xbdk.txt"
+    # Preserve the Xbox port's BSD notices for the compiled driver and sys_arch.
+    {
+        sed -n '1,/^ \*\//p' "$xbox_net/nforceif/src/sys_arch.c"
+        sed -n '/^\/\/ SPDX-FileCopyrightText: /p' "$xbox_net/nvnetdrv/nvnetdrv_lwip.c"
+    } > "$licenses/xbox-port.txt"
+
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/$pkgname.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include/lwip
+
+Name: lwIP
+Description: $pkgdesc
+Version: $pkgver
+Libs: \${libdir}/libnxdk_net.lib
+Cflags: -I\${includedir}
+EOF
+}

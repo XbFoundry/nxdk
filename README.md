@@ -105,7 +105,9 @@ Xbox packages provide static libraries, headers, and pkg-config metadata.
 For a local SDK checkout, set `XBOX_PACKAGE_PREFIX` to the installed package
 prefix, such as `$PWD/.work/packages/opt/xbfoundry/xbox`. The SDK's
 `nxdk-pkg-config` wrapper searches that prefix for Xbox packages. Makefile
-projects can request package modules with `NXDK_PACKAGES`.
+projects can request package modules with `NXDK_PACKAGES`. Install `lwip`
+for networking. Makefile projects can require it with `NXDK_NET=y` or by
+including `lwip` in `NXDK_PACKAGES`.
 
 See the [SDL package documentation](pkgbuilds/sdl/README.md) for the SDL samples and migration guidance.
 
@@ -170,7 +172,7 @@ Credits
 Code Overview
 -------------
 * `lib/hal` - Barebones Hardware Abstraction Layer for the Xbox, from OpenXDK.
-* `lib/net` - Network stack for the Xbox based on lwIP.
+* `lib/net` - Xbox Ethernet driver and lwIP port configuration.
 * `lib/pbkit` - A low level library for interfacing with the Xbox GPU.
 * `lib/pdclib` - Xbox port of PDCLib, a CC0-licensed C standard library.
 * `lib/usb` - USB support from OpenXDK. Hacked together parts of an old Linux OHCI stack.
@@ -178,16 +180,18 @@ Code Overview
 * `lib/xboxkrnl` - Header and import library for interfacing with the Xbox kernel.
 * `lib/xboxrt` - Miscellaneous functionality for debugging etc.
 * `pkgbuilds` - Recipes for Xbox packages.
-  * [`ffmpeg`](pkgbuilds/ffmpeg/)
-  * [`freetype`](pkgbuilds/freetype/)
-  * [`googletest`](pkgbuilds/googletest/)
-  * [`libjpeg-turbo`](pkgbuilds/libjpeg-turbo/)
-  * [`libpng`](pkgbuilds/libpng/)
-  * [`openssl`](pkgbuilds/openssl/)
-  * [`sdl`](pkgbuilds/sdl/)
-  * [`sdl_image`](pkgbuilds/sdl_image/)
-  * [`sdl_ttf`](pkgbuilds/sdl_ttf/)
-  * [`zlib`](pkgbuilds/zlib/)
+  * [`ffmpeg`](pkgbuilds/ffmpeg/) -
+    Decodes audio and video, reads media containers, scales video, and resamples audio for Xbox playback.
+  * [`freetype`](pkgbuilds/freetype/) - Rasterizes fonts for text rendering on Xbox, including through SDL_ttf.
+  * [`googletest`](pkgbuilds/googletest/) - Runs C++ unit tests and mocks on Xbox and in xemu.
+  * [`libjpeg-turbo`](pkgbuilds/libjpeg-turbo/) - Encodes and decodes JPEG images, including JPEG support for SDL_image.
+  * [`libpng`](pkgbuilds/libpng/) - Reads and writes PNG images, including PNG support for SDL_image.
+  * [`lwip`](pkgbuilds/lwip/) - Network stack for the Xbox based on lwIP.
+  * [`openssl`](pkgbuilds/openssl/) - Provides TLS and general-purpose cryptography for Xbox applications.
+  * [`sdl`](pkgbuilds/sdl/) - Xbox port of SDL3 for input, audio, and 2D graphics.
+  * [`sdl_image`](pkgbuilds/sdl_image/) - Loads images such as PNG and JPEG for SDL3 applications.
+  * [`sdl_ttf`](pkgbuilds/sdl_ttf/) - Xbox port of SDL_ttf for rendering TrueType and other fonts in SDL3 applications.
+  * [`zlib`](pkgbuilds/zlib/) - Compresses and decompresses DEFLATE data, including PNG image data through libpng.
 * `samples/` - Sample applications to get started.
 * `tools/cxbe` - Simple converter for PE executables to the Xbox executable format, from OpenXDK.
 * `tools/extract-xiso` - Generates and extracts ISO images compatible with the Xbox (and XQEMU).

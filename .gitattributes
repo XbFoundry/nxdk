@@ -8,3 +8,4 @@ PKGBUILD text eol=lf
 targets/*.conf text eol=lf
 bin/* text eol=lf
 pkgbuilds/*/*.h text eol=lf
+pkgbuilds/*/LICENSE.* text eol=lf
