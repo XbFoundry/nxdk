@@ -9,7 +9,7 @@ fi
 submodule=$1
 destination=$2
 shift 2
-sdk=${NXDK_DIR:?Set NXDK_DIR to the xbdk checkout}
+sdk=${XBDK_SOURCE_DIR:?Set XBDK_SOURCE_DIR to the xbdk checkout}
 pin=$(git -C "$sdk" rev-parse --verify "HEAD:$submodule")
 
 # Use the gitlink pin even if the source checkout has local changes or generated files.

@@ -150,55 +150,34 @@ jobs:
           if-no-files-found: error
 
   installed-sdk:
-    name: Installed SDK (${{ matrix.runner }})
+    name: Setup ${{ matrix.setup }} (${{ matrix.runner }})
     needs: build
     if: needs.build.outputs.ready == 'true'
     permissions:
       contents: read
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
-    defaults:
-      run:
-        shell: ${{ matrix.shell }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         include:
           - runner: windows-latest
-            shell: msys2 {0}
+            setup: with-zlib
           - runner: macos-latest
-            shell: bash
+            setup: with-zlib
           - runner: ubuntu-latest
-            shell: bash
+            setup: with-zlib
+          - runner: ubuntu-latest
+            setup: sdk-only
     steps:
-      - name: Checkout test files
+      - name: Checkout the setup action and test files
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
             scripts
+            targets
             tests/installed-sdk
-
-      - name: Set up MSYS2
-        if: runner.os == 'Windows'
-        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c  # v2.34.0
-        with:
-          msystem: UCRT64
-          path-type: inherit
-          update: false
-          install: >-
-            curl
-            git
-            make
-            mingw-w64-ucrt-x86_64-clang
-            mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-compiler-rt
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-lld
-            mingw-w64-ucrt-x86_64-llvm
-            mingw-w64-ucrt-x86_64-llvm-tools
-            mingw-w64-ucrt-x86_64-nasm
-            mingw-w64-ucrt-x86_64-pkgconf
 
       - name: Download Pacman repo
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
@@ -206,38 +185,50 @@ jobs:
           name: ${{ env.XBOX_ARCH }}-pacman-repository
           path: ${{ runner.temp }}/${{ env.XBOX_ARCH }}-repository
 
-      - name: Install the SDK and build an ISO
+      - name: Set up XBDK
+        id: sdk
+        uses: ./
+        with:
+          install: ${{ matrix.setup == 'with-zlib' && 'zlib' || '' }}
+          repository: ${{ runner.temp }}/${{ env.XBOX_ARCH }}-repository
+          sdk-revision: ${{ github.sha }}
+          msys2-install: mingw-w64-ucrt-x86_64-gperf
+
+      - name: Verify the SDK and shell
+        shell: nxdk {0}
+        env:
+          SDK_PATH: ${{ steps.sdk.outputs.sdk-path }}
+          SDK_REVISION: ${{ steps.sdk.outputs.sdk-revision }}
+          PACKAGE_PREFIX: ${{ steps.sdk.outputs.package-prefix }}
         run: |
-          native_path() {
-            printf '%s\n' "$1"
-          }
-          source scripts/setup-action-tools.sh
-          setup_host_tools true
+          test "$XBOX_ARCH" = xbox
+          test "$SDK_REVISION" = "$GITHUB_SHA"
+          test -f "$SDK_PATH/Makefile"
+          test -f "$PACKAGE_PREFIX/share/xbdk/build-context"
+          test ! -e "$NXDK_DIR/.git"
+          test -z "${PKG_CONFIG_PATH:-}"
+          command -v nxdk-cc
+          command -v nxdk-cxx
 
-          temp=$RUNNER_TEMP
-          if [[ $RUNNER_OS == Windows ]]; then
-            temp=$(cygpath -u -- "$temp")
-          fi
-          repository=$temp/$XBOX_ARCH-repository
-          work=$(mktemp -d "$temp/installed-sdk.XXXXXX")
-          build_directory=$work
-          if [[ $RUNNER_OS == Windows ]]; then
-            # Exercise an SDK path long enough to exceed the llvm-lib command-line limit.
-            build_directory=$work/workspace-for-building-an-xbox-project-from-the-installed-sdk-packages
-            mkdir -- "$build_directory"
-          fi
-          cat > "$work/pacman.conf" <<EOF
-          [options]
-          Architecture = $XBOX_ARCH
-          SigLevel = Never
+      - name: Verify SDK-only installation
+        if: matrix.setup == 'sdk-only'
+        shell: nxdk {0}
+        run: |
+          test ! -e "$XBOX_PACKAGE_PREFIX/lib/libzlib.lib"
+          test -d "$NXDK_DIR/lib/pdclib/functions"
+          test -d "$NXDK_DIR/lib/libcxx/include"
 
-          [$XBOX_ARCH]
-          Server = file://$repository
-          EOF
+      - name: Verify additional MSYS2 package
+        if: runner.os == 'Windows'
+        shell: nxdk {0}
+        run: |
+          pacman -Q mingw-w64-ucrt-x86_64-gperf
+          gperf --version
 
-          root=$work/packages
-          run_as_root bash scripts/xbdk-pacman.sh "$root" "$work/pacman.conf" -Sy --noconfirm xbdk zlib
-          bash tests/installed-sdk/build.sh "$root/opt/xbfoundry/$XBOX_ARCH" "$build_directory"
+      - name: Build and inspect an Xbox ISO
+        if: matrix.setup == 'with-zlib'
+        shell: nxdk {0}
+        run: bash tests/installed-sdk/build.sh
 
   xemu:
     name: Package tests in xemu
@@ -252,7 +243,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-          submodules: recursive
 
       - name: Download Pacman repo
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2

@@ -6,6 +6,7 @@ arch=('xbox')
 url='https://freetype.org/'
 license=('FTL OR GPL-2.0-or-later')
 makedepends=(
+    'xbdk'
     'clang'
     'cmake'
     'llvm'
@@ -22,7 +23,7 @@ source=("https://download-mirror.savannah.gnu.org/releases/freetype/freetype-$pk
 sha256sums=('36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f')
 
 build() {
-    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
     cmake -S "$srcdir/freetype-$pkgver" -B "$srcdir/build" \
         -DCMAKE_SYSTEM_NAME=Generic \
         -DCMAKE_SYSTEM_PROCESSOR=i686 \

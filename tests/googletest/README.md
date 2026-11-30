@@ -1,14 +1,10 @@
 # GoogleTest guest smoke test
 
-Install the `googletest` package in an isolated SDK root as described in the
-[repository README](../../README.md). Run these commands from the repository
-root with `sdk_root` set to the absolute path of that package root.
+Install and activate the SDK with the `googletest` package as described in the
+[repository README](../../README.md). Run these commands from the repository root.
 
 ```bash
-export NXDK_DIR="$PWD"
-export PATH="$NXDK_DIR/bin:$PATH"
 export PKG_CONFIG_PATH=
-export XBOX_PACKAGE_PREFIX="$sdk_root/opt/xbfoundry/xbox"
 export PKG_CONFIG_LIBDIR="$XBOX_PACKAGE_PREFIX/lib/pkgconfig"
 pkg-config --exists gmock
 mkdir -p .work/googletest

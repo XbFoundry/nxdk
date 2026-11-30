@@ -7,8 +7,10 @@
 
 set -e
 
-eval "$(./bin/activate -s)"
 export XBOX_PACKAGE_PREFIX="${XBOX_PACKAGE_PREFIX:-$PWD/.work/xbox}"
+export NXDK_DIR="$PWD/.work/sdk"
+bash "$XBOX_PACKAGE_PREFIX/share/xbdk/prepare-sdk.sh" "$NXDK_DIR"
+eval "$("$NXDK_DIR/bin/activate" -s)"
 
 if [ "$(uname)" = 'Darwin' ]; then
     NUMCORES=$(sysctl -n hw.logicalcpu)
@@ -17,7 +19,7 @@ else
 fi
 
 echo "::group::Building nxdk"
-make NXDK_ONLY=y -j"$NUMCORES"
+make -f "$NXDK_DIR/Makefile" NXDK_ONLY=y -j"$NUMCORES"
 echo "::endgroup::"
 
 for dir in samples/*/

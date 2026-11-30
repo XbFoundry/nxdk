@@ -32,10 +32,11 @@ SigLevel = Never
 Server = file://$repository
 EOF
 bash "$root/scripts/xbdk-pacman.sh" "$work/packages" "$work/pacman.conf" \
-    -Sy --noconfirm googletest "${guest_packages[@]}"
+    -Sy --noconfirm xbdk googletest "${guest_packages[@]}"
 
-mkdir "$work/sdk" "$work/guest" "$work/results"
-cp -a -- "$root"/{Makefile,bin,lib,share,tools} "$work/sdk/"
+prefix=$work/packages/opt/xbfoundry/xbox
+bash "$prefix/share/xbdk/prepare-sdk.sh" "$work/sdk"
+mkdir "$work/guest" "$work/results"
 mkdir -m 700 "$work/runtime"
 cp -- "$guest_source/"{Makefile,main.cpp,console-serial.c} "$work/guest/"
 for package in "${guest_packages[@]}"; do
@@ -44,8 +45,8 @@ done
 chown -R xbdk:xbdk "$work/"{sdk,guest,results,runtime}
 package_list=${guest_packages[*]}
 if ! runuser -u xbdk -- env NXDK_DIR="$work/sdk" PATH="$work/sdk/bin:$PATH" \
-    XBOX_PACKAGE_PREFIX="$work/packages/opt/xbfoundry/xbox" \
-    PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/packages/opt/xbfoundry/xbox/lib/pkgconfig" \
+    XBOX_PACKAGE_PREFIX="$prefix" \
+    PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig" \
     make -C "$work/guest" -j"$(nproc)" GUEST_PACKAGES="$package_list" GUEST_SOURCE_ROOT="$root" \
     > "$output/build.log" 2>&1; then
     tail -80 "$output/build.log" >&2

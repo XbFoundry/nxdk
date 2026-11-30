@@ -11,12 +11,10 @@ options=(
 )
 
 package() {
-    local sdk=${NXDK_DIR:?Set NXDK_DIR to the xbdk checkout}
+    local sdk=${XBDK_SOURCE_DIR:?Set XBDK_SOURCE_DIR to the xbdk checkout}
     local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
     local tree=$prefix/share/xbdk/sdk
 
-    mkdir -p -- "$tree"
-    git -c tar.umask=0022 -C "$sdk" archive HEAD -- bin LICENSES/CC0-1.0.txt | tar -x -C "$tree"
-    install -Dm644 "$tree/LICENSES/CC0-1.0.txt" "$prefix/share/licenses/$pkgname/CC0-1.0.txt"
-    rm -r -- "$tree/LICENSES"
+    bash "$sdk/scripts/stage-sdk-source.sh" "$tree" bin
+    install -Dm644 "$sdk/LICENSES/CC0-1.0.txt" "$prefix/share/licenses/$pkgname/CC0-1.0.txt"
 }

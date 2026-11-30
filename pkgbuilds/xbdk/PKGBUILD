@@ -24,14 +24,14 @@ options=(
 )
 
 package() {
-    local sdk=${NXDK_DIR:?Set NXDK_DIR to the xbdk checkout}
+    local sdk=${XBDK_SOURCE_DIR:?Set XBDK_SOURCE_DIR to the xbdk checkout}
     local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
     local tree=$prefix/share/xbdk/sdk
 
-    mkdir -p -- "$tree"
-    git -c tar.umask=0022 -C "$sdk" archive HEAD -- LICENSES Makefile lib share tools \
-        ':!lib/libcxx' ':!lib/pdclib' ':!tools/extract-xiso' | tar -x -C "$tree"
-    bash "$sdk/scripts/stage-sdk-submodule.sh" tools/extract-xiso "$tree/tools/extract-xiso"
+    bash "$sdk/scripts/stage-sdk-source.sh" "$tree" LICENSES Makefile lib share tools
+    if [[ ${XBOX_BUILD_CONTEXT:-} != docker ]]; then
+        bash "$sdk/scripts/stage-sdk-submodule.sh" tools/extract-xiso "$tree/tools/extract-xiso"
+    fi
     install -d "$prefix/share/licenses/$pkgname"
     install -m644 "$tree"/LICENSES/* "$prefix/share/licenses/$pkgname/"
     install -m644 "$tree/tools/extract-xiso/LICENSE.TXT" \
@@ -39,4 +39,5 @@ package() {
     install -m755 "$tree/share/xbdk/prepare-sdk.sh" "$prefix/share/xbdk/prepare-sdk.sh"
     rm -- "$tree/share/xbdk/prepare-sdk.sh"
     rmdir -- "$tree/share/xbdk"
+    printf '%s\n' "${XBDK_SDK_BUILD_CONTEXT:?Set the SDK build context}" > "$prefix/share/xbdk/build-context"
 }

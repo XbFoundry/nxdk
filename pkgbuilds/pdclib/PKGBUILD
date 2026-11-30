@@ -9,13 +9,17 @@ options=(
     '!strip'
     '!debug'
 )
+_commit=9d257524e20e3e1ac90163b37f07702053e36321
+source=("pdclib-$_commit.tar.gz::https://codeload.github.com/XboxDev/nxdk-pdclib/tar.gz/$_commit")
+sha256sums=('a00af1fdd3b28213206437743725445373424cbed6c28c6fe2bad9eab6a8c0e8')
 
 package() {
-    local sdk=${NXDK_DIR:?Set NXDK_DIR to the xbdk checkout}
     local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
     local component=$prefix/share/xbdk/sdk/lib/pdclib
+    local upstream=$srcdir/nxdk-pdclib-$_commit
 
-    bash "$sdk/scripts/stage-sdk-submodule.sh" lib/pdclib "$component" \
-        COPYING.CC0 functions include platform/xbox
+    install -d "$component/platform"
+    cp -R -t "$component" "$upstream"/{COPYING.CC0,functions,include}
+    cp -R -t "$component/platform" "$upstream/platform/xbox"
     install -Dm644 "$component/COPYING.CC0" "$prefix/share/licenses/$pkgname/COPYING.CC0"
 }

@@ -7,14 +7,14 @@ if (( $# < 1 || $# > 2 )) || [[ ${2:-} != '' && ${2:-} != --version ]]; then
 fi
 
 sdk=$1
-paths=(.gitmodules Makefile bin lib share tools)
+paths=(.gitmodules Makefile bin lib share tools pkgbuilds/libcxx/PKGBUILD pkgbuilds/pdclib/PKGBUILD)
 
 if [[ ${2:-} == --version ]]; then
     if [[ $(git -C "$sdk" rev-parse --is-shallow-repository) == true ]]; then
         echo 'Fetch the complete SDK history before building SDK packages.' >&2
         exit 1
     fi
-    version_paths=("${paths[@]}" .gitattributes LICENSES scripts/stage-sdk-submodule.sh)
+    version_paths=("${paths[@]}" .gitattributes LICENSES scripts/stage-sdk-source.sh scripts/stage-sdk-submodule.sh)
     revision=$(git -C "$sdk" log -1 --first-parent --format=%H -- "${version_paths[@]}")
     # On the release branch, the first-parent count increases with each SDK update.
     count=$(git -C "$sdk" rev-list --count --first-parent "$revision")

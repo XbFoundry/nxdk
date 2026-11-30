@@ -9,6 +9,7 @@ license=(
     'MIT'
 )
 makedepends=(
+    'xbdk'
     'clang'
     'llvm'
     'make'
@@ -40,7 +41,7 @@ sha256sums=(
 )
 
 build() {
-    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
     make -f "$srcdir/libusbohci.mk" USB_DIR="$srcdir/libusbohci-$_usbh_commit" CFLAGS=-O2
 }
 
