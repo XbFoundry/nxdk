@@ -1,0 +1,77 @@
+pkgname=jitterentropy
+pkgver=3.8.0pre.gfbbe36ed
+pkgrel=1
+pkgdesc='Opt-in CPU jitter entropy provider for Xbox applications'
+arch=('xbox')
+url='https://github.com/smuellerDD/jitterentropy-library'
+license=('BSD-3-Clause OR GPL-2.0-only' 'MIT')
+makedepends=(
+    'xbdk'
+    'clang'
+    'llvm'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+# Includes upstream fixes to the health tests and the freestanding backends.
+_commit=fbbe36ed459a9f4eeb6caecfe66efe581a638fba
+source=(
+    "jitterentropy-$_commit.tar.gz::https://codeload.github.com/smuellerDD/jitterentropy-library/tar.gz/$_commit"
+    'nxdk-jitterentropy.c'
+    'nxdk-jitterentropy.h'
+)
+sha256sums=(
+    'd0b8f2617732702ea5c2be5a8bdc66b3a19a38b2d649f2f2ead95ba26f9bd79f'
+    '876302b5336020e2018f9a7551afabd5e51436b7d5f439f2aa3ef88104165e3f'
+    '8571582fe727ff7b291e4a67d66f7468723154703cb2f109736d33e5bad472de'
+)
+
+build() {
+    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
+    cd "$srcdir/jitterentropy-library-$_commit"
+
+    local source_file object
+    local -a objects=()
+    # The library selects its bare-metal backend with nxdk-cc's -ffreestanding.
+    # Keep the timed code unoptimized as required by upstream.
+    for source_file in arch/*.c src/*.c "$srcdir/nxdk-jitterentropy.c"; do
+        object="$srcdir/$(basename "${source_file%.c}").obj"
+        nxdk-cc -std=c11 -O0 -DJENT_STATIC_LIB -I. -Isrc -Iarch -c "$source_file" -o "$object"
+        objects+=("$object")
+    done
+    llvm-lib "-out:$srcdir/libjitterentropy.lib" "${objects[@]}"
+}
+
+check() {
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/libjitterentropy.lib")
+    grep -q '^_nxJitterEntropy ' <<< "$symbols"
+    grep -q '^_jent_read_entropy ' <<< "$symbols"
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    cd "$srcdir/jitterentropy-library-$_commit"
+    install -Dm644 "$srcdir/libjitterentropy.lib" "$prefix/lib/libjitterentropy.lib"
+    install -Dm644 jitterentropy.h "$prefix/include/jitterentropy.h"
+    install -Dm644 "$srcdir/nxdk-jitterentropy.h" "$prefix/include/nxdk/jitterentropy.h"
+    install -Dm644 -t "$prefix/share/licenses/$pkgname" LICENSE LICENSE.bsd LICENSE.gplv2
+    install -Dm644 "$NXDK_DIR/LICENSES/MIT.txt" "$prefix/share/licenses/$pkgname/MIT.txt"
+
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/jitterentropy.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: jitterentropy
+Description: $pkgdesc
+Version: $pkgver
+Libs: \${libdir}/libjitterentropy.lib
+Cflags: -I\${includedir} -DJENT_STATIC_LIB
+EOF
+}
