@@ -118,7 +118,10 @@ the existing `NXDK_DIR` environment variable in the same job.
 ```yaml
 - uses: XbFoundry/xbdk@master
   with:
-    install: googletest sdl_image sdl_ttf
+    install: >-
+      googletest
+      sdl_image
+      sdl_ttf
     msys2-install: mingw-w64-ucrt-x86_64-gperf
 
 - name: Build for Xbox
@@ -168,15 +171,25 @@ Code Overview
 -------------
 * `lib/hal` - Barebones Hardware Abstraction Layer for the Xbox, from OpenXDK.
 * `lib/net` - Network stack for the Xbox based on lwIP.
-* `lib/pdclib` - Xbox port of PDCLib, a CC0-licensed C standard library.
 * `lib/pbkit` - A low level library for interfacing with the Xbox GPU.
-* `pkgbuilds` - Recipes for Xbox packages, including the SDL3 stack.
+* `lib/pdclib` - Xbox port of PDCLib, a CC0-licensed C standard library.
 * `lib/usb` - USB support from OpenXDK. Hacked together parts of an old Linux OHCI stack.
 * `lib/winapi` - Xbox specific implementations of common useful WinAPI-functions.
 * `lib/xboxkrnl` - Header and import library for interfacing with the Xbox kernel.
 * `lib/xboxrt` - Miscellaneous functionality for debugging etc.
+* `pkgbuilds` - Recipes for Xbox packages.
+  * [`ffmpeg`](pkgbuilds/ffmpeg/)
+  * [`freetype`](pkgbuilds/freetype/)
+  * [`googletest`](pkgbuilds/googletest/)
+  * [`libjpeg-turbo`](pkgbuilds/libjpeg-turbo/)
+  * [`libpng`](pkgbuilds/libpng/)
+  * [`openssl`](pkgbuilds/openssl/)
+  * [`sdl`](pkgbuilds/sdl/)
+  * [`sdl_image`](pkgbuilds/sdl_image/)
+  * [`sdl_ttf`](pkgbuilds/sdl_ttf/)
+  * [`zlib`](pkgbuilds/zlib/)
+* `samples/` - Sample applications to get started.
 * `tools/cxbe` - Simple converter for PE executables to the Xbox executable format, from OpenXDK.
+* `tools/extract-xiso` - Generates and extracts ISO images compatible with the Xbox (and XQEMU).
 * `tools/fp20compiler` - Translates register combiner descriptions to Xbox pushbuffer commands.
 * `tools/vp20compiler` - Translates vertex program assembly to Xbox microcode.
-* `tools/extract-xiso` - Generates and extracts ISO images compatible with the Xbox (and XQEMU).
-* `samples/` - Sample applications to get started.
