@@ -2,8 +2,12 @@ Subject: Add the Xbox audio backend
 
 Use the SDK audio HAL for playback and synchronize device shutdown and reopen.
 
-Adapted from Ryzee119/nxdk-sdl3 at
-62455b72ac80d318961c05c1230ffcb471e9f2d4. Source notices are retained.
+The backend was adapted from
+Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
+It was first packaged in https://github.com/XbFoundry/NXDK-packages/pull/4.
+
+The AC97 buffer ownership, deferred DMA startup, and device reopen
+fixes came from Sunshine-client via https://github.com/XbFoundry/NXDK-packages/pull/13.
 
 diff --git a/src/audio/SDL_audio.c b/src/audio/SDL_audio.c
 index 4a8b2fc..f069f48 100644

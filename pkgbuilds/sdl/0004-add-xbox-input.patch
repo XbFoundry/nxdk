@@ -2,8 +2,16 @@ Subject: Add the Xbox gamepad backend and USB input hooks
 
 Map XID controllers to SDL and let applications register optional USB input callbacks before enumeration.
 
-Adapted from Ryzee119/nxdk-sdl3 at
-62455b72ac80d318961c05c1230ffcb471e9f2d4. Source notices are retained.
+The XID backend was adapted from
+Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
+It was first packaged in https://github.com/XbFoundry/NXDK-packages/pull/4.
+
+The native XID mapping and device cleanup fixes came from
+Sunshine-client via https://github.com/XbFoundry/NXDK-packages/pull/13.
+
+The application USB callbacks were added in response to the xbdk
+review at https://github.com/XbFoundry/xbdk/pull/9#issuecomment-7265952918.
+An earlier implementation of application USB hooks is in https://github.com/XbFoundry/NXDK-packages/pull/17.
 
 diff --git a/include/SDL3/SDL_xbox.h b/include/SDL3/SDL_xbox.h
 new file mode 100644

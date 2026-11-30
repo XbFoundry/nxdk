@@ -2,8 +2,9 @@ Subject: Recognize NXDK and use its stdio
 
 Define the platform, keep SDL on PDCLib stdio, and include the port license.
 
-Adapted from Ryzee119/nxdk-sdl3 at
-62455b72ac80d318961c05c1230ffcb471e9f2d4. Source notices are retained.
+Carry forward the platform and stdio changes from https://github.com/XbFoundry/NXDK-packages/pull/4.
+The Xbox build configuration in that PR was adapted from
+Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
 
 diff --git a/include/SDL3/SDL_platform_defines.h b/include/SDL3/SDL_platform_defines.h
 index 7963149..020a50f 100644

@@ -2,8 +2,13 @@ Subject: Add the Xbox video backend
 
 Support the Xbox framebuffer, encoder mode changes, and the SDL event pump.
 
-Adapted from Ryzee119/nxdk-sdl3 at
-62455b72ac80d318961c05c1230ffcb471e9f2d4. Source notices are retained.
+The backend was adapted from
+Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
+It was first packaged in https://github.com/XbFoundry/NXDK-packages/pull/4.
+
+Encoder mode preservation, resize synchronization, and pumping the
+USB callback were added in response to https://github.com/XbFoundry/xbdk/pull/9#issuecomment-7265952918.
+An earlier application-managed video implementation is in https://github.com/XbFoundry/NXDK-packages/pull/17.
 
 diff --git a/src/nxdk/video/SDL_xboxvideo.c b/src/nxdk/video/SDL_xboxvideo.c
 new file mode 100644

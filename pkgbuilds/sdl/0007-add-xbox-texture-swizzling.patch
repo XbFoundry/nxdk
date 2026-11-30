@@ -2,8 +2,9 @@ Subject: Add Xbox texture swizzling
 
 Bring in the QEMU texture layout helpers used by the XGU renderer.
 
-Adapted from Ryzee119/nxdk-sdl3 at
-62455b72ac80d318961c05c1230ffcb471e9f2d4. Source notices are retained.
+The QEMU texture swizzling routines were imported from
+Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
+They were first packaged in https://github.com/XbFoundry/NXDK-packages/pull/4.
 
 diff --git a/src/nxdk/render/swizzle.c b/src/nxdk/render/swizzle.c
 new file mode 100644

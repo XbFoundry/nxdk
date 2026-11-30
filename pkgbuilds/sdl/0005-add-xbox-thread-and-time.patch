@@ -2,8 +2,12 @@ Subject: Add Xbox thread and time support
 
 Use the SDK's Win32 compatibility layer for SDL threads, clocks, and timers.
 
-Adapted from Ryzee119/nxdk-sdl3 at
-62455b72ac80d318961c05c1230ffcb471e9f2d4. Source notices are retained.
+The thread, clock, timer, and error helpers were adapted from
+Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
+They were first packaged in https://github.com/XbFoundry/NXDK-packages/pull/4.
+
+The fix to use the SDK's default stack for ordinary SDL threads came
+from Sunshine-client via https://github.com/XbFoundry/NXDK-packages/pull/13.
 
 diff --git a/src/nxdk/helper.c b/src/nxdk/helper.c
 new file mode 100644
