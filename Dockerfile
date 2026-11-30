@@ -55,7 +55,8 @@ FROM ghcr.io/xboxdev/nxdk-buildbase:git-d43557df AS builder
 
 COPY --from=xbox-packages / /opt/xbfoundry/xbox/
 ENV NXDK_DIR=/usr/src/nxdk XBOX_PACKAGE_PREFIX=/opt/xbfoundry/xbox
-RUN sh "$XBOX_PACKAGE_PREFIX/share/xbdk/prepare-sdk.sh" "$NXDK_DIR"
+RUN mkdir -p "$(dirname "$NXDK_DIR")" \
+    && sh "$XBOX_PACKAGE_PREFIX/share/xbdk/prepare-sdk.sh" "$NXDK_DIR"
 COPY docker_entry.sh /usr/src/nxdk/
 WORKDIR /usr/src/nxdk
 RUN make tools -j"$(nproc)"
