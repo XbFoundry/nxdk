@@ -53,6 +53,15 @@ SigLevel = Never
 Server = file://$repository_url
 EOF
 
+# The builder records links to package names encountered earlier in the manifest.
+# Stage the SDK dependencies before the SDK and the SDK before its consumers.
+sdk_dependencies=$(
+    cd -- "$repo_root/$recipe_dir/$sdk_package"
+    # shellcheck source=/dev/null
+    source ./PKGBUILD
+    printf '%s\n' "${depends[@]%%[<=>]*}"
+)
+
 shopt -s nullglob
 selected=false
 for recipe in "$repo_root/$recipe_dir"/*/PKGBUILD; do
@@ -72,7 +81,15 @@ for recipe in "$repo_root/$recipe_dir"/*/PKGBUILD; do
         printf 'Skipping %s for %s\n' "$(basename -- "$package_dir")" "$target"
         continue
     fi
-    cp -R -- "$package_dir" "$scratch/recipes/"
+    name=$(basename -- "$package_dir")
+    if [[ $name == "$sdk_package" ]]; then
+        order=01
+    elif grep -Fxq -- "$name" <<< "$sdk_dependencies"; then
+        order=00
+    else
+        order=10
+    fi
+    cp -R -- "$package_dir" "$scratch/recipes/$order-$name"
     selected=true
 done
 
