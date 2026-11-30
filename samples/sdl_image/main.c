@@ -1,101 +1,62 @@
 #include <hal/debug.h>
-#include <hal/xbox.h>
 #include <hal/video.h>
-#include <windows.h>
-#include <stdio.h>
-#include <string.h>
-#include <SDL.h>
-#include <SDL_image.h>
 
-static void printSDLErrorAndReboot(void)
-{
-    debugPrint("SDL_Error: %s\n", SDL_GetError());
-    debugPrint("Rebooting in 5 seconds.\n");
-    Sleep(5000);
-    XReboot();
-}
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+#include <SDL3_image/SDL_image.h>
 
-static void printIMGErrorAndReboot(void)
-{
-    debugPrint("SDL_Image Error: %s\n", IMG_GetError());
-    debugPrint("Rebooting in 5 seconds.\n");
-    Sleep(5000);
-    XReboot();
-}
-
-// Screen dimension constants
 static const int SCREEN_WIDTH = 640;
 static const int SCREEN_HEIGHT = 480;
 
-void demo(void)
-{
-    int done = 0;
-    SDL_Window *window;
-    SDL_Event event;
-    SDL_Surface *screenSurface, *imageSurface;
-
-    /* Enable standard application logging */
-    SDL_LogSetPriority(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_INFO);
-
-    if (SDL_VideoInit(NULL) < 0) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Couldn't initialize SDL video.\n");
-        printSDLErrorAndReboot();
-    }
-
-    window = SDL_CreateWindow("Demo",
-                              SDL_WINDOWPOS_UNDEFINED,
-                              SDL_WINDOWPOS_UNDEFINED,
-                              SCREEN_WIDTH, SCREEN_HEIGHT,
-                              SDL_WINDOW_SHOWN);
-    if (window == NULL) {
-        debugPrint("Window could not be created!\n");
-        SDL_VideoQuit();
-        printSDLErrorAndReboot();
-    }
-
-    if (!(IMG_Init(IMG_INIT_JPG) & IMG_INIT_JPG)) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Couldn't intialize SDL_image.\n");
-        SDL_VideoQuit();
-        printIMGErrorAndReboot();
-    }
-
-    screenSurface = SDL_GetWindowSurface(window);
-    if (!screenSurface) {
-        SDL_VideoQuit();
-        printSDLErrorAndReboot();
-    }
-
-    imageSurface = IMG_Load("D:\\testimg.jpg");
-    if (!imageSurface) {
-        SDL_VideoQuit();
-        printIMGErrorAndReboot();
-    }
-
-    while (!done) {
-        /* Check for events */
-        while (SDL_PollEvent(&event)) {
-            switch (event.type) {
-            case SDL_QUIT:
-                done = 1;
-                break;
-            default:
-                break;
-            }
-        }
-
-        SDL_BlitSurface(imageSurface, NULL, screenSurface, NULL);
-        SDL_UpdateWindowSurface(window);
-
-        Sleep(1000);
-    }
-
-    SDL_VideoQuit();
-}
-
 int main(void)
 {
-    XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
+    XVideoSetMode(SCREEN_WIDTH, SCREEN_HEIGHT, 32, REFRESH_DEFAULT);
+    SDL_SetMainReady();
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        debugPrint("SDL_Init failed: %s\n", SDL_GetError());
+        SDL_Delay(5000);
+        return 1;
+    }
 
-    demo();
-    return 0;
+    SDL_Window *window = SDL_CreateWindow("SDL3_image sample", SCREEN_WIDTH, SCREEN_HEIGHT, 0);
+    SDL_Surface *image = NULL;
+    int result = 1;
+    if (!window) {
+        goto cleanup;
+    }
+
+    SDL_Surface *screen = SDL_GetWindowSurface(window);
+    image = IMG_Load("D:\\testimg.jpg");
+    if (!screen || !image) {
+        goto cleanup;
+    }
+
+    if (!SDL_BlitSurface(image, NULL, screen, NULL) || !SDL_UpdateWindowSurface(window)) {
+        goto cleanup;
+    }
+
+    bool running = true;
+    while (running) {
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_EVENT_QUIT) {
+                running = false;
+            }
+        }
+        SDL_Delay(16);
+    }
+    result = 0;
+
+cleanup:
+    if (result != 0) {
+        debugPrint("SDL3_image sample failed: %s\n", SDL_GetError());
+        SDL_Delay(5000);
+    }
+    SDL_DestroySurface(image);
+    if (window) {
+        SDL_DestroyWindow(window);
+    }
+    SDL_Quit();
+    return result;
 }

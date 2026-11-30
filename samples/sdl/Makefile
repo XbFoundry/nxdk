@@ -1,7 +1,7 @@
-XBE_TITLE = nxdk\ sample\ -\ SDL2
+XBE_TITLE = nxdk\ sample\ -\ SDL3
 GEN_XISO = $(XBE_TITLE).iso
 SRCS = $(CURDIR)/main.c
 NXDK_DIR ?= $(CURDIR)/../..
-NXDK_SDL = y
+NXDK_PACKAGES = sdl3
 
 include $(NXDK_DIR)/Makefile

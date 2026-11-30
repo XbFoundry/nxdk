@@ -1,7 +1,9 @@
 #include <hal/debug.h>
 #include <hal/video.h>
-#include <SDL.h>
-#include <SDL_ttf.h>
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include <windows.h>
 #include <stdbool.h>
 
@@ -10,24 +12,25 @@ static const int SCREEN_HEIGHT = 480;
 
 int main(void)
 {
-    int initialized_SDL = -1;
-    int initialized_TTF = -1;
+    bool initialized_SDL = false;
+    bool initialized_TTF = false;
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
     SDL_Texture *texture = NULL;
 
     XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
 
-    initialized_SDL = SDL_VideoInit(NULL);
-    if (initialized_SDL != 0) {
-        debugPrint("SDL_VideoInit failed: %s", SDL_GetError());
+    SDL_SetMainReady();
+    initialized_SDL = SDL_Init(SDL_INIT_VIDEO);
+    if (!initialized_SDL) {
+        debugPrint("SDL_Init failed: %s", SDL_GetError());
         Sleep(2000);
         goto cleanup;
     }
 
     initialized_TTF = TTF_Init();
-    if (initialized_TTF != 0) {
-        debugPrint("TTF_Init failed: %s", TTF_GetError());
+    if (!initialized_TTF) {
+        debugPrint("TTF_Init failed: %s", SDL_GetError());
         Sleep(2000);
         goto cleanup;
     }
@@ -35,18 +38,14 @@ int main(void)
     SDL_Surface *surface;
     TTF_Font *font;
 
-    window = SDL_CreateWindow("nxdk SDL_ttf sample",
-                              SDL_WINDOWPOS_UNDEFINED,
-                              SDL_WINDOWPOS_UNDEFINED,
-                              SCREEN_WIDTH, SCREEN_HEIGHT,
-                              SDL_WINDOW_SHOWN);
+    window = SDL_CreateWindow("xbdk SDL3_ttf sample", SCREEN_WIDTH, SCREEN_HEIGHT, 0);
     if (window == NULL) {
         debugPrint("Window creation failed: %s", SDL_GetError());
         Sleep(2000);
         goto cleanup;
     }
 
-    renderer = SDL_CreateRenderer(window, -1, 0);
+    renderer = SDL_CreateRenderer(window, NULL);
     if (renderer == NULL) {
         debugPrint("CreateRenderer failed: %s\n", SDL_GetError());
         Sleep(2000);
@@ -57,32 +56,32 @@ int main(void)
     const int font_size = 96;
     font = TTF_OpenFont(font_path, font_size);
     if (font == NULL) {
-        debugPrint("Couldn't load font: %s", TTF_GetError());
+        debugPrint("Couldn't load font: %s", SDL_GetError());
         Sleep(2000);
         goto cleanup;
     }
 
     SDL_Color font_color = {0x7F, 0xFF, 0x7F, 0xFF};
-    surface = TTF_RenderText_Blended(font, "nxdk", font_color);
+    surface = TTF_RenderText_Blended(font, "xbdk", 0, font_color);
     TTF_CloseFont(font);
     if (surface == NULL) {
-        debugPrint("TTF_RenderText failed: %s", TTF_GetError());
+        debugPrint("TTF_RenderText failed: %s", SDL_GetError());
         Sleep(2000);
         goto cleanup;
     }
 
     texture = SDL_CreateTextureFromSurface(renderer, surface);
-    SDL_FreeSurface(surface);
+    SDL_DestroySurface(surface);
     if (texture == NULL) {
         debugPrint("Couldn't create texture: %s\n", SDL_GetError());
         Sleep(2000);
         goto cleanup;
     }
 
-    SDL_Rect outputPosition;
+    SDL_FRect outputPosition;
     int window_height, window_width;
     SDL_GetWindowSize(window, &window_width, &window_height);
-    SDL_QueryTexture(texture, NULL, NULL, &outputPosition.w, &outputPosition.h);
+    SDL_GetTextureSize(texture, &outputPosition.w, &outputPosition.h);
     outputPosition.x = window_width / 2 - outputPosition.w / 2;
     outputPosition.y = window_height / 2 - outputPosition.h / 2;
 
@@ -93,7 +92,7 @@ int main(void)
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             switch (event.type) {
-            case SDL_QUIT:
+            case SDL_EVENT_QUIT:
                 running = false;
                 break;
             default:
@@ -103,7 +102,7 @@ int main(void)
 
         SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0xFF);
         SDL_RenderClear(renderer);
-        SDL_RenderCopy(renderer, texture, NULL, &outputPosition);
+        SDL_RenderTexture(renderer, texture, NULL, &outputPosition);
         SDL_RenderPresent(renderer);
     }
 
@@ -117,10 +116,10 @@ cleanup:
     if (window != NULL) {
         SDL_DestroyWindow(window);
     }
-    if (initialized_TTF == 0) {
+    if (initialized_TTF) {
         TTF_Quit();
     }
-    if (initialized_SDL == 0) {
+    if (initialized_SDL) {
         SDL_Quit();
     }
 

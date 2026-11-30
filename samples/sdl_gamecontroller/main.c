@@ -1,19 +1,22 @@
 #include <hal/debug.h>
 #include <hal/video.h>
-#include <SDL.h>
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 #include <windows.h>
 #include <pbkit/pbkit.h>
 #include <stdbool.h>
 
 int main(void)
 {
-    SDL_GameController *pad = NULL;
+    SDL_Gamepad *pad = NULL;
     static SDL_Event e;
     bool pbk_init = false, sdl_init = false;
 
     XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
 
-    sdl_init = SDL_Init(SDL_INIT_GAMECONTROLLER) == 0;
+    SDL_SetMainReady();
+    sdl_init = SDL_Init(SDL_INIT_GAMEPAD);
     if (!sdl_init) {
         debugPrint("SDL_Init failed: %s\n", SDL_GetError());
         goto wait_then_cleanup;
@@ -35,24 +38,24 @@ int main(void)
         pb_erase_text_screen();
 
         while (SDL_PollEvent(&e)) {
-            if (e.type == SDL_CONTROLLERDEVICEADDED) {
-                SDL_GameController *new_pad = SDL_GameControllerOpen(e.cdevice.which);
+            if (e.type == SDL_EVENT_GAMEPAD_ADDED) {
+                SDL_Gamepad *new_pad = SDL_OpenGamepad(e.gdevice.which);
                 if (pad == NULL) {
                     pad = new_pad;
                 }
-            } else if (e.type == SDL_CONTROLLERDEVICEREMOVED) {
-                if (pad == SDL_GameControllerFromInstanceID(e.cdevice.which)) {
+            } else if (e.type == SDL_EVENT_GAMEPAD_REMOVED) {
+                if (pad == SDL_GetGamepadFromID(e.gdevice.which)) {
                     pad = NULL;
                 }
-                SDL_GameControllerClose(SDL_GameControllerFromInstanceID(e.cdevice.which));
-            } else if (e.type == SDL_CONTROLLERBUTTONDOWN) {
-                if (e.cbutton.button == SDL_CONTROLLER_BUTTON_START) {
-                    pad = (SDL_GameControllerFromInstanceID(e.cdevice.which));
+                SDL_CloseGamepad(SDL_GetGamepadFromID(e.gdevice.which));
+            } else if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+                if (e.gbutton.button == SDL_GAMEPAD_BUTTON_START) {
+                    pad = (SDL_GetGamepadFromID(e.gdevice.which));
                 }
             }
         }
 
-        SDL_GameControllerUpdate();
+        SDL_UpdateGamepads();
         if (pad == NULL) {
             pb_print("Press start on a controller to test\n");
         } else {
@@ -70,32 +73,32 @@ int main(void)
                 "- Up:%d Down:%d Left:%d Right:%d\n"
                 "- Lstick:%d, Rstick:%d\n"
                 "- Vendor: %04x Product: %04x\n",
-                SDL_GameControllerGetPlayerIndex(pad),
-                SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTX),
-                SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_LEFTY),
-                SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_RIGHTX),
-                SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_RIGHTY),
-                SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT),
-                SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_A),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_B),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_X),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_Y),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_BACK),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_START),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_LEFTSHOULDER),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_UP),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_DOWN),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_LEFTSTICK),
-                SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_RIGHTSTICK),
-                SDL_GameControllerGetVendor(pad), SDL_GameControllerGetProduct(pad));
+                SDL_GetGamepadPlayerIndex(pad),
+                SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX),
+                SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY),
+                SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX),
+                SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY),
+                SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER),
+                SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_WEST),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_NORTH),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK),
+                SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK),
+                SDL_GetGamepadVendor(pad), SDL_GetGamepadProduct(pad));
 
-            SDL_GameControllerRumble(pad, SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT) * 2,
-                                     SDL_GameControllerGetAxis(pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) * 2,
-                                     100);
+            SDL_RumbleGamepad(pad, SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) * 2,
+                              SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) * 2,
+                              100);
         }
         pb_draw_text_screen();
         while (pb_busy())
@@ -112,7 +115,7 @@ cleanup:
         pb_kill();
     }
     if (pad != NULL) {
-        SDL_GameControllerClose(pad);
+        SDL_CloseGamepad(pad);
     }
     if (sdl_init) {
         SDL_Quit();

@@ -1,0 +1,68 @@
+pkgname=sdl_ttf
+pkgver=3.2.2
+pkgrel=1
+pkgdesc='Font rendering library for SDL'
+arch=('xbox')
+url='https://github.com/libsdl-org/SDL_ttf'
+license=('Zlib')
+depends=(
+    'sdl'
+    'freetype'
+)
+makedepends=(
+    'clang'
+    'llvm'
+    'make'
+    'pkgconf'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+source=(
+    "$pkgname-$pkgver.tar.gz::https://codeload.github.com/libsdl-org/SDL_ttf/tar.gz/refs/tags/release-$pkgver"
+    'build.mk'
+)
+sha256sums=(
+    'ff6b81d3dc39d843cc3ead6dedd68043a79513d266792ea89445547ef4e9b073'
+    '198ce3d99b3a2dfc4448a79923618f48a8a57147f9e396b4c583bd3ab9f3fee2'
+)
+
+build() {
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    local cppflags
+    cppflags="$(nxdk-pkg-config --cflags sdl3 freetype2)"
+    cd "$srcdir"
+    CPPFLAGS="$cppflags" make -f "$srcdir/build.mk" SOURCE_DIR="$srcdir/SDL_ttf-release-$pkgver" libSDL3_ttf.lib
+}
+
+check() {
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/libSDL3_ttf.lib")
+    grep -q '^_TTF_OpenFontIO ' <<< "$symbols"
+    grep -q '^_TTF_RenderText_Blended ' <<< "$symbols"
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    local source_dir="$srcdir/SDL_ttf-release-$pkgver"
+    install -Dm644 "$srcdir/libSDL3_ttf.lib" "$prefix/lib/libSDL3_ttf.lib"
+    install -Dm644 -t "$prefix/include/SDL3_ttf" "$source_dir/include/SDL3_ttf"/*.h
+    install -Dm644 -t "$prefix/share/licenses/$pkgname" "$source_dir/LICENSE.txt"
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/SDL3_ttf.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: SDL3_ttf
+Description: $pkgdesc
+Version: $pkgver
+Requires: sdl3 freetype2
+Libs: \${libdir}/libSDL3_ttf.lib
+Cflags: -I\${includedir}
+EOF
+}

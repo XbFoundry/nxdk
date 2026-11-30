@@ -12,10 +12,6 @@
 [submodule "lib/net/lwip"]
 	path = lib/net/lwip
 	url = https://github.com/lwip-tcpip/lwip.git
-[submodule "lib/sdl/SDL2"]
-	path = lib/sdl/SDL2
-	url = https://github.com/XboxDev/nxdk-sdl.git
-	branch = nxdk
 [submodule "lib/pdclib"]
 	path = lib/pdclib
 	url = https://github.com/XboxDev/nxdk-pdclib.git
@@ -24,9 +20,6 @@
 	path = lib/libcxx
 	url = https://github.com/XboxDev/nxdk-libcxx.git
 	branch = nxdk
-[submodule "lib/sdl/SDL_ttf"]
-	path = lib/sdl/SDL_ttf
-	url = https://github.com/libsdl-org/SDL_ttf.git
 [submodule "lib/usb/libusbohci"]
 	path = lib/usb/libusbohci
 	url = https://github.com/XboxDev/libusbohci.git

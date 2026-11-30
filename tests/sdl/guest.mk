@@ -1,0 +1,1 @@
+PACKAGE_MODULES += sdl3

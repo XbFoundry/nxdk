@@ -1,0 +1,313 @@
+Subject: Recognize NXDK and use its stdio
+
+Define the platform, keep SDL on PDCLib stdio, and include the port license.
+
+The Xbox build configuration was adapted from
+Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
+
+diff --git a/include/SDL3/SDL_platform_defines.h b/include/SDL3/SDL_platform_defines.h
+index 7963149..020a50f 100644
+--- a/include/SDL3/SDL_platform_defines.h
++++ b/include/SDL3/SDL_platform_defines.h
+@@ -317,7 +317,9 @@
+ #define SDL_PLATFORM_CYGWIN 1
+ #endif
+ 
+-#if (defined(_WIN32) || defined(SDL_PLATFORM_CYGWIN)) && !defined(__NGAGE__)
++#if defined(NXDK)
++#define SDL_PLATFORM_NXDK 1
++#elif (defined(_WIN32) || defined(SDL_PLATFORM_CYGWIN)) && !defined(__NGAGE__)
+ 
+ /**
+  * A preprocessor macro that is only defined if compiling for Windows.
+diff --git a/include/SDL3/SDL_stdinc.h b/include/SDL3/SDL_stdinc.h
+index b6403be..430e497 100644
+--- a/include/SDL3/SDL_stdinc.h
++++ b/include/SDL3/SDL_stdinc.h
+@@ -103,6 +103,10 @@ typedef unsigned int uintptr_t;
+ #endif
+ #endif /* !__cplusplus */
+ 
++#if defined(SDL_PLATFORM_NXDK) && !defined(SDL_DISABLE_ALLOCA)
++#define SDL_DISABLE_ALLOCA 1
++#endif
++
+ #ifndef SDL_DISABLE_ALLOCA
+ # ifndef alloca
+ #  ifdef HAVE_ALLOCA_H
+@@ -1109,7 +1113,7 @@ SDL_COMPILE_TIME_ASSERT(longlong_size64, sizeof(long long) == 8); /* using I64 f
+  */
+ #define SDL_WPRINTF_VARARG_FUNCV( fmtargnumber ) /* __attribute__ (( format( __wprintf__, fmtargnumber, 0 ))) */
+ 
+-#elif defined(SDL_DISABLE_ANALYZE_MACROS)
++#elif defined(SDL_DISABLE_ANALYZE_MACROS) || defined(SDL_PLATFORM_NXDK)
+ #define SDL_IN_BYTECAP(x)
+ #define SDL_INOUT_Z_CAP(x)
+ #define SDL_OUT_Z_CAP(x)
+diff --git a/src/SDL.c b/src/SDL.c
+index 8354bd5..8c24b37 100644
+--- a/src/SDL.c
++++ b/src/SDL.c
+@@ -786,6 +786,8 @@ const char *SDL_GetPlatform(void)
+     return "macOS";
+ #elif defined(SDL_PLATFORM_NETBSD)
+     return "NetBSD";
++#elif defined(SDL_PLATFORM_NXDK)
++    return "NXDK";
+ #elif defined(SDL_PLATFORM_NGAGE)
+     return "Nokia N-Gage";
+ #elif defined(SDL_PLATFORM_OPENBSD)
+diff --git a/src/io/SDL_iostream.c b/src/io/SDL_iostream.c
+index 31c74ab..acb3379 100644
+--- a/src/io/SDL_iostream.c
++++ b/src/io/SDL_iostream.c
+@@ -22,15 +22,17 @@
+ 
+ #if defined(SDL_PLATFORM_WINDOWS)
+ #include "../core/windows/SDL_windows.h"
+-#else
++#elif !defined(SDL_PLATFORM_NXDK)
+ #include <unistd.h>
+ #endif
+ 
+ #ifdef HAVE_STDIO_H
+ #include <stdio.h>
+ #include <errno.h>
++#ifndef SDL_PLATFORM_NXDK
+ #include <sys/stat.h>
+ #endif
++#endif
+ #ifdef HAVE_LIMITS_H
+ #include <limits.h>
+ #endif
+@@ -371,9 +373,9 @@ SDL_IOStream *SDL_IOFromHandle(HANDLE handle, const char *mode, bool autoclose)
+ }
+ #endif // defined(SDL_PLATFORM_WINDOWS)
+ 
+-#if !defined(SDL_PLATFORM_WINDOWS)
++#if !defined(SDL_PLATFORM_WINDOWS) && !defined(SDL_PLATFORM_NXDK)
+ 
+-// Functions to read/write file descriptors. Not used for windows.
++// Functions to read/write POSIX file descriptors.
+ 
+ typedef struct IOStreamFDData
+ {
+@@ -563,7 +565,7 @@ SDL_IOStream *SDL_IOFromFD(int fd, bool autoclose)
+ 
+     return iostr;
+ }
+-#endif // !defined(SDL_PLATFORM_WINDOWS)
++#endif // !SDL_PLATFORM_WINDOWS && !SDL_PLATFORM_NXDK
+ 
+ #if defined(HAVE_STDIO_H) && !defined(SDL_PLATFORM_WINDOWS)
+ 
+@@ -702,6 +704,7 @@ static bool SDLCALL stdio_flush(void *userdata, SDL_IOStatus *status)
+         }
+     }
+ 
++#ifndef SDL_PLATFORM_NXDK
+     int result;
+     int fd = fileno(iodata->fp);
+     do {
+@@ -711,6 +714,7 @@ static bool SDLCALL stdio_flush(void *userdata, SDL_IOStatus *status)
+     if (result < 0) {
+         return SDL_SetError("Error flushing datastream: %s", strerror(errno));
+     }
++#endif
+     return true;
+ }
+ 
+@@ -756,7 +760,9 @@ SDL_IOStream *SDL_IOFromFP(FILE *fp, bool autoclose)
+         const SDL_PropertiesID props = SDL_GetIOProperties(iostr);
+         if (props) {
+             SDL_SetPointerProperty(props, SDL_PROP_IOSTREAM_STDIO_FILE_POINTER, fp);
++#ifndef SDL_PLATFORM_NXDK
+             SDL_SetNumberProperty(props, SDL_PROP_IOSTREAM_FILE_DESCRIPTOR_NUMBER, fileno(fp));
++#endif
+         }
+     }
+ 
+@@ -856,7 +862,7 @@ static bool SDLCALL mem_close(void *userdata)
+ // Functions to create SDL_IOStream structures from various data sources
+ 
+ // private platforms might define SKIP_STDIO_DIR_TEST in their build configs, too.
+-#if defined(SDL_PLATFORM_WINDOWS) || defined(SDL_PLATFORM_EMSCRIPTEN)
++#if defined(SDL_PLATFORM_WINDOWS) || defined(SDL_PLATFORM_EMSCRIPTEN) || defined(SDL_PLATFORM_NXDK)
+ #define SKIP_STDIO_DIR_TEST 1
+ #endif
+ 
+diff --git a/src/nxdk/LICENSE.txt b/src/nxdk/LICENSE.txt
+new file mode 100644
+index 0000000..eab46e3
+--- /dev/null
++++ b/src/nxdk/LICENSE.txt
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2025 Ryzee119
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/src/nxdk/SDL_build_config.h b/src/nxdk/SDL_build_config.h
+new file mode 100644
+index 0000000..36ad847
+--- /dev/null
++++ b/src/nxdk/SDL_build_config.h
+@@ -0,0 +1,142 @@
++// SPDX-License-Identifier: CC0-1.0
++// SPDX-FileCopyrightText: 2025 Ryan Wendland
++
++#ifndef SDL_build_config_nxdk_h_
++#define SDL_build_config_nxdk_h_
++#define SDL_build_config_h_
++
++// Prevent inclusion of unwanted Windows calls
++#define SDL_windows_h_
++#undef _WIN32
++#define TEXT(a) a
++
++#include <SDL3/SDL_platform_defines.h>
++#include <windows.h>
++int WIN_SetError(const char *prefix);
++
++// Use sync locks for spinlocks
++#define HAVE_GCC_SYNC_LOCK_TEST_AND_SET 1
++
++// Disable SDL dynamic linking
++#define DYNAPI_NEEDS_DLOPEN 1
++
++// Headers
++#define HAVE_LIBC         1
++#define HAVE_STDARG_H     1
++#define HAVE_STDDEF_H     1
++#define HAVE_STDINT_H     1
++#define HAVE_STDIO_H      1
++#define HAVE_STDLIB_H     1
++#define HAVE_STRING_H     1
++#define HAVE_MATH_H       1
++#define HAVE_FLOAT_H      1
++#define HAVE_LIMITS_H     1
++#define LACKS_SYS_MMAN_H  1
++#define LACKS_FCNTL_H     1
++#define LACKS_SYS_PARAM_H 1
++#define LACKS_SCHED_H     1
++
++// stdlib.h
++#define HAVE_MALLOC 1
++#define HAVE__EXIT  1
++// #define HAVE_ATOF   1
++// #define HAVE_ATOI   1
++
++// math.h
++#define HAVE_ACOS              1
++#define HAVE_ASIN              1
++#define HAVE_ATAN              1
++#define HAVE_ATAN2             1
++#define HAVE_CEIL              1
++#define HAVE_COS               1
++#define HAVE_EXP               1
++#define HAVE_FABS              1
++#define HAVE_FLOOR             1
++#define HAVE_FMOD              1
++#define HAVE_ISINF             1
++#define HAVE_ISINF_FLOAT_MACRO 1
++#define HAVE_ISNAN             1
++#define HAVE_ISNAN_FLOAT_MACRO 1
++#define HAVE_LOG               1
++#define HAVE_LOG10             1
++#define HAVE_POW               1
++#define HAVE_SIN               1
++#define HAVE_SQRT              1
++#define HAVE_TAN               1
++#define HAVE_ACOSF             1
++#define HAVE_ASINF             1
++#define HAVE_ATANF             1
++#define HAVE_ATAN2F            1
++#define HAVE_CEILF             1
++#define HAVE_COPYSIGN          1
++// #define HAVE__COPYSIGN 1
++#define HAVE_COSF 1
++#define HAVE_EXPF 1
++// #define HAVE_FABSF 1
++#define HAVE_FLOORF 1
++#define HAVE_FMODF  1
++#define HAVE_LOGF   1
++#define HAVE_LOG10F 1
++#define HAVE_POWF   1
++#define HAVE_SINF   1
++#define HAVE_SQRTF  1
++#define HAVE_TANF   1
++#define HAVE_ABS    1
++
++// string.h
++#define HAVE_STRLEN 1
++// #define HAVE__STRREV 1
++#define HAVE_STRCHR  1
++#define HAVE_STRRCHR 1
++#define HAVE_STRSTR  1
++// #define HAVE_STRTOK_R
++// #define HAVE__LTOA
++// #define HAVE__ULTOA
++#define HAVE_STRTOL  1
++#define HAVE_STRTOUL 1
++// #define HAVE_STRTOD 1
++#define HAVE_MEMSET  1
++#define HAVE_MEMCPY  1
++#define HAVE_MEMMOVE 1
++#define HAVE_MEMCMP  1
++
++// Platform Drivers
++#define SDL_AUDIO_DRIVER_NXDK 1
++
++#define SDL_CAMERA_DRIVER_DUMMY 1
++
++#define SDL_DIALOG_DUMMY 1
++
++#define SDL_FILESYSTEM_NXDK 1
++
++#define SDL_FSOPS_NXDK 1
++
++#define SDL_HAPTIC_DUMMY 1
++
++#define SDL_JOYSTICK_XBOX 1
++
++#define SDL_LOADSO_DUMMY 1
++
++#define SDL_LOCALE_DUMMY 1
++
++#define SDL_MISC_DUMMY 1
++
++#define SDL_PROCESS_DUMMY 1
++
++#define SDL_SENSOR_DUMMY 1
++
++#define SDL_THREAD_WINDOWS               1
++#define SDL_THREAD_GENERIC_RWLOCK_SUFFIX 1
++#define SDL_THREAD_GENERIC_COND_SUFFIX   1
++
++#define SDL_TIMER_NXDK 1
++
++#define SDL_TIME_NXDK 1
++
++#define SDL_TRAY_DUMMY 1
++
++#define SDL_VIDEO_DRIVER_NXDK 1
++// #define SDL_VIDEO_RENDER_SW 1
++#define SDL_VIDEO_RENDER_XGU 1
++
++#endif /* SDL_build_config_nxdk_h_ */

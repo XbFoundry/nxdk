@@ -62,7 +62,6 @@ endif
 
 ifneq ($(NXDK_ONLY),)
 NXDK_CXX = y
-NXDK_SDL = y
 TARGET = main.exe
 endif
 
@@ -77,18 +76,13 @@ endif
 
 include $(NXDK_DIR)/lib/net/Makefile
 
-ifneq ($(NXDK_SDL),)
-include $(NXDK_DIR)/lib/sdl/SDL2/Makefile.xbox
-include $(NXDK_DIR)/lib/sdl/Makefile
-endif
-
 NXDK_PKG_CONFIG = NXDK_DIR="$(NXDK_DIR)" "$(NXDK_DIR)/bin/nxdk-pkg-config"
 ifneq ($(XBOX_PACKAGE_PREFIX),)
 # Preserve the SDK's image library defaults when these packages are installed.
-NXDK_PACKAGES ?= $(foreach module,libpng libjpeg $(if $(NXDK_SDL),SDL2_image),$(shell $(NXDK_PKG_CONFIG) --exists $(module) && echo $(module)))
+NXDK_PACKAGES ?= $(foreach module,libpng libjpeg,$(shell $(NXDK_PKG_CONFIG) --exists $(module) && echo $(module)))
 endif
 
-NXDK_PACKAGE_MODULES := $(strip $(NXDK_PACKAGES))
+NXDK_PACKAGE_MODULES := $(strip $(NXDK_PACKAGES) $(if $(NXDK_SDL),sdl3))
 ifneq ($(NXDK_PACKAGE_MODULES),)
 NXDK_PACKAGE_CFLAGS := $(shell $(NXDK_PKG_CONFIG) --cflags $(NXDK_PACKAGE_MODULES))
 NXDK_CFLAGS += $(NXDK_PACKAGE_CFLAGS)

@@ -1,0 +1,71 @@
+pkgname=freetype
+pkgver=2.14.3
+pkgrel=1
+pkgdesc='Font rasterization library'
+arch=('xbox')
+url='https://freetype.org/'
+license=('FTL OR GPL-2.0-or-later')
+makedepends=(
+    'clang'
+    'cmake'
+    'llvm'
+    'make'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+source=("https://download-mirror.savannah.gnu.org/releases/freetype/freetype-$pkgver.tar.xz")
+sha256sums=('36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f')
+
+build() {
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    cmake -S "$srcdir/freetype-$pkgver" -B "$srcdir/build" \
+        -DCMAKE_SYSTEM_NAME=Generic \
+        -DCMAKE_SYSTEM_PROCESSOR=i686 \
+        -DCMAKE_C_COMPILER=nxdk-cc \
+        -DCMAKE_AR=llvm-ar \
+        -DCMAKE_RANLIB=llvm-ranlib \
+        -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DBUILD_SHARED_LIBS=OFF \
+        -DSKIP_INSTALL_LIBRARIES=ON \
+        -DFT_DISABLE_ZLIB=ON \
+        -DFT_DISABLE_BZIP2=ON \
+        -DFT_DISABLE_PNG=ON \
+        -DFT_DISABLE_HARFBUZZ=ON \
+        -DFT_DISABLE_BROTLI=ON
+    cmake --build "$srcdir/build"
+}
+
+check() {
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/build/libfreetype.a")
+    grep -q '^_FT_Init_FreeType ' <<< "$symbols"
+    grep -q '^_FT_New_Memory_Face ' <<< "$symbols"
+}
+
+package() {
+    local xbox_prefix="${XBOX_PREFIX:-/opt/xbfoundry/xbox}"
+    local prefix="$pkgdir$xbox_prefix"
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build" --prefix "$xbox_prefix" --component headers
+    install -Dm644 "$srcdir/build/libfreetype.a" "$prefix/lib/libfreetype.lib"
+    install -Dm644 -t "$prefix/share/licenses/$pkgname" "$srcdir/freetype-$pkgver/LICENSE.TXT" \
+        "$srcdir/freetype-$pkgver/docs/FTL.TXT" "$srcdir/freetype-$pkgver/docs/GPLv2.TXT"
+
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/freetype2.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include/freetype2
+
+Name: FreeType 2
+Description: $pkgdesc
+Version: $pkgver
+Libs: \${libdir}/libfreetype.lib
+Cflags: -I\${includedir}
+EOF
+}
