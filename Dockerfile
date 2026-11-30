@@ -18,7 +18,7 @@ RUN curl --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -f
     && install -m755 /tmp/build-pacman-repo /usr/local/bin/build-pacman-repo \
     && rm /tmp/build-pacman-repo
 
-COPY Makefile /sdk/Makefile
+COPY Makefile install.sh /sdk/
 COPY bin/ /sdk/bin/
 COPY lib/ /sdk/lib/
 COPY LICENSES/ /sdk/LICENSES/

@@ -1,28 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-shell_path() {
-    if [[ $RUNNER_OS == Windows ]]; then
-        cygpath -u -- "$1"
-    else
-        printf '%s\n' "$1"
-    fi
-}
-
-native_path() {
-    if [[ $RUNNER_OS == Windows ]]; then
-        cygpath -m -- "$1"
-    else
-        printf '%s\n' "$1"
-    fi
-}
-
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=scripts/target-config.sh
 source "$script_dir/target-config.sh" "$INPUT_XBOX_ARCH"
-# shellcheck source=scripts/setup-action-tools.sh
-source "$script_dir/setup-action-tools.sh"
+# shellcheck source=install.sh
+source "$script_dir/../install.sh"
 
+host_os=$RUNNER_OS
 GITHUB_ENV=$(shell_path "$GITHUB_ENV")
 GITHUB_OUTPUT=$(shell_path "$GITHUB_OUTPUT")
 GITHUB_PATH=$(shell_path "$GITHUB_PATH")
@@ -32,91 +17,24 @@ if [[ $temp_directory =~ [[:space:]] ]]; then
     exit 1
 fi
 
-if [[ -n $INPUT_SDK_REVISION && ! $INPUT_SDK_REVISION =~ ^[a-f0-9]{40}$ ]]; then
-    echo 'Set sdk-revision to a full Git commit SHA.' >&2
-    exit 2
-fi
-sdk_repository=${ACTION_REPOSITORY:-$GITHUB_REPOSITORY}
-packages=("$sdk_package")
+packages=()
 while IFS= read -r package; do
-    if [[ -z $package ]]; then
-        continue
+    if [[ -n $package ]]; then
+        packages+=("$package")
     fi
-    if [[ ! $package =~ ^[a-z0-9][a-z0-9@._+-]*$ ]]; then
-        printf 'Invalid package name: %s\n' "$package" >&2
-        exit 2
-    fi
-    packages+=("$package")
 done < <(printf '%s\n' "$INPUT_INSTALL" | tr -s '[:space:]' '\n')
+validate_install_inputs "$INPUT_SDK_REVISION" "${packages[@]+"${packages[@]}"}"
 
 installation=$(mktemp -d "$temp_directory/setup-$target.XXXXXX")
 sdk=$installation/sdk
-package_root=$installation/packages
-prefix=$package_root/opt/xbfoundry/$target
-mkdir -p "$prefix"
-
-setup_host_tools
-
-read_repository_asset() {
-    local name=$1
-    if [[ $server == https://* ]]; then
-        curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL \
-            -o "$installation/$name" "$server/$name"
-    else
-        cp -- "$local_repository/$name" "$installation/$name"
-    fi
-}
-
-install_packages() {
-    local configuration=$installation/pacman.conf
-    cat > "$configuration" <<EOF
-[options]
-Architecture = $target
-
-[$target]
-SigLevel = Never
-Server = $server
-EOF
-    local result=0
-    run_as_root bash "$script_dir/xbdk-pacman.sh" "$package_root" "$configuration" -Sy --noconfirm "$@" || result=$?
-    if [[ $RUNNER_OS != Windows ]] && (( EUID != 0 )); then
-        run_as_root chown -R "$(id -u):$(id -g)" "$package_root"
-    fi
-    return "$result"
-}
-
+prefix=$installation/packages/opt/xbfoundry/$target
+sdk_repository=${ACTION_REPOSITORY:-$GITHUB_REPOSITORY}
 server=${INPUT_REPOSITORY:-$GITHUB_SERVER_URL/$sdk_repository/releases/download/$target-packages}
-if [[ $server == https://* ]]; then
-    if [[ $server =~ [[:space:]] ]]; then
-        echo 'The repository URL must not contain unescaped whitespace.' >&2
-        exit 2
-    fi
-    server=${server%/}
-else
-    local_repository=$(cd -- "$(shell_path "$server")" && pwd -P)
-    url_path=$(printf '%s' "$local_repository" | sed 's/%/%25/g; s/ /%20/g; s/#/%23/g; s/?/%3F/g')
-    server=file://$url_path
-fi
 
-read_repository_asset sdk-revision
-read_repository_asset build-context
+setup_host_tools action
+install_sdk "$installation" "$target" "$sdk_package" "$server" \
+    "$INPUT_SDK_REVISION" "${packages[@]+"${packages[@]}"}"
 revision=$(<"$installation/sdk-revision")
-expected_context=$(<"$installation/build-context")
-if [[ ! $revision =~ ^[a-f0-9]{40}$ || ! $expected_context =~ ^[a-f0-9]{40}$ ]]; then
-    echo 'The package repository has invalid SDK revision or build context metadata.' >&2
-    exit 1
-fi
-if [[ -n $INPUT_SDK_REVISION && $revision != "$INPUT_SDK_REVISION" ]]; then
-    printf 'Expected SDK revision %s but the package snapshot contains %s.\n' "$INPUT_SDK_REVISION" "$revision" >&2
-    exit 1
-fi
-
-install_packages "${packages[@]}"
-if ! cmp -s "$installation/build-context" "$prefix/share/xbdk/build-context"; then
-    echo 'The installed SDK does not match the selected package snapshot.' >&2
-    exit 1
-fi
-bash "$prefix/share/xbdk/prepare-sdk.sh" "$sdk"
 
 mkdir -- "$installation/bin"
 if [[ $RUNNER_OS == Windows ]]; then
@@ -133,8 +51,9 @@ exec bash --noprofile --norc -eo pipefail "$@"
 EOF
     chmod +x "$installation/bin/nxdk"
 fi
-add_to_path "$sdk/bin"
-add_to_path "$installation/bin"
+for directory in "${host_tool_paths[@]+"${host_tool_paths[@]}"}" "$sdk/bin" "$installation/bin"; do
+    printf '%s\n' "$(native_path "$directory")" >> "$GITHUB_PATH"
+done
 {
     printf 'XBOX_ARCH=%s\n' "$target"
     printf '%s=%s\n' "$sdk_variable" "$sdk"
