@@ -220,6 +220,12 @@ jobs:
           fi
           repository=$temp/$XBOX_ARCH-repository
           work=$(mktemp -d "$temp/installed-sdk.XXXXXX")
+          build_directory=$work
+          if [[ $RUNNER_OS == Windows ]]; then
+            # Exercise an SDK path long enough to exceed the llvm-lib command-line limit.
+            build_directory=$work/workspace-for-building-an-xbox-project-from-the-installed-sdk-packages
+            mkdir -- "$build_directory"
+          fi
           cat > "$work/pacman.conf" <<EOF
           [options]
           Architecture = $XBOX_ARCH
@@ -231,7 +237,7 @@ jobs:
 
           root=$work/packages
           run_as_root bash scripts/xbdk-pacman.sh "$root" "$work/pacman.conf" -Sy --noconfirm xbdk zlib
-          bash tests/installed-sdk/build.sh "$root/opt/xbfoundry/$XBOX_ARCH" "$work"
+          bash tests/installed-sdk/build.sh "$root/opt/xbfoundry/$XBOX_ARCH" "$build_directory"
 
   xemu:
     name: Package tests in xemu
