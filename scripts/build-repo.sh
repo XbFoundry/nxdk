@@ -13,10 +13,13 @@ sdk_dir=$(cd -- "$repo_root/$sdk_path" && pwd -P)
 # Docker builds from a source context and always starts with an empty repository.
 if (( $# == 2 )) && [[ -n ${XBOX_BUILD_CONTEXT:-} ]]; then
     sdk_context=$XBOX_BUILD_CONTEXT
+    sdk_version=0
 else
     sdk_context=$(bash "$repo_root/scripts/sdk-build-context.sh" "$sdk_dir")
+    sdk_version=$(bash "$repo_root/scripts/sdk-build-context.sh" "$sdk_dir" --version)
 fi
-export "$sdk_variable=$sdk_dir"
+export XBDK_SOURCE_DIR=$sdk_dir XBDK_SDK_VERSION=$sdk_version XBDK_SDK_BUILD_CONTEXT=$sdk_context
+export XBOX_SDK_PACKAGE=$sdk_package
 export XBOX_ARCH=$target
 export XBOX_PREFIX=/opt/xbfoundry/$target
 
@@ -34,6 +37,8 @@ if [[ -n ${3:-} ]]; then
     previous=$(cd -- "$3" && pwd -P)
 fi
 mkdir -p -- "$scratch/recipes" "$scratch/repository"
+export XBOX_BUILD_SDK_DIR=$scratch/sdk
+export "$sdk_variable=$XBOX_BUILD_SDK_DIR"
 export XBOX_BUILD_ROOT=$scratch/target
 export XBOX_BUILD_PACMAN_CONF=$scratch/target.conf
 export XBOX_BUILD_PACMAN=$repo_root/scripts/xbdk-pacman.sh
@@ -47,6 +52,16 @@ SigLevel = Never
 [$target]
 Server = file://$repository_url
 EOF
+
+# The builder records links to package names encountered earlier in the manifest.
+# Stage the SDK dependencies before the SDK and the SDK before its consumers.
+sdk_dependencies=$(
+    cd -- "$repo_root/$recipe_dir/$sdk_package"
+    depends=()
+    # shellcheck source=/dev/null
+    source ./PKGBUILD
+    printf '%s\n' "${depends[@]%%[<=>]*}"
+)
 
 shopt -s nullglob
 selected=false
@@ -67,7 +82,15 @@ for recipe in "$repo_root/$recipe_dir"/*/PKGBUILD; do
         printf 'Skipping %s for %s\n' "$(basename -- "$package_dir")" "$target"
         continue
     fi
-    cp -R -- "$package_dir" "$scratch/recipes/"
+    name=$(basename -- "$package_dir")
+    if [[ $name == "$sdk_package" ]]; then
+        order=01
+    elif grep -Fxq -- "$name" <<< "$sdk_dependencies"; then
+        order=00
+    else
+        order=10
+    fi
+    cp -R -- "$package_dir" "$scratch/recipes/$order-$name"
     selected=true
 done
 

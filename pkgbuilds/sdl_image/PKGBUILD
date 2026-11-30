@@ -11,6 +11,7 @@ depends=(
     'libjpeg-turbo'
 )
 makedepends=(
+    'xbdk'
     'clang'
     'llvm'
     'make'
@@ -33,7 +34,7 @@ sha256sums=(
 )
 
 build() {
-    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
     local cppflags
     cppflags="$(nxdk-pkg-config --cflags sdl3 libpng libjpeg)"
     cd "$srcdir"

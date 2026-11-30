@@ -31,17 +31,17 @@ You will need the following tools:
 - [clang](http://clang.llvm.org/)
 - [GNU bison](https://www.gnu.org/software/bison/) and [flex](http://flex.sourceforge.net/)
 - [lld](http://lld.llvm.org/)
-- [Git](http://git-scm.com/)
 - [CMake](https://cmake.org/)
 - [pkgconf](https://github.com/pkgconf/pkgconf) for installed Xbox packages
+- Pacman for installing the SDK and Xbox packages
 
 OS-specific instructions for installing these prerequisites can be found in the [Wiki](https://github.com/XboxDev/nxdk/wiki/Install-the-Prerequisites)
 
-### Download xbdk
-    git clone --recursive https://github.com/XbFoundry/xbdk.git
+### Build samples
 
-### Build Samples
-Samples are easily built by running the activation script `bin/activate`, which will spawn a shell that is fully set up to start using xbdk, and then running the Makefile in one of the sample directories. Details can be found in the [Wiki](https://github.com/XboxDev/nxdk/wiki/Build-a-Sample). xbdk also supports automatic [creation of ISO files](https://github.com/XboxDev/nxdk/wiki/Create-an-XISO).
+[Install and activate the SDK](#install-and-use-the-sdk), then run `make` in a
+sample directory. xbdk supports automatic
+[creation of ISO files](https://github.com/XboxDev/nxdk/wiki/Create-an-XISO).
 
 Next Steps
 ----------
@@ -56,12 +56,15 @@ under `$pkgdir$XBOX_PREFIX`. The original Xbox package prefix is `/opt/xbfoundry
 
 ### Build a local repository
 
-On Arch Linux, install the SDK build prerequisites and put
-`build-pacman-repo` on `PATH`. Initialize the SDK submodules and build as an
-unprivileged user.
+On Arch Linux, install Git and the SDK build prerequisites and put
+`build-pacman-repo` on `PATH`. Clone the repository with full Git history and
+build as an unprivileged user. The checkout provides the SDK source and the
+pinned extract-xiso submodule. The PDCLib and libc++ recipes fetch their pinned
+sources, and Xbox library builds use the SDK package from the local repository.
 
 ```sh
-git submodule update --init --recursive
+git clone --recursive https://github.com/XbFoundry/xbdk.git
+cd xbdk
 bash scripts/build-repo.sh xbox "$PWD/.work/repository"
 ```
 
@@ -80,9 +83,11 @@ set the `PACMAN_SIGNING_PRIVATE_KEY` secret and the
 `PACMAN_SIGNING_PASSPHRASE` secret if the key requires a passphrase.
 
 The package workflow rebuilds all packages when the SDK fingerprint changes
-and publishes them after the xemu tests pass. With the same SDK fingerprint,
-the builder reuses packages whose recipes are unchanged. Bump the affected
-recipes' `pkgrel` when existing installations should upgrade to the rebuild.
+and publishes them after the installed SDK and xemu tests pass. With the same
+SDK fingerprint, the builder reuses packages whose recipes are unchanged. The
+SDK and its components share a version that advances with SDK source changes.
+Bump the affected recipes' `pkgrel` for packaging-only updates that should
+reach existing installations.
 
 For the unsigned release, save the following as `.work/xbox.conf`.
 
@@ -101,7 +106,7 @@ Use the wrapper to install a package in a dedicated root.
 bash scripts/xbdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/xbox.conf" -Syu PACKAGE_NAME
 ```
 
-Xbox packages provide static libraries, headers, and pkg-config metadata.
+Xbox library packages provide static libraries, headers, and pkg-config metadata.
 For a local SDK checkout, set `XBOX_PACKAGE_PREFIX` to the installed package
 prefix, such as `$PWD/.work/packages/opt/xbfoundry/xbox`. The SDK's
 `nxdk-pkg-config` wrapper searches that prefix for Xbox packages. Makefile
@@ -111,11 +116,32 @@ See the [lwIP package documentation](pkgbuilds/lwip/README.md) for Xbox networki
 See the [USB package documentation](pkgbuilds/libusbohci/README.md) for Xbox USB support and class-driver options.
 See the [SDL package documentation](pkgbuilds/sdl/README.md) for the SDL samples and migration guidance.
 
+### Install and use the SDK
+
+Install `xbdk` alongside any optional Xbox library packages. Pacman resolves
+the matching `pdclib`, `libcxx`, and `xbdk-compiler` dependencies. Install the
+host prerequisites listed above on Windows (MSYS2 UCRT64), macOS, or Linux.
+The installed SDK includes the pinned extract-xiso sources. The SDK builds
+extract-xiso on the host when a project requests an ISO.
+
+```sh
+bash scripts/xbdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/xbox.conf" -Syu xbdk zlib
+export XBOX_PACKAGE_PREFIX="$PWD/.work/packages/opt/xbfoundry/xbox"
+export NXDK_DIR="$PWD/.work/sdk"
+bash "$XBOX_PACKAGE_PREFIX/share/xbdk/prepare-sdk.sh" "$NXDK_DIR"
+eval "$("$NXDK_DIR/bin/activate" -s)"
+```
+
+The preparation script copies the installed SDK to a new writable directory
+without spaces so Make can build the Xbox runtime and host tools there.
+After upgrading the SDK packages, prepare a new directory from the updated
+installation. A project can include `$(NXDK_DIR)/Makefile` and build with `make`.
+
 ### Set up GitHub Actions
 
-The setup action checks out xbdk and configures its toolchain on GitHub-hosted
-Windows, macOS, and Linux runners. Later steps can use the `nxdk` shell and
-the existing `NXDK_DIR` environment variable in the same job.
+The setup action installs the `xbdk` package and configures the toolchain
+on GitHub-hosted Windows, macOS, and Linux runners. Later steps can use the
+`nxdk` shell and the `NXDK_DIR` environment variable in the same job.
 
 ```yaml
 - uses: XbFoundry/xbdk@master
@@ -136,15 +162,13 @@ the existing `NXDK_DIR` environment variable in the same job.
 | `xbox-arch`     | Console architecture. Defaults to `xbox`.                                |
 | `install`       | Space-separated Xbox package names for an unsigned repository.           |
 | `repository`    | HTTPS server or local snapshot. Defaults to the `xbox-packages` release. |
-| `sdk-revision`  | Optional full SDK commit SHA. See the defaults below.                    |
+| `sdk-revision`  | Optional full Git commit SHA required in the selected package snapshot.  |
 | `msys2-install` | Additional packages for the Windows MSYS2 UCRT64 environment.            |
 
 Pin the `uses:` ref to a Git commit to keep the action implementation fixed.
-The action defaults to the snapshot's SDK commit when installing packages and
-to its own action ref for SDK-only setup. Pass `sdk-revision` to select a
-specific SDK commit. When installing packages,
-the action checks that the pinned SDK matches the snapshot's build context.
-Pass `repository` a fixed snapshot to pin the package archives as well.
+Pass a fixed snapshot to `repository` to pin the SDK and package archives.
+Set `sdk-revision` to require the exact Git commit recorded by that snapshot.
+The default `xbox-packages` release moves as new packages are published.
 MSYS2 package installation uses the normal MSYS2 repositories with system
 updates disabled.
 
@@ -162,7 +186,7 @@ Credits
 - [OpenXDK](https://web.archive.org/web/20170624051336/http://openxdk.sourceforge.net:80/) is the inspiration for nxdk, and large parts of it have been reused. (License: MIT)
 - Large parts of [pbkit](https://web.archive.org/web/20141024145308/http://forums.xbox-scene.com/index.php?/topic/573524-pbkit/), by openxdkman, are included, with modifications. (License: MIT)
 - A network stack is included based on [lwIP](http://savannah.nongnu.org/projects/lwip/) (License: Modified BSD)
-- A libc is included based on [PDCLib](https://github.com/DevSolar/pdclib) (License: CC0)
+- The SDK uses [PDCLib](https://github.com/DevSolar/pdclib) for its C standard library (License: CC0)
 - Large parts of the runtime library are derived from LLVM's [compiler-rt](https://compiler-rt.llvm.org/) library (License: MIT)
 - vp20compiler is based on nvvertparse.c from [Mesa](http://www.mesa3d.org/) (License: MIT)
 - fp20compiler is based on nvparse from the [NVIDIA SDK 9.52](https://www.nvidia.com/object/sdk-9.html).

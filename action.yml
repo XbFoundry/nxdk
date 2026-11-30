@@ -15,17 +15,17 @@ inputs:
     description: HTTPS Pacman server URL or path to a local snapshot. Defaults to the target's packages release.
     default: ''
   sdk-revision:
-    description: Full Git commit SHA to check out. Defaults to the repository's SDK revision or the action ref.
+    description: Optional full Git commit SHA that the selected repository snapshot must match.
     default: ''
   msys2-install:
     description: Whitespace-separated list of additional MSYS2 packages to install on Windows.
     default: ''
 outputs:
   sdk-path:
-    description: Native path to the checked-out SDK.
+    description: Native path to the writable SDK directory.
     value: ${{ steps.setup.outputs.sdk-path }}
   sdk-revision:
-    description: Git commit checked out for the Xbox SDK.
+    description: Git commit recorded by the selected Xbox package snapshot.
     value: ${{ steps.setup.outputs.sdk-revision }}
   package-prefix:
     description: Native path to the isolated package installation prefix.
@@ -65,7 +65,6 @@ runs:
       env:
         ACTION_ROOT: ${{ github.action_path }}
         ACTION_REPOSITORY: ${{ github.action_repository }}
-        ACTION_REF: ${{ github.action_ref }}
         INPUT_XBOX_ARCH: ${{ inputs.xbox-arch }}
         INPUT_INSTALL: ${{ inputs.install }}
         INPUT_REPOSITORY: ${{ inputs.repository }}

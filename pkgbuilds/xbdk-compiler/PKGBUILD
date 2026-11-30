@@ -1,0 +1,20 @@
+pkgname=xbdk-compiler
+pkgver=${XBDK_SDK_VERSION:-0}
+pkgrel=1
+pkgdesc='Compiler, linker, and build environment wrappers for Xbox development'
+arch=('xbox')
+url='https://github.com/XbFoundry/xbdk'
+license=('CC0-1.0')
+options=(
+    '!strip'
+    '!debug'
+)
+
+package() {
+    local sdk=${XBDK_SOURCE_DIR:?Set XBDK_SOURCE_DIR to the xbdk checkout}
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    local tree=$prefix/share/xbdk/sdk
+
+    bash "$sdk/scripts/stage-sdk-source.sh" "$tree" bin
+    install -Dm644 "$sdk/LICENSES/CC0-1.0.txt" "$prefix/share/licenses/$pkgname/CC0-1.0.txt"
+}

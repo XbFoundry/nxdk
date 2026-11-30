@@ -1,0 +1,24 @@
+pkgname=libcxx
+pkgver=${XBDK_SDK_VERSION:-0}
+pkgrel=1
+pkgdesc='LLVM C++ standard library sources and headers for Xbox development'
+arch=('xbox')
+url='https://github.com/XboxDev/nxdk-libcxx'
+license=('Apache-2.0 WITH LLVM-exception')
+options=(
+    '!strip'
+    '!debug'
+)
+_commit=3111bbf75a5f89d382c7f3366a166b662d43048a
+source=("libcxx-$_commit.tar.gz::https://codeload.github.com/XboxDev/nxdk-libcxx/tar.gz/$_commit")
+sha256sums=('7e99ca4541feaa4952094667450b07bb5e028025dee53fd98f524e0a17037063')
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    local component=$prefix/share/xbdk/sdk/lib/libcxx
+    local upstream=$srcdir/nxdk-libcxx-$_commit
+
+    install -d "$component"
+    cp -R -t "$component" "$upstream"/{LICENSE.TXT,Makefile.nxdk,include,src}
+    install -Dm644 "$component/LICENSE.TXT" "$prefix/share/licenses/$pkgname/LICENSE.TXT"
+}
