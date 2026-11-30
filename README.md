@@ -180,17 +180,18 @@ Code Overview
 * `lib/xboxkrnl` - Header and import library for interfacing with the Xbox kernel.
 * `lib/xboxrt` - Miscellaneous functionality for debugging etc.
 * `pkgbuilds` - Recipes for Xbox packages.
-  * [`ffmpeg`](pkgbuilds/ffmpeg/)
-  * [`freetype`](pkgbuilds/freetype/)
-  * [`googletest`](pkgbuilds/googletest/)
-  * [`libjpeg-turbo`](pkgbuilds/libjpeg-turbo/)
-  * [`libpng`](pkgbuilds/libpng/)
-  * [`lwip`](pkgbuilds/lwip/)
-  * [`openssl`](pkgbuilds/openssl/)
-  * [`sdl`](pkgbuilds/sdl/)
-  * [`sdl_image`](pkgbuilds/sdl_image/)
-  * [`sdl_ttf`](pkgbuilds/sdl_ttf/)
-  * [`zlib`](pkgbuilds/zlib/)
+  * [`ffmpeg`](pkgbuilds/ffmpeg/) -
+    Decodes audio and video, reads media containers, scales video, and resamples audio for Xbox playback.
+  * [`freetype`](pkgbuilds/freetype/) - Rasterizes fonts for text rendering on Xbox, including through SDL_ttf.
+  * [`googletest`](pkgbuilds/googletest/) - Runs C++ unit tests and mocks on Xbox and in xemu.
+  * [`libjpeg-turbo`](pkgbuilds/libjpeg-turbo/) - Encodes and decodes JPEG images, including JPEG support for SDL_image.
+  * [`libpng`](pkgbuilds/libpng/) - Reads and writes PNG images, including PNG support for SDL_image.
+  * [`lwip`](pkgbuilds/lwip/) - Network stack for the Xbox based on lwIP.
+  * [`openssl`](pkgbuilds/openssl/) - Provides TLS and general-purpose cryptography for Xbox applications.
+  * [`sdl`](pkgbuilds/sdl/) - Xbox port of SDL3 for input, audio, and 2D graphics.
+  * [`sdl_image`](pkgbuilds/sdl_image/) - Loads images such as PNG and JPEG for SDL3 applications.
+  * [`sdl_ttf`](pkgbuilds/sdl_ttf/) - Xbox port of SDL_ttf for rendering TrueType and other fonts in SDL3 applications.
+  * [`zlib`](pkgbuilds/zlib/) - Compresses and decompresses DEFLATE data, including PNG image data through libpng.
 * `samples/` - Sample applications to get started.
 * `tools/cxbe` - Simple converter for PE executables to the Xbox executable format, from OpenXDK.
 * `tools/extract-xiso` - Generates and extracts ISO images compatible with the Xbox (and XQEMU).
