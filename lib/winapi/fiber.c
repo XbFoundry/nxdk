@@ -20,9 +20,11 @@ static CRITICAL_SECTION fls_lock;
 static thread_local fls_node_t fls_node;
 static LIST_ENTRY fls_nodes_list;
 static uint32_t fls_bitmap[FLS_MAXIMUM_AVAILABLE / 32];
+static uint32_t fls_releasing[FLS_MAXIMUM_AVAILABLE / 32];
 static PFLS_CALLBACK_FUNCTION fls_dtors[FLS_MAXIMUM_AVAILABLE];
 
-// Gets run by the CRT on startup.
+// WinMainCRTStartup returns outside ExitThread. The worker running main
+// registers later through WinapiThreadStartup.
 static __cdecl VOID fls_init (VOID)
 {
     InitializeCriticalSection(&fls_lock);
@@ -52,7 +54,7 @@ VOID fls_unregister_thread (VOID)
             continue;
         }
 
-        if (fls_bitmap[dwFlsIndex / 32] & (1 << (dwFlsIndex % 32))) {
+        if (fls_bitmap[dwFlsIndex / 32] & (UINT32_C(1) << (dwFlsIndex % 32))) {
             // This slot is allocated, if we have data, we must run a destructor
             if (fls_dtors[dwFlsIndex] != NULL && fls_node.slots[dwFlsIndex] != NULL) {
                 fls_dtors[dwFlsIndex](fls_node.slots[dwFlsIndex]);
@@ -70,12 +72,13 @@ DWORD FlsAlloc (PFLS_CALLBACK_FUNCTION lpCallback)
     EnterCriticalSection(&fls_lock);
 
     for (size_t i = 0; i < (FLS_MAXIMUM_AVAILABLE / 32); i++) {
-        if (fls_bitmap[i] == 0xFFFFFFFF) {
+        const uint32_t unavailable = fls_bitmap[i] | fls_releasing[i];
+        if (unavailable == UINT32_MAX) {
             continue;
         }
 
-        unsigned int index = __builtin_ctz(~fls_bitmap[i]);
-        fls_bitmap[i] |= (1 << index);
+        unsigned int index = __builtin_ctz(~unavailable);
+        fls_bitmap[i] |= UINT32_C(1) << index;
         retval = i * 32 + index;
         fls_dtors[retval] = lpCallback;
         break;
@@ -94,23 +97,26 @@ BOOL FlsFree (DWORD dwFlsIndex)
 
     EnterCriticalSection(&fls_lock);
 
-    if (fls_bitmap[dwFlsIndex / 32] & (1 << (dwFlsIndex % 32))) {
-        fls_bitmap[dwFlsIndex / 32] &= ~(1 << (dwFlsIndex % 32));
+    const DWORD word = dwFlsIndex / 32;
+    const uint32_t mask = UINT32_C(1) << (dwFlsIndex % 32);
+    if (fls_bitmap[word] & mask) {
+        fls_bitmap[word] &= ~mask;
+        // A destructor can call FlsAlloc while this thread owns fls_lock.
+        fls_releasing[word] |= mask;
 
-        // FlsFree needs to call destructors for all entries with this index -
-        // this includes entries set by other threads. We use the linked list
-        // to access their data.
-        if (fls_dtors[dwFlsIndex] != NULL) {
-            for (PLIST_ENTRY fls_it = fls_nodes_list.Flink; fls_it != &fls_nodes_list; fls_it = fls_it->Flink) {
-                fls_node_t *fls_node = CONTAINING_RECORD(fls_it, fls_node_t, listEntry);
-
-                if (fls_node->slots[dwFlsIndex] != NULL) {
-                    fls_dtors[dwFlsIndex](fls_node->slots[dwFlsIndex]);
-                }
+        const PFLS_CALLBACK_FUNCTION destructor = fls_dtors[dwFlsIndex];
+        fls_dtors[dwFlsIndex] = NULL;
+        for (PLIST_ENTRY entry = fls_nodes_list.Flink; entry != &fls_nodes_list; entry = entry->Flink) {
+            fls_node_t *node = CONTAINING_RECORD(entry, fls_node_t, listEntry);
+            if (destructor != NULL && node->slots[dwFlsIndex] != NULL) {
+                destructor(node->slots[dwFlsIndex]);
             }
+            node->slots[dwFlsIndex] = NULL;
         }
 
-        fls_dtors[dwFlsIndex] = NULL;
+        // An exit callback can free an index after its own thread was unregistered.
+        fls_node.slots[dwFlsIndex] = NULL;
+        fls_releasing[word] &= ~mask;
         retval = TRUE;
     } else {
         SetLastError(ERROR_INVALID_PARAMETER);

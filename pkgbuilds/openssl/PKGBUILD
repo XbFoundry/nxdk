@@ -1,0 +1,134 @@
+pkgname=openssl
+pkgver=4.1.0
+pkgrel=2
+pkgdesc='TLS and general-purpose cryptography libraries'
+arch=('xbox')
+url='https://www.openssl.org/'
+license=('Apache-2.0')
+makedepends=(
+    'clang'
+    'llvm'
+    'make'
+    'patch'
+    'perl'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+source=(
+    "https://github.com/openssl/openssl/releases/download/openssl-$pkgver/openssl-$pkgver.tar.gz"
+    '0001-nxdk-platform.patch'
+    '0002-nxdk-entropy.patch'
+    'nxdk-compat.h'
+    'dirent.h'
+    'stat.h'
+    'time.h'
+    'types.h'
+    'unistd.h'
+)
+sha256sums=(
+    '50c17baf54cb008f6ce42d50deb4b28050a1aad711636cabd4b241c7e90cc2fd'
+    '9a3d475e8d7a0f3261060ea7267abba41b18454a767150102a59c192aa9cfcca'
+    'e4b0111f90d29e4704b36cfbdb91a8d210d4c7147cf83fba82b2be710a066fdb'
+    '1d1b17c65bee072a0ed5538df0c0ec9ad399194e5835f9de408eec60858f0d59'
+    'd2987ce0216773add0e53bea0aba2ac497f0376aff8e036645c950af8106df87'
+    '5e893b97135956ca02d3d2549577d4c87d28068f9c070a86eea0dcb6a41e0185'
+    'db3eb9ff01b21410c679761482f3cd0b0cc74839c09161aa4116ed311504e75a'
+    '30fa39a1e7ca93be7fde75ea35a0ac6a9d43099ba33db79165b9bb1b61bcadff'
+    '695b8e62588a056268ccd14a1f65a4b03defe43bee34a28f0e4ace297949ed30'
+)
+
+prepare() {
+    cd "$srcdir/openssl-$pkgver"
+    patch -Np1 --fuzz=0 -i "$srcdir/0001-nxdk-platform.patch"
+    patch -Np1 --fuzz=0 -i "$srcdir/0002-nxdk-entropy.patch"
+    install -Dm644 -t nxdk "$srcdir/nxdk-compat.h" "$srcdir/dirent.h" "$srcdir/unistd.h"
+    install -Dm644 -t nxdk/sys "$srcdir/stat.h" "$srcdir/time.h" "$srcdir/types.h"
+}
+
+build() {
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    cd "$srcdir/openssl-$pkgver"
+
+    CC=nxdk-cc AR=llvm-ar RANLIB=llvm-ranlib \
+        CPPFLAGS="-U_WIN32 -UWIN32 -Inxdk -include nxdk/nxdk-compat.h" \
+        perl ./Configure linux-x86 \
+        --prefix="${XBOX_PREFIX:-/opt/xbfoundry/xbox}" \
+        --libdir=lib \
+        --with-rand-seed=getrandom \
+        no-shared \
+        no-apps \
+        no-tests \
+        no-asm \
+        no-comp \
+        no-quic \
+        no-ui-console \
+        no-ocsp \
+        no-srp \
+        no-pic \
+        no-async \
+        no-dso \
+        no-sock \
+        no-dgram \
+        no-posix-io \
+        no-autoload-config \
+        no-makedepend \
+        no-secure-memory \
+        no-thread-pool
+    make 'LIBS=libcrypto.a libssl.a' build_libs
+}
+
+check() {
+    cd "$srcdir/openssl-$pkgver"
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix libcrypto.a)
+    grep -q '^_EVP_Digest ' <<< "$symbols"
+    grep -q '^_RAND_seed ' <<< "$symbols"
+    symbols=$(llvm-nm --undefined-only --extern-only --format=posix libcrypto.a)
+    grep -q '^_getentropy ' <<< "$symbols"
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix libssl.a)
+    grep -q '^_SSL_CTX_new ' <<< "$symbols"
+    grep -q '^# *define OPENSSL_RAND_SEED_GETRANDOM' include/openssl/configuration.h
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    cd "$srcdir/openssl-$pkgver"
+    install -Dm644 -t "$prefix/include/openssl" include/openssl/*.h
+    install -Dm644 -t "$prefix/share/licenses/$pkgname" LICENSE.txt
+    install -d "$prefix/lib/pkgconfig"
+
+    local module libraries requires
+    for module in libcrypto libssl openssl; do
+        case $module in
+            libcrypto | libssl)
+                install -m644 "$module.a" "$prefix/lib/$module.lib"
+                libraries="\${libdir}/$module.lib"
+                requires=
+                if [[ $module == libssl ]]; then
+                    requires=libcrypto
+                fi
+                ;;
+            openssl)
+                libraries=
+                requires='libssl libcrypto'
+                ;;
+        esac
+        cat > "$prefix/lib/pkgconfig/$module.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: $module
+Description: $pkgdesc
+Version: $pkgver
+Requires: $requires
+Libs: $libraries
+Cflags: -I\${includedir}
+EOF
+    done
+}
