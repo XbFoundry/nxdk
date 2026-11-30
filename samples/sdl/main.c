@@ -15,7 +15,6 @@
 #include <hal/video.h>
 #include <windows.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include "string.h"
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
@@ -184,7 +183,8 @@ static const int SCREEN_HEIGHT = 480;
 #define NUM_SPRITES 10
 #define MAX_SPEED   5
 
-static SDL_Rect *positions, *velocities;
+static SDL_Rect positions[NUM_SPRITES];
+static SDL_Rect velocities[NUM_SPRITES];
 
 static SDL_Texture *LoadSprite(SDL_Renderer *renderer)
 {
@@ -280,27 +280,25 @@ void demo(void)
         printSDLErrorAndReboot();
     }
 
-    /* Allocate memory for the sprite info */
-    SDL_GetWindowSize(window, &window_w, &window_h);
-    SDL_GetTextureSize(sprite, &sprite_w, &sprite_h);
-    positions = (SDL_Rect *)SDL_malloc(NUM_SPRITES * sizeof(SDL_Rect));
-    velocities = (SDL_Rect *)SDL_malloc(NUM_SPRITES * sizeof(SDL_Rect));
-    if (!positions || !velocities) {
-        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Out of memory!\n");
+    if (!SDL_GetWindowSize(window, &window_w, &window_h) ||
+        !SDL_GetTextureSize(sprite, &sprite_w, &sprite_h)) {
         SDL_Quit();
         printSDLErrorAndReboot();
+        return;
     }
 
+    const int x_range = SDL_max(1, window_w - (int)sprite_w);
+    const int y_range = SDL_max(1, window_h - (int)sprite_h);
     for (i = 0; i < NUM_SPRITES; ++i) {
-        positions[i].x = rand() * (i + 1) % (window_w - (int)sprite_w);
-        positions[i].y = rand() * (i + 1) % (window_h - (int)sprite_h);
+        positions[i].x = SDL_rand(x_range);
+        positions[i].y = SDL_rand(y_range);
         positions[i].w = sprite_w;
         positions[i].h = sprite_h;
         velocities[i].x = 0;
         velocities[i].y = 0;
         while (!velocities[i].x && !velocities[i].y) {
-            velocities[i].x = (rand() * (i + 1) % (MAX_SPEED * 2 + 1)) - MAX_SPEED;
-            velocities[i].y = (rand() * (i + 1) % (MAX_SPEED * 2 + 1)) - MAX_SPEED;
+            velocities[i].x = SDL_rand(MAX_SPEED * 2 + 1) - MAX_SPEED;
+            velocities[i].y = SDL_rand(MAX_SPEED * 2 + 1) - MAX_SPEED;
         }
     }
 
