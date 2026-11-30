@@ -15,6 +15,8 @@ if (( $# == 2 )) && [[ -n ${XBOX_BUILD_CONTEXT:-} ]]; then
     sdk_context=$XBOX_BUILD_CONTEXT
 else
     sdk_context=$(bash "$repo_root/scripts/sdk-build-context.sh" "$sdk_dir")
+    sdk_version=$(bash "$repo_root/scripts/sdk-build-context.sh" "$sdk_dir" --version)
+    export XBDK_SDK_VERSION=$sdk_version
 fi
 export "$sdk_variable=$sdk_dir"
 export XBOX_ARCH=$target

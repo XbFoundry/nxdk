@@ -1,0 +1,42 @@
+pkgname=xbdk
+pkgver=${XBDK_SDK_VERSION:-0}
+pkgrel=1
+pkgdesc='Software development kit for building original Xbox applications'
+arch=('xbox')
+url='https://github.com/XbFoundry/xbdk'
+license=(
+    'Apache-2.0'
+    'BSD-3-Clause'
+    'CC0-1.0'
+    'GPL-2.0-or-later'
+    'LicenseRef-NVIDIA-CG'
+    'MIT'
+    'NCSA'
+)
+depends=(
+    "libcxx=$pkgver"
+    "pdclib=$pkgver"
+    "xbdk-compiler=$pkgver"
+)
+options=(
+    '!strip'
+    '!debug'
+)
+
+package() {
+    local sdk=${NXDK_DIR:?Set NXDK_DIR to the xbdk checkout}
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    local tree=$prefix/share/xbdk/sdk
+
+    mkdir -p -- "$tree"
+    git -C "$sdk" archive HEAD -- LICENSES Makefile lib share tools \
+        scripts/prepare-sdk.sh \
+        ':!lib/libcxx' ':!lib/pdclib' ':!tools/extract-xiso' | tar -x -C "$tree"
+    bash "$sdk/scripts/stage-sdk-submodule.sh" tools/extract-xiso "$tree/tools/extract-xiso"
+    install -d "$prefix/share/licenses/$pkgname"
+    install -m644 "$tree"/LICENSES/* "$prefix/share/licenses/$pkgname/"
+    install -m644 "$tree/tools/extract-xiso/LICENSE.TXT" \
+        "$prefix/share/licenses/$pkgname/extract-xiso-LICENSE.TXT"
+    install -m755 "$tree/scripts/prepare-sdk.sh" "$prefix/share/xbdk/prepare-sdk.sh"
+    rm -r -- "$tree/scripts"
+}

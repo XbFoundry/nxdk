@@ -58,7 +58,7 @@ under `$pkgdir$XBOX_PREFIX`. The original Xbox package prefix is `/opt/xbfoundry
 
 On Arch Linux, install the SDK build prerequisites and put
 `build-pacman-repo` on `PATH`. Initialize the SDK submodules and build as an
-unprivileged user.
+unprivileged user from a checkout with full Git history.
 
 ```sh
 git submodule update --init --recursive
@@ -80,7 +80,7 @@ set the `PACMAN_SIGNING_PRIVATE_KEY` secret and the
 `PACMAN_SIGNING_PASSPHRASE` secret if the key requires a passphrase.
 
 The package workflow rebuilds all packages when the SDK fingerprint changes
-and publishes them after the xemu tests pass. With the same SDK fingerprint,
+and publishes them after the installed SDK and xemu tests pass. With the same SDK fingerprint,
 the builder reuses packages whose recipes are unchanged. Bump the affected
 recipes' `pkgrel` when existing installations should upgrade to the rebuild.
 
@@ -110,6 +110,28 @@ projects can request package modules with `NXDK_PACKAGES`.
 See the [lwIP package documentation](pkgbuilds/lwip/README.md) for Xbox networking.
 See the [USB package documentation](pkgbuilds/libusbohci/README.md) for Xbox USB support and class-driver options.
 See the [SDL package documentation](pkgbuilds/sdl/README.md) for the SDL samples and migration guidance.
+
+### Install and use the SDK
+
+Install `xbdk` alongside any optional Xbox library packages. Pacman resolves
+the matching `pdclib`, `libcxx`, and `xbdk-compiler` dependencies. Install the
+host prerequisites listed above on Windows (MSYS2 UCRT64), macOS, or Linux.
+The installed SDK includes the pinned extract-xiso sources. The SDK builds
+extract-xiso on the host when a project requests an ISO.
+
+```sh
+bash scripts/xbdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/xbox.conf" -Syu xbdk zlib
+export XBOX_PACKAGE_PREFIX="$PWD/.work/packages/opt/xbfoundry/xbox"
+export NXDK_DIR="$PWD/.work/sdk"
+bash "$XBOX_PACKAGE_PREFIX/share/xbdk/prepare-sdk.sh" "$NXDK_DIR"
+eval "$("$NXDK_DIR/bin/activate" -s)"
+```
+
+The preparation script copies the installed SDK to a new writable directory
+without spaces so Make can build the Xbox runtime and host tools there.
+After upgrading the SDK packages, prepare a new directory from the updated
+installation. A project can include `$(NXDK_DIR)/Makefile` and build with
+`make` as it would with a source checkout.
 
 ### Set up GitHub Actions
 

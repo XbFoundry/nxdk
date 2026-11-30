@@ -1,0 +1,22 @@
+pkgname=xbdk-compiler
+pkgver=${XBDK_SDK_VERSION:-0}
+pkgrel=1
+pkgdesc='Compiler, linker, and build environment wrappers for Xbox development'
+arch=('xbox')
+url='https://github.com/XbFoundry/xbdk'
+license=('CC0-1.0')
+options=(
+    '!strip'
+    '!debug'
+)
+
+package() {
+    local sdk=${NXDK_DIR:?Set NXDK_DIR to the xbdk checkout}
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    local tree=$prefix/share/xbdk/sdk
+
+    mkdir -p -- "$tree"
+    git -C "$sdk" archive HEAD -- bin LICENSES/CC0-1.0.txt | tar -x -C "$tree"
+    install -Dm644 "$tree/LICENSES/CC0-1.0.txt" "$prefix/share/licenses/$pkgname/CC0-1.0.txt"
+    rm -r -- "$tree/LICENSES"
+}
