@@ -15,7 +15,7 @@ under that configuration. It does not establish the entropy rate of the source.
 Install `jitterentropy` and `openssl`, then add both modules to your Xbox build.
 For Makefile projects, add `jitterentropy openssl` to `NXDK_PACKAGES`.
 After validating the source for your target, register the callback before any
-use of OpenSSL, and check both registration and seed generation for errors.
+use of OpenSSL and verify that it can generate random bytes.
 
 ```c
 #include <nxdk/entropy.h>
@@ -24,7 +24,9 @@ use of OpenSSL, and check both registration and seed generation for errors.
 
 int initialize_crypto(void)
 {
-    return nxSetEntropySource(nxJitterEntropy) == 0 && RAND_poll() == 1;
+    unsigned char probe;
+    return nxSetEntropySource(nxJitterEntropy) == 0 &&
+           RAND_bytes(&probe, sizeof(probe)) == 1;
 }
 ```
 
