@@ -56,7 +56,8 @@ jobs:
 
       - name: Check Bash syntax and test xemu JUnit parser
         run: |
-          for script in scripts/*.sh targets/*.conf containers/*/*.sh tests/googletest/run-in-xemu.sh; do
+          for script in scripts/*.sh targets/*.conf containers/*/*.sh \
+            tests/googletest/run-in-xemu.sh tests/installed-sdk/build.sh; do
             bash -n "$script"
           done
           python -B tests/test_xemu_runner.py

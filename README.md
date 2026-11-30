@@ -80,9 +80,11 @@ set the `PACMAN_SIGNING_PRIVATE_KEY` secret and the
 `PACMAN_SIGNING_PASSPHRASE` secret if the key requires a passphrase.
 
 The package workflow rebuilds all packages when the SDK fingerprint changes
-and publishes them after the installed SDK and xemu tests pass. With the same SDK fingerprint,
-the builder reuses packages whose recipes are unchanged. Bump the affected
-recipes' `pkgrel` when existing installations should upgrade to the rebuild.
+and publishes them after the installed SDK and xemu tests pass. With the same
+SDK fingerprint, the builder reuses packages whose recipes are unchanged. The
+SDK and its components share a version that advances with SDK source changes.
+Bump the affected recipes' `pkgrel` for packaging-only updates that should
+reach existing installations.
 
 For the unsigned release, save the following as `.work/xbox.conf`.
 

@@ -1,7 +1,7 @@
 pkgname=xbdk
 pkgver=${XBDK_SDK_VERSION:-0}
 pkgrel=1
-pkgdesc='Software development kit for building original Xbox applications'
+pkgdesc='Software development kit for building Xbox applications'
 arch=('xbox')
 url='https://github.com/XbFoundry/xbdk'
 license=(
