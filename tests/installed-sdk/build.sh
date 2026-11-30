@@ -19,5 +19,5 @@ cd -- "$work"
 make -j 4
 "$NXDK_DIR/tools/extract-xiso/build/extract-xiso" -l installed-sdk.iso > iso-contents.txt
 grep -F 'default.xbe' iso-contents.txt
-test ! -e "$XBOX_PACKAGE_PREFIX/share/xbdk/sdk/lib/libpdclib.lib"
-test ! -d "$XBOX_PACKAGE_PREFIX/share/xbdk/sdk/tools/extract-xiso/build"
+[[ ! -e $XBOX_PACKAGE_PREFIX/share/xbdk/sdk/lib/libpdclib.lib ]]
+[[ ! -d $XBOX_PACKAGE_PREFIX/share/xbdk/sdk/tools/extract-xiso/build ]]
