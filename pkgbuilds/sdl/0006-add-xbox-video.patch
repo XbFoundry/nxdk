@@ -5,8 +5,8 @@ Support the Xbox framebuffer, encoder mode changes, and the SDL event pump.
 The backend was adapted from
 Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
 
-Encoder mode preservation, resize synchronization, and pumping the
-USB callback were added in response to https://github.com/XbFoundry/xbdk/pull/9#issuecomment-7265952918.
+Encoder mode preservation, resize synchronization, and USB event pumping
+are based on Sunshine-client's Xbox SDL port.
 
 diff --git a/src/nxdk/video/SDL_xboxvideo.c b/src/nxdk/video/SDL_xboxvideo.c
 new file mode 100644
