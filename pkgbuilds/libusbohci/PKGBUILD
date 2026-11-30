@@ -1,0 +1,114 @@
+pkgname=libusbohci
+pkgver=0.r24.6a0c5fe
+pkgrel=1
+pkgdesc='USB host library with the Xbox OHCI and XID integration'
+arch=('xbox')
+url='https://github.com/XboxDev/libusbohci'
+license=(
+    'Apache-2.0'
+    'MIT'
+)
+makedepends=(
+    'clang'
+    'llvm'
+    'make'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+_usbh_commit=6a0c5fefbcd9db53f4a27ee10df99f93d5bce745
+_classes=(
+    'cdc'
+    'hid'
+    'msc'
+    'uac'
+    'uvc'
+)
+source=(
+    "libusbohci-$_usbh_commit.tar.gz::https://codeload.github.com/XboxDev/libusbohci/tar.gz/$_usbh_commit"
+    'libusbohci.mk'
+    'LICENSE.xid'
+)
+sha256sums=(
+    '2f1703c9367a032bc1c6ef7ab1792cf3eaac83e699b45906e9aab31fd6a5b791'
+    'af7316850edcf3c244e87e55010af0ccde2a912fe43d31ab2fbb629a4fc4e7a9'
+    'fb5651daa92f82109e91f4d1a05af657aa75cdbf0e761651e783fbf5dd78ad99'
+)
+
+build() {
+    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    make -f "$srcdir/libusbohci.mk" USB_DIR="$srcdir/libusbohci-$_usbh_commit" CFLAGS=-O2
+}
+
+check() {
+    local class symbol
+    local -A init_symbols=(
+        [cdc]=_usbh_cdc_init
+        [hid]=_usbh_hid_init
+        [msc]=_usbh_umas_init
+        [uac]=_usbh_uac_init
+        [uvc]=_usbh_uvc_init
+    )
+
+    llvm-nm --defined-only --extern-only --format=posix "$srcdir/nxdk_usb.lib" > core-symbols.txt
+    for symbol in _usbh_core_init _usbh_core_deinit _usbh_pooling_hubs _usbh_xid_init; do
+        if ! grep -q "^$symbol " core-symbols.txt; then
+            printf 'USB core archive is missing %s\n' "$symbol" >&2
+            return 1
+        fi
+    done
+    for class in "${_classes[@]}"; do
+        symbol=${init_symbols[$class]}
+        llvm-nm --defined-only --extern-only --format=posix "$srcdir/nxdk_usb_$class.lib" > class-symbols.txt
+        if ! grep -q "^$symbol " class-symbols.txt; then
+            printf 'USB %s archive is missing %s\n' "$class" "$symbol" >&2
+            return 1
+        fi
+    done
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    local usb_dir=$srcdir/libusbohci-$_usbh_commit
+    local xbox_usb=$NXDK_DIR/lib/usb/libusbohci_xbox
+    local licenses=$prefix/share/licenses/$pkgname
+    local class
+
+    install -Dm644 "$srcdir/nxdk_usb.lib" "$prefix/lib/nxdk_usb.lib"
+    install -Dm644 -t "$prefix/include/usb/libusbohci/inc" "$usb_dir"/inc/*.h
+    install -Dm644 -t "$prefix/include/usb/libusbohci_xbox" "$xbox_usb"/{usbh_config_xbox,xid_driver}.h
+    install -Dm644 "$usb_dir/LICENSE.txt" "$licenses/LICENSE.txt"
+    install -Dm644 "$usb_dir/DISCLAIMER.md" "$licenses/DISCLAIMER.md"
+    install -Dm644 "$srcdir/LICENSE.xid" "$licenses/LICENSE.xid"
+
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/$pkgname.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: libusbohci
+Description: $pkgdesc
+Version: $pkgver
+Libs: \${libdir}/nxdk_usb.lib
+Cflags: -I\${includedir} -I\${includedir}/usb/libusbohci/inc -I\${includedir}/usb/libusbohci_xbox -DUSBH_USE_EXTERNAL_CONFIG=\\"usbh_config_xbox.h\\"
+EOF
+
+    for class in "${_classes[@]}"; do
+        install -Dm644 "$srcdir/nxdk_usb_$class.lib" "$prefix/lib/nxdk_usb_$class.lib"
+        cat > "$prefix/lib/pkgconfig/$pkgname-$class.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+
+Name: libusbohci ${class^^}
+Description: ${class^^} USB class driver
+Version: $pkgver
+Requires: libusbohci
+Libs: \${libdir}/nxdk_usb_$class.lib
+EOF
+    done
+}

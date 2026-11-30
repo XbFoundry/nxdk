@@ -27,4 +27,4 @@ before initializing SDL joystick or gamepad support. The first callback register
 the driver after USB and XID startup and before device enumeration. The second
 drains reports on the main thread when SDL pumps events with video initialized.
 Either callback is optional. Use `NXDK_USB_ENABLE_HID=y` if the application uses
-xbdk's boot HID driver.
+xbdk's boot HID driver from the [USB package](../libusbohci/README.md).

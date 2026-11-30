@@ -1,6 +1,6 @@
 pkgname=sdl
 pkgver=3.4.20
-pkgrel=2
+pkgrel=3
 pkgdesc='SDL multimedia library for graphics, audio, and input'
 arch=('xbox')
 url='https://github.com/libsdl-org/SDL'
@@ -8,11 +8,13 @@ license=(
     'MIT'
     'Zlib'
 )
+depends=('libusbohci')
 makedepends=(
     'clang'
     'llvm'
     'make'
     'patch'
+    'pkgconf'
 )
 options=(
     'staticlibs'
@@ -64,7 +66,7 @@ prepare() {
 
 build() {
     CFLAGS=-O2 PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH" \
-        make --no-print-directory -C "$srcdir/SDL3-$pkgver" -f Makefile.nxdk libSDL3.lib
+        make --no-print-directory -C "$srcdir/SDL3-$pkgver" -f Makefile.nxdk NXDK_PACKAGES=libusbohci libSDL3.lib
 }
 
 check() {
@@ -103,6 +105,7 @@ includedir=\${prefix}/include
 Name: SDL3
 Description: $pkgdesc
 Version: $pkgver
+Requires: libusbohci
 Libs: \${libdir}/libSDL3.lib
 Cflags: -I\${includedir}
 EOF

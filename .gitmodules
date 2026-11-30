@@ -17,6 +17,3 @@
 	path = lib/libcxx
 	url = https://github.com/XboxDev/nxdk-libcxx.git
 	branch = nxdk
-[submodule "lib/usb/libusbohci"]
-	path = lib/usb/libusbohci
-	url = https://github.com/XboxDev/libusbohci.git

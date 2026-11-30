@@ -88,7 +88,10 @@ else ifeq ($(shell $(NXDK_PKG_CONFIG) --exists lwip && echo lwip),)
 $(error Install the lwip Xbox package and set XBOX_PACKAGE_PREFIX to its installation prefix)
 endif
 
-NXDK_PACKAGE_MODULES := $(strip $(NXDK_PACKAGES) $(if $(NXDK_SDL),sdl3) $(filter-out $(NXDK_PACKAGES),$(NXDK_LWIP_MODULE)))
+include $(NXDK_DIR)/lib/usb/Makefile
+
+NXDK_DEFAULT_MODULES := $(NXDK_LWIP_MODULE) $(NXDK_USB_MODULES)
+NXDK_PACKAGE_MODULES := $(strip $(NXDK_PACKAGES) $(if $(NXDK_SDL),sdl3) $(filter-out $(NXDK_PACKAGES),$(NXDK_DEFAULT_MODULES)))
 ifneq ($(NXDK_PACKAGE_MODULES),)
 NXDK_PACKAGE_CFLAGS := $(shell $(NXDK_PKG_CONFIG) --cflags $(NXDK_PACKAGE_MODULES))
 NXDK_CFLAGS += $(NXDK_PACKAGE_CFLAGS)
