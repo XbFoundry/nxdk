@@ -18,8 +18,8 @@ HMODULE GetModuleHandleA (LPCSTR lpModuleName);
 FARPROC GetProcAddress (HMODULE hModule, LPCSTR lpProcName);
 
 #ifndef UNICODE
-#define LoadLibraryEx LoadLibraryExA
-#define LoadLibrary   LoadLibraryA
+#define LoadLibraryEx   LoadLibraryExA
+#define LoadLibrary     LoadLibraryA
 #define GetModuleHandle GetModuleHandleA
 #else
 #error nxdk does not support the Unicode API
