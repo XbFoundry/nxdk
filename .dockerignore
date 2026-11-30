@@ -1,7 +1,5 @@
 **/.git
 .work/
-tools/cg/mac
-tools/cg/win
 **/*.obj
 **/*.d
 **/*.lib
