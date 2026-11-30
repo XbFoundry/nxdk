@@ -1,6 +1,7 @@
 **/.git
 .work/
-tools/cg/mac
-tools/cg/win
-lib/libcxx/test
+**/*.obj
+**/*.d
+**/*.lib
+tools/extract-xiso/build
 samples/

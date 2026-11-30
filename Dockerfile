@@ -21,8 +21,15 @@ RUN curl --proto '=https' --proto-redir '=https' --retry 3 --retry-all-errors -f
 COPY Makefile /sdk/Makefile
 COPY bin/ /sdk/bin/
 COPY lib/ /sdk/lib/
+COPY LICENSES/ /sdk/LICENSES/
+COPY share/ /sdk/share/
+COPY tools/ /sdk/tools/
 COPY scripts/ /sdk/scripts/
 COPY targets/ /sdk/targets/
+COPY pkgbuilds/libcxx/ /sdk/pkgbuilds/libcxx/
+COPY pkgbuilds/pdclib/ /sdk/pkgbuilds/pdclib/
+COPY pkgbuilds/xbdk-compiler/ /sdk/pkgbuilds/xbdk-compiler/
+COPY pkgbuilds/xbdk/ /sdk/pkgbuilds/xbdk/
 COPY pkgbuilds/zlib/ /sdk/pkgbuilds/zlib/
 COPY pkgbuilds/lwip/ /sdk/pkgbuilds/lwip/
 COPY pkgbuilds/libusbohci/ /sdk/pkgbuilds/libusbohci/
@@ -39,16 +46,18 @@ RUN useradd --create-home packager \
     && runuser -u packager -- env XBOX_BUILD_CONTEXT=docker MAKEFLAGS="-j$(nproc)" bash scripts/build-repo.sh xbox /build/repository \
     && printf '%s\n' '[options]' 'Architecture = xbox' 'SigLevel = Never' \
         '[xbox]' 'Server = file:///build/repository' > /tmp/pacman-xbox.conf \
-    && bash scripts/xbdk-pacman.sh /packages /tmp/pacman-xbox.conf -Sy --noconfirm libusbohci lwip sdl_image sdl_ttf
+    && bash scripts/xbdk-pacman.sh /packages /tmp/pacman-xbox.conf -Sy --noconfirm xbdk libusbohci lwip sdl_image sdl_ttf
 
 FROM scratch AS xbox-packages
 COPY --from=xbox-package-builder /packages/opt/xbfoundry/xbox/ /
 
 FROM ghcr.io/xboxdev/nxdk-buildbase:git-d43557df AS builder
 
-COPY ./ /usr/src/nxdk/
 COPY --from=xbox-packages / /opt/xbfoundry/xbox/
 ENV NXDK_DIR=/usr/src/nxdk XBOX_PACKAGE_PREFIX=/opt/xbfoundry/xbox
+RUN mkdir -p "$(dirname "$NXDK_DIR")" \
+    && sh "$XBOX_PACKAGE_PREFIX/share/xbdk/prepare-sdk.sh" "$NXDK_DIR"
+COPY docker_entry.sh /usr/src/nxdk/
 WORKDIR /usr/src/nxdk
 RUN make tools -j"$(nproc)"
 ARG buildparams

@@ -9,11 +9,3 @@
 [submodule "tools/extract-xiso"]
 	path = tools/extract-xiso
 	url = https://github.com/XboxDev/extract-xiso.git
-[submodule "lib/pdclib"]
-	path = lib/pdclib
-	url = https://github.com/XboxDev/nxdk-pdclib.git
-	branch = nxdk
-[submodule "lib/libcxx"]
-	path = lib/libcxx
-	url = https://github.com/XboxDev/nxdk-libcxx.git
-	branch = nxdk

@@ -6,6 +6,7 @@ arch=('xbox')
 url='https://github.com/google/googletest'
 license=('BSD-3-Clause')
 makedepends=(
+    'xbdk'
     'clang'
     'llvm'
     'patch'
@@ -38,7 +39,7 @@ prepare() {
 }
 
 build() {
-    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
     cd "$srcdir/googletest-$pkgver"
     local library component source_file
     for library in "${_libraries[@]}"; do

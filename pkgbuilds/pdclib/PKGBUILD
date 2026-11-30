@@ -1,0 +1,25 @@
+pkgname=pdclib
+pkgver=${XBDK_SDK_VERSION:-0}
+pkgrel=1
+pkgdesc='PDCLib C standard library sources and headers for Xbox development'
+arch=('xbox')
+url='https://github.com/XboxDev/nxdk-pdclib'
+license=('CC0-1.0')
+options=(
+    '!strip'
+    '!debug'
+)
+_commit=9d257524e20e3e1ac90163b37f07702053e36321
+source=("pdclib-$_commit.tar.gz::https://codeload.github.com/XboxDev/nxdk-pdclib/tar.gz/$_commit")
+sha256sums=('a00af1fdd3b28213206437743725445373424cbed6c28c6fe2bad9eab6a8c0e8')
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    local component=$prefix/share/xbdk/sdk/lib/pdclib
+    local upstream=$srcdir/nxdk-pdclib-$_commit
+
+    install -d "$component/platform"
+    cp -R -t "$component" "$upstream"/{COPYING.CC0,functions,include}
+    cp -R -t "$component/platform" "$upstream/platform/xbox"
+    install -Dm644 "$component/COPYING.CC0" "$prefix/share/licenses/$pkgname/COPYING.CC0"
+}

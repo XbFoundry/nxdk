@@ -6,6 +6,7 @@ arch=('xbox')
 url='https://www.openssl.org/'
 license=('Apache-2.0')
 makedepends=(
+    'xbdk'
     'clang'
     'llvm'
     'make'
@@ -51,7 +52,7 @@ prepare() {
 }
 
 build() {
-    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
     cd "$srcdir/openssl-$pkgver"
 
     CC=nxdk-cc AR=llvm-ar RANLIB=llvm-ranlib \

@@ -6,6 +6,7 @@ arch=('xbox')
 url='https://ffmpeg.org/'
 license=('LGPL-2.1-or-later')
 makedepends=(
+    'xbdk'
     'clang'
     'lld'
     'llvm'
@@ -47,7 +48,7 @@ prepare() {
 }
 
 build() {
-    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
     # Configure links target executables to probe the SDK, without running them.
     make --no-print-directory -f "$NXDK_DIR/Makefile" \
         "$NXDK_DIR/lib/libpdclib.lib" "$NXDK_DIR/lib/libxboxrt.lib" \

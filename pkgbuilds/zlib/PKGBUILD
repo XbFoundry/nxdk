@@ -6,6 +6,7 @@ arch=('xbox')
 url='https://github.com/madler/zlib'
 license=('Zlib')
 makedepends=(
+    'xbdk'
     'clang'
     'llvm'
     'make'
@@ -31,7 +32,7 @@ prepare() {
 }
 
 build() {
-    export PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH"
+    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
     CFLAGS=-O2 make -f "$srcdir/zlib.mk" ZLIB_DIR="$srcdir/zlib-$pkgver" libzlib.lib
 }
 

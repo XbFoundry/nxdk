@@ -4,5 +4,29 @@
 
 # SPDX-FileCopyrightText: 2021 Stefan Schmidt
 
-llvm-lib \
-    "$@"
+case "$(uname -s):${1:-}" in
+    MINGW*:-out:*) ;;
+    *) exec llvm-lib "$@" ;;
+esac
+
+# Use a response file for the SDK Makefile's archive commands. Other llvm-lib
+# invocations keep their normal argument handling through MSYS2.
+for argument do
+    case "$argument" in
+        -out:*|*.obj) ;;
+        *) exec llvm-lib "$@" ;;
+    esac
+done
+
+set -e
+output=$(cygpath -am -- "${1#-out:}")
+shift
+response=$(mktemp)
+trap 'rm -f -- "$response"' EXIT
+native_response=$(cygpath -am -- "$response")
+objects=$(printf '%s\n' "$@" | cygpath -am -f -)
+{
+    printf '"-out:%s"\n' "$output"
+    printf '%s\n' "$objects" | sed 's/.*/"&"/'
+} > "$response"
+MSYS2_ARG_CONV_EXCL='*' llvm-lib "@$native_response"

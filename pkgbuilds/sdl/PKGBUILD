@@ -10,6 +10,7 @@ license=(
 )
 depends=('libusbohci')
 makedepends=(
+    'xbdk'
     'clang'
     'llvm'
     'make'
@@ -65,7 +66,7 @@ prepare() {
 }
 
 build() {
-    CFLAGS=-O2 PATH="${NXDK_DIR:?Set NXDK_DIR to the XbFoundry/xbdk checkout for this build}/bin:$PATH" \
+    CFLAGS=-O2 PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH" \
         make --no-print-directory -C "$srcdir/SDL3-$pkgver" -f Makefile.nxdk NXDK_PACKAGES=libusbohci libSDL3.lib
 }
 
