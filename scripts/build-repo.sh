@@ -57,6 +57,7 @@ EOF
 # Stage the SDK dependencies before the SDK and the SDK before its consumers.
 sdk_dependencies=$(
     cd -- "$repo_root/$recipe_dir/$sdk_package"
+    depends=()
     # shellcheck source=/dev/null
     source ./PKGBUILD
     printf '%s\n' "${depends[@]%%[<=>]*}"
