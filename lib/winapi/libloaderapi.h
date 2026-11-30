@@ -14,11 +14,13 @@ extern "C" {
 HMODULE LoadLibraryExA (LPCSTR lpLibFileName, HANDLE hFile, DWORD dwFlags);
 HMODULE LoadLibraryA (LPCSTR lpLibFileName);
 BOOL FreeLibrary (HMODULE hLibModule);
+HMODULE GetModuleHandleA (LPCSTR lpModuleName);
 FARPROC GetProcAddress (HMODULE hModule, LPCSTR lpProcName);
 
 #ifndef UNICODE
 #define LoadLibraryEx LoadLibraryExA
 #define LoadLibrary   LoadLibraryA
+#define GetModuleHandle GetModuleHandleA
 #else
 #error nxdk does not support the Unicode API
 #endif

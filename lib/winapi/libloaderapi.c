@@ -52,8 +52,8 @@ static PIMAGE_EXPORT_DIRECTORY find_edataxb (void)
 
 FARPROC GetProcAddress (HMODULE hModule, LPCSTR lpProcName)
 {
-    if (hModule == NULL) {
-        // When no dll handle is given, the symbol gets looked up in the main module
+    if (hModule == NULL || hModule == (HMODULE)CURRENT_XBE_HEADER) {
+        // Keep supporting callers that pass NULL for the main module.
 
         PIMAGE_EXPORT_DIRECTORY exportdir = find_edataxb();
         if (!exportdir) {

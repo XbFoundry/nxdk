@@ -1,12 +1,9 @@
 Subject: Recognize NXDK and use its stdio
 
-NXDK uses PDCLib streams without POSIX descriptors. Add a platform
-definition and have SDL keep the stdio operations provided by the SDK.
-Avoid MSVC-only headers in code compiled against PDCLib.
+Define the platform, keep SDL on PDCLib stdio, and include the port license.
 
-The NXDK build configuration and support functions are adapted from
-Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
-The port license covers the Xbox code added by this patch series.
+Adapted from Ryzee119/nxdk-sdl3 at
+62455b72ac80d318961c05c1230ffcb471e9f2d4. Source notices are retained.
 
 diff --git a/include/SDL3/SDL_platform_defines.h b/include/SDL3/SDL_platform_defines.h
 index 7963149..020a50f 100644
@@ -168,10 +165,10 @@ index 0000000..eab46e3
 +SOFTWARE.
 diff --git a/src/nxdk/SDL_build_config.h b/src/nxdk/SDL_build_config.h
 new file mode 100644
-index 0000000..633cad5
+index 0000000..36ad847
 --- /dev/null
 +++ b/src/nxdk/SDL_build_config.h
-@@ -0,0 +1,144 @@
+@@ -0,0 +1,142 @@
 +// SPDX-License-Identifier: CC0-1.0
 +// SPDX-FileCopyrightText: 2025 Ryan Wendland
 +
@@ -186,8 +183,6 @@ index 0000000..633cad5
 +
 +#include <SDL3/SDL_platform_defines.h>
 +#include <windows.h>
-+
-+HMODULE GetModuleHandle(LPCSTR lpModuleName);
 +int WIN_SetError(const char *prefix);
 +
 +// Use sync locks for spinlocks
@@ -316,64 +311,3 @@ index 0000000..633cad5
 +#define SDL_VIDEO_RENDER_XGU 1
 +
 +#endif /* SDL_build_config_nxdk_h_ */
-diff --git a/src/nxdk/helper.c b/src/nxdk/helper.c
-new file mode 100644
-index 0000000..23be25a
---- /dev/null
-+++ b/src/nxdk/helper.c
-@@ -0,0 +1,14 @@
-+// SPDX-License-Identifier: MIT
-+// SPDX-FileCopyrightText: 2025 Ryan Wendland
-+
-+#include <SDL3/SDL.h>
-+#include <windows.h>
-+
-+int WIN_SetError(const char *prefix)
-+{
-+    DWORD error = GetLastError();
-+    char buffer[256];
-+    SDL_snprintf(buffer, sizeof(buffer), "Error: %s: Code: %lu", (prefix) ? prefix : "", error);
-+    SDL_SetError("%s", buffer);
-+    return -1;
-+}
-diff --git a/src/nxdk/stubs.c b/src/nxdk/stubs.c
-new file mode 100644
-index 0000000..9246833
---- /dev/null
-+++ b/src/nxdk/stubs.c
-@@ -0,0 +1,35 @@
-+// SPDX-License-Identifier: MIT
-+// SPDX-FileCopyrightText: 2025 Ryan Wendland
-+
-+#include <SDL3/SDL.h>
-+#include <windows.h>
-+
-+HMODULE GetModuleHandle(LPCSTR lpModuleName) {
-+    return NULL;
-+}
-+
-+void SDL_InitSteamVirtualGamepadInfo(void)
-+{
-+
-+}
-+
-+bool SDL_SteamVirtualGamepadEnabled(void)
-+{
-+    return false;
-+}
-+
-+void SDL_QuitSteamVirtualGamepadInfo(void)
-+{
-+
-+}
-+
-+typedef void *SDL_SteamVirtualGamepadInfo;
-+const SDL_SteamVirtualGamepadInfo *SDL_GetSteamVirtualGamepadInfo(int slot)
-+{
-+    return NULL;
-+}
-+
-+bool SDL_UpdateSteamVirtualGamepadInfo(void)
-+{
-+    return false;
-+}

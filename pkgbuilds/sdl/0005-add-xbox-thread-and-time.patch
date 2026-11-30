@@ -1,0 +1,233 @@
+Subject: Add Xbox thread and time support
+
+Use the SDK's Win32 compatibility layer for SDL threads, clocks, and timers.
+
+Adapted from Ryzee119/nxdk-sdl3 at
+62455b72ac80d318961c05c1230ffcb471e9f2d4. Source notices are retained.
+
+diff --git a/src/nxdk/helper.c b/src/nxdk/helper.c
+new file mode 100644
+index 0000000..23be25a
+--- /dev/null
++++ b/src/nxdk/helper.c
+@@ -0,0 +1,14 @@
++// SPDX-License-Identifier: MIT
++// SPDX-FileCopyrightText: 2025 Ryan Wendland
++
++#include <SDL3/SDL.h>
++#include <windows.h>
++
++int WIN_SetError(const char *prefix)
++{
++    DWORD error = GetLastError();
++    char buffer[256];
++    SDL_snprintf(buffer, sizeof(buffer), "Error: %s: Code: %lu", (prefix) ? prefix : "", error);
++    SDL_SetError("%s", buffer);
++    return -1;
++}
+diff --git a/src/nxdk/thread/SDL_systhread.c b/src/nxdk/thread/SDL_systhread.c
+new file mode 100644
+index 0000000..f005a3e
+--- /dev/null
++++ b/src/nxdk/thread/SDL_systhread.c
+@@ -0,0 +1,82 @@
++// SPDX-License-Identifier: MIT
++// SPDX-FileCopyrightText: 2025 Ryan Wendland
++
++#include <SDL3/SDL.h>
++#include <windows.h>
++
++#include "../SDL_build_config.h"
++#include <../src/thread/SDL_thread_c.h>
++
++static DWORD WINAPI sdl_thread(LPVOID lpParameter)
++{
++    SDL_Thread *thread = (SDL_Thread *)lpParameter;
++    SDL_RunThread(thread);
++
++    return 0;
++}
++
++SDL_ThreadID SDL_GetCurrentThreadID(void)
++{
++    return (SDL_ThreadID)GetCurrentThreadId();
++}
++
++void SDL_SYS_SetupThread(const char *name)
++{
++    (void)name;
++    return;
++}
++
++bool SDL_SYS_CreateThread(SDL_Thread *thread,
++                          SDL_FunctionPointer vpfnBeginThread,
++                          SDL_FunctionPointer vpfnEndThread)
++{
++    // Most backends don't use these, so we can ignore them.
++    (void)vpfnBeginThread;
++    (void)vpfnEndThread;
++
++    // Zero requests nxdk's default stack. One page is too small for stream setup and decoding.
++    const SIZE_T stack_size = thread->stacksize ? ROUND_TO_PAGES(thread->stacksize) : 0;
++
++    thread->handle = CreateThread(NULL, stack_size, sdl_thread, thread, 0, NULL);
++    if (thread->handle == NULL) {
++        return WIN_SetError("Not enough resources to create thread");
++    }
++    return true;
++}
++
++bool SDL_SYS_SetThreadPriority(SDL_ThreadPriority priority)
++{
++    int value;
++
++    switch (priority) {
++    case SDL_THREAD_PRIORITY_LOW:
++        value = THREAD_PRIORITY_LOWEST;
++        break;
++    case SDL_THREAD_PRIORITY_HIGH:
++        value = THREAD_PRIORITY_HIGHEST;
++        break;
++    case SDL_THREAD_PRIORITY_TIME_CRITICAL:
++        value = THREAD_PRIORITY_TIME_CRITICAL;
++        break;
++    default:
++        value = THREAD_PRIORITY_NORMAL;
++        break;
++    }
++
++    if (SetThreadPriority(GetCurrentThread(), value) == FALSE) {
++        return WIN_SetError("SetThreadPriority()");
++    }
++
++    return true;
++}
++
++void SDL_SYS_WaitThread(SDL_Thread *thread)
++{
++    WaitForSingleObjectEx(thread->handle, INFINITE, FALSE);
++    CloseHandle(thread->handle);
++}
++
++void SDL_SYS_DetachThread(SDL_Thread *thread)
++{
++    CloseHandle(thread->handle);
++}
+diff --git a/src/nxdk/time/SDL_systime.c b/src/nxdk/time/SDL_systime.c
+new file mode 100644
+index 0000000..6a3e7b2
+--- /dev/null
++++ b/src/nxdk/time/SDL_systime.c
+@@ -0,0 +1,73 @@
++// SPDX-License-Identifier: MIT
++// SPDX-FileCopyrightText: 2025 Ryan Wendland
++
++#include <SDL3/SDL.h>
++#include <windows.h>
++
++#include "../SDL_build_config.h"
++#include <../src/time/SDL_time_c.h>
++
++#ifdef SDL_TIME_NXDK
++
++void SDL_GetSystemTimeLocalePreferences(SDL_DateFormat *df, SDL_TimeFormat *tf)
++{
++    (void)df;
++    (void)tf;
++    // SDL defaults to ISO 8061 date format already. This will do.
++    return;
++}
++
++bool SDL_GetCurrentTime(SDL_Time *ticks)
++{
++    if (!ticks) {
++        return SDL_InvalidParamError("ticks");
++    }
++
++    FILETIME file_time;
++    GetSystemTimePreciseAsFileTime(&file_time);
++
++    *ticks = SDL_TimeFromWindows(file_time.dwLowDateTime, file_time.dwHighDateTime);
++    return true;
++}
++
++bool SDL_TimeToDateTime(SDL_Time ticks, SDL_DateTime *dt, bool localTime)
++{
++    if (!dt) {
++        return SDL_InvalidParamError("dt");
++    }
++
++    if (localTime) {
++        TIME_ZONE_INFORMATION timezone;
++        DWORD result = GetTimeZoneInformation(&timezone);
++
++        dt->utc_offset = -timezone.Bias;
++        if (result == TIME_ZONE_ID_STANDARD) {
++            dt->utc_offset -= timezone.StandardBias;
++        } else if (result == TIME_ZONE_ID_DAYLIGHT) {
++            dt->utc_offset -= timezone.DaylightBias;
++        }
++        dt->utc_offset *= 60;
++
++        ticks += SDL_NS_PER_SECOND * dt->utc_offset;
++    } else {
++        dt->utc_offset = 0;
++    }
++
++    FILETIME file_time;
++    SDL_TimeToWindows(ticks, (Uint32 *)&file_time.dwLowDateTime, (Uint32 *)&file_time.dwHighDateTime);
++
++    SYSTEMTIME system_time;
++    FileTimeToSystemTime(&file_time, &system_time);
++
++    dt->year = system_time.wYear;
++    dt->month = system_time.wMonth;
++    dt->day = system_time.wDay;
++    dt->hour = system_time.wHour;
++    dt->minute = system_time.wMinute;
++    dt->second = system_time.wSecond;
++    dt->nanosecond = ticks % SDL_NS_PER_SECOND;
++    dt->day_of_week = system_time.wDayOfWeek;
++    return true;
++}
++
++#endif
+diff --git a/src/nxdk/timer/SDL_systimer.c b/src/nxdk/timer/SDL_systimer.c
+new file mode 100644
+index 0000000..2e2fbb1
+--- /dev/null
++++ b/src/nxdk/timer/SDL_systimer.c
+@@ -0,0 +1,32 @@
++// SPDX-License-Identifier: MIT
++// SPDX-FileCopyrightText: 2025 Ryan Wendland
++
++#include <SDL3/SDL.h>
++#include <windows.h>
++
++#include "../SDL_build_config.h"
++
++#ifdef SDL_TIMER_NXDK
++
++Uint64 SDL_GetPerformanceFrequency(void)
++{
++    LARGE_INTEGER frequency;
++    QueryPerformanceFrequency(&frequency);
++    return (Uint64)frequency.QuadPart;
++}
++
++Uint64 SDL_GetPerformanceCounter(void)
++{
++    LARGE_INTEGER counter;
++    QueryPerformanceCounter(&counter);
++    return (Uint64)counter.QuadPart;
++}
++
++void SDL_SYS_DelayNS(Uint64 ns)
++{
++    LARGE_INTEGER interval;
++    interval.QuadPart = -(int64_t)(ns / 100);
++    KeDelayExecutionThread(KernelMode, FALSE, &interval);
++}
++
++#endif // SDL_TIMER_NXDK
+\ No newline at end of file

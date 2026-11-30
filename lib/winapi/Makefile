@@ -13,6 +13,7 @@ WINAPI_SRCS := \
 	$(NXDK_DIR)/lib/winapi/ioapi.c \
 	$(NXDK_DIR)/lib/winapi/memory.c \
 	$(NXDK_DIR)/lib/winapi/libloaderapi.c \
+	$(NXDK_DIR)/lib/winapi/modulehandle.c \
 	$(NXDK_DIR)/lib/winapi/profiling.c \
 	$(NXDK_DIR)/lib/winapi/shlobj_core.c \
 	$(NXDK_DIR)/lib/winapi/sync.c \

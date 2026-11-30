@@ -107,11 +107,7 @@ prefix, such as `$PWD/.work/packages/opt/xbfoundry/xbox`. The SDK's
 `nxdk-pkg-config` wrapper searches that prefix for Xbox packages. Makefile
 projects can request package modules with `NXDK_PACKAGES`.
 
-The SDL samples use the `sdl3`, `SDL3_image`, and `SDL3_ttf` modules. Install
-the `sdl_image` and `sdl_ttf` packages to get the full stack, including SDL3,
-libpng, libjpeg-turbo, zlib, and FreeType. The `NXDK_SDL=y` Makefile option
-selects the `sdl3` module. Update SDL2 application code using the
-[SDL3 migration guide](https://wiki.libsdl.org/SDL3/README-migration).
+See the [SDL package documentation](pkgbuilds/sdl/README.md) for the SDL samples and migration guidance.
 
 ### Set up GitHub Actions
 

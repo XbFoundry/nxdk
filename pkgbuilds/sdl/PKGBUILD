@@ -24,10 +24,14 @@ options=(
 _xgu_commit=9cac8b0d791dab7815570a30b8bb34dc90621a55
 _patches=(
     '0001-add-nxdk-platform.patch'
-    '0002-add-xbox-backends.patch'
-    '0003-add-xgu-renderer.patch'
-    '0004-add-nxdk-build.patch'
-    '0005-fix-xbox-runtime.patch'
+    '0002-add-xbox-audio.patch'
+    '0003-add-xbox-filesystem.patch'
+    '0004-add-xbox-input.patch'
+    '0005-add-xbox-thread-and-time.patch'
+    '0006-add-xbox-video.patch'
+    '0007-add-xbox-texture-swizzling.patch'
+    '0008-add-xgu-renderer.patch'
+    '0009-add-nxdk-build.patch'
 )
 source=(
     "https://github.com/libsdl-org/SDL/releases/download/release-$pkgver/SDL3-$pkgver.tar.gz"
@@ -37,11 +41,15 @@ source=(
 sha256sums=(
     'f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f'
     'c0baf3f524400550eebba855c7639332bbbc2037800d782dce99e43d1a346c89'
-    'eeb922369cd39ecfb75f7553080b0425438288e581e580a8a19c86c166604033'
-    '82c6c9d4b07528244f4fb72a69fb2c1cef2e9a96a3ed34656b734600601d21b5'
-    '124278f316624e16088598b30f36aa59542d7383997e7baf23caaef8cbe9be9d'
-    '48475e9903e101e3f7a7e9298a58b48aeb9b11b0d9760eac08434ab156074d43'
-    '0c99fe6ed8642affa369df392caaa7e6e690f502bd1aaf25c6cbe9438f64ca6a'
+    '7e06d5958f5febf52b79f720cc28cd95e5ae785c5e14b8b17a174b1200009855'
+    '21361786b546c24a358a5999bbfec76a159753457282a64ca32c7812cff83b82'
+    '94aa2b60e3847a657d4d526ee235da8c34780e0b5a817157e209a01b758ec661'
+    '27ebef37e628e030916fc2c5cbd24a13107bacc40885ffb964b1df896bdc0129'
+    'e8ccad59294d75e18b2b4594bfa377908fbc59b8235b59ea8a41a63ecb2882e5'
+    '181e35044ee3963f9ef7b110065ab1d53f88e5b8f7cd4030b2d843bae64ed96a'
+    '9ec59dca641f2a033c665c0600070180342bbd46bdcefe1481b2ebff5f72318d'
+    '06f540b16af47f12195dbabe8f0affdc9b14e8f2aff7a4bb175dd973b356607e'
+    '8d685465d11a53cc50ee6e949b76ccf35af69ef4602f56f41317b3fee986137e'
 )
 
 prepare() {
@@ -62,8 +70,14 @@ build() {
 check() {
     local symbols symbol
     symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/SDL3-$pkgver/libSDL3.lib")
-    for symbol in _SDL_Init _SDL_CreateWindowAndRenderer _XBOX_bootstrap _XBOXAUDIO_bootstrap \
-                  _SDL_XBOX_JoystickDriver _nxdk_RenderDriver; do
+    for symbol in \
+        _SDL_Init \
+        _SDL_CreateWindowAndRenderer \
+        _SDL_SetXboxUSBInputCallbacks \
+        _XBOX_bootstrap \
+        _XBOXAUDIO_bootstrap \
+        _SDL_XBOX_JoystickDriver \
+        _nxdk_RenderDriver; do
         if ! grep -q "^${symbol} " <<< "$symbols"; then
             printf 'SDL3 archive is missing %s\n' "$symbol" >&2
             return 1

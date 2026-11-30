@@ -1,6 +1,10 @@
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <SDL3/SDL_xbox.h>
+
+#include <hal/video.h>
+#include <windows.h>
 
 #include <array>
 #include <cstdio>
@@ -66,6 +70,42 @@ TEST_F(SDL3Package, PresentsAFrameWithTheXboxAndSoftwareRenderers)
     }
 }
 
+TEST_F(SDL3Package, UsesTheSdkModuleHandleForWin32Fallbacks)
+{
+    const HMODULE module = GetModuleHandle(nullptr);
+    ASSERT_NE(module, nullptr);
+    EXPECT_EQ(GetProcAddress(module, "xbdk_test_missing_export"), nullptr);
+    EXPECT_EQ(GetLastError(), static_cast<DWORD>(ERROR_PROC_NOT_FOUND));
+    EXPECT_EQ(GetModuleHandle("kernel32.dll"), nullptr);
+    EXPECT_EQ(GetLastError(), static_cast<DWORD>(ERROR_MOD_NOT_FOUND));
+}
+
+TEST_F(SDL3Package, PreservesAndTracksTheApplicationVideoMode)
+{
+    ASSERT_TRUE(SDL_Init(SDL_INIT_VIDEO)) << SDL_GetError();
+    ASSERT_TRUE(XVideoSetMode(720, 480, 32, REFRESH_DEFAULT));
+
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+        SDL_CreateWindow("SDL3 package video mode test", 720, 480, 0),
+        SDL_DestroyWindow);
+    ASSERT_NE(window, nullptr) << SDL_GetError();
+
+    int width = 0, height = 0;
+    ASSERT_TRUE(SDL_GetWindowSize(window.get(), &width, &height));
+    EXPECT_EQ(width, 720);
+    EXPECT_EQ(height, 480);
+    EXPECT_EQ(XVideoGetMode().width, 720);
+
+    ASSERT_TRUE(XVideoSetMode(640, 480, 32, REFRESH_DEFAULT));
+    ASSERT_TRUE(SDL_SetWindowSize(window.get(), 640, 480)) << SDL_GetError();
+    ASSERT_TRUE(SDL_GetWindowSize(window.get(), &width, &height));
+    EXPECT_EQ(width, 640);
+    EXPECT_EQ(height, 480);
+    ASSERT_TRUE(SDL_GetWindowSizeInPixels(window.get(), &width, &height));
+    EXPECT_EQ(width, 640);
+    EXPECT_EQ(height, 480);
+}
+
 TEST_F(SDL3Package, DrainsAudioAfterReopeningTheXboxDevice)
 {
     ASSERT_TRUE(SDL_Init(SDL_INIT_AUDIO)) << SDL_GetError();
@@ -95,9 +135,21 @@ TEST_F(SDL3Package, DrainsAudioAfterReopeningTheXboxDevice)
 
 TEST_F(SDL3Package, ReceivesAnEmulatedGamepadPressAndRelease)
 {
-    ASSERT_TRUE(SDL_Init(SDL_INIT_GAMEPAD)) << SDL_GetError();
+    static int initialize_count = 0;
+    static int pump_count = 0;
+    ASSERT_TRUE(SDL_SetXboxUSBInputCallbacks([] { ++initialize_count; },
+                                             [] { ++pump_count; }))
+        << SDL_GetError();
+    ASSERT_TRUE(SDL_Init(SDL_INIT_VIDEO)) << SDL_GetError();
+    SDL_PumpEvents();
+    EXPECT_EQ(initialize_count, 0);
+    EXPECT_EQ(pump_count, 0);
+
+    ASSERT_TRUE(SDL_InitSubSystem(SDL_INIT_GAMEPAD)) << SDL_GetError();
+    EXPECT_EQ(initialize_count, 1);
     const SDL_JoystickID id = wait_for_gamepad();
     ASSERT_NE(id, 0u) << "xemu did not expose a controller";
+    EXPECT_GT(pump_count, 0);
     std::unique_ptr<SDL_Gamepad, decltype(&SDL_CloseGamepad)> gamepad(
         SDL_OpenGamepad(id), SDL_CloseGamepad);
     ASSERT_NE(gamepad, nullptr) << SDL_GetError();
