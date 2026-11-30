@@ -1,11 +1,2 @@
-* text=auto
-*.sh text eol=lf
-*.mk text eol=lf
-*.patch text eol=lf whitespace=-trailing-space
-Dockerfile text eol=lf
-Makefile text eol=lf
-PKGBUILD text eol=lf
-targets/*.conf text eol=lf
-bin/* text eol=lf
-pkgbuilds/*/*.h text eol=lf
-pkgbuilds/*/LICENSE.* text eol=lf
+* text=auto eol=lf
+*.patch whitespace=-trailing-space

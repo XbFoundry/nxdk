@@ -60,7 +60,7 @@ EOF
 FROM xbox-tools
 COPY --from=xemu-release /opt/xemu /opt/xemu
 
-COPY --chmod=755 xemu.sh /usr/local/bin/xemu
+COPY --chmod=755 xbox/xemu.sh /usr/local/bin/xemu
 RUN groupadd --gid 1000 xbdk \
     && useradd --create-home --uid 1000 --gid 1000 xbdk
 USER 1000:1000
