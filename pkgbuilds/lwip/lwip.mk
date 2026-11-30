@@ -2,7 +2,7 @@
 include $(LWIPDIR)/Filelists.mk
 
 XBDK_NET := $(NXDK_DIR)/lib/net
-LWIP_SOURCES := $(COREFILES) $(CORE4FILES) $(CORE6FILES) $(APIFILES) \
+LWIP_SOURCES := $(COREFILES) $(CORE4FILES) $(CORE6FILES) $(APIFILES) $(MDNSFILES) \
                 $(filter-out $(LWIPDIR)/netif/slipif.c,$(NETIFFILES))
 XBOX_SOURCES := $(XBDK_NET)/nforceif/src/sys_arch.c \
                 $(XBDK_NET)/nvnetdrv/nvnetdrv.c \

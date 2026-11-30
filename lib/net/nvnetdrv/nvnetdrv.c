@@ -387,10 +387,11 @@ int nvnetdrv_init(size_t rx_buffer_count, nvnetdrv_rx_callback_t rx_callback, si
     // Setup some fixed registers for the NIC
     reg32(NvRegMacAddrA) = (g_ethAddr[0] << 0) | (g_ethAddr[1] << 8) | (g_ethAddr[2] << 16) | (g_ethAddr[3] << 24);
     reg32(NvRegMacAddrB) = (g_ethAddr[4] << 0) | (g_ethAddr[5] << 8);
-    reg32(NvRegMulticastAddrA) = NVREG_MCASTMASKA_NONE;
-    reg32(NvRegMulticastAddrB) = NVREG_MCASTMASKB_NONE;
-    reg32(NvRegMulticastMaskA) = NVREG_MCASTMASKA_NONE;
-    reg32(NvRegMulticastMaskB) = NVREG_MCASTMASKB_NONE;
+    // Accept multicast frames so lwIP can filter them by IPv4 and IPv6 group membership.
+    reg32(NvRegMulticastAddrA) = NVREG_MCASTADDRA_FORCE;
+    reg32(NvRegMulticastAddrB) = 0;
+    reg32(NvRegMulticastMaskA) = 0;
+    reg32(NvRegMulticastMaskB) = 0;
     reg32(NvRegOffloadConfig) = NVREG_OFFLOAD_NORMAL;
     reg32(NvRegPacketFilterFlags) = NVREG_PFF_ALWAYS_MYADDR;
     reg32(NvRegDuplexMode) = NVREG_DUPLEX_MODE_FORCEH;
