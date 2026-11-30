@@ -72,7 +72,7 @@ RUN addgroup -g 1000 xbdk \
     && mkdir -p /usr/src/app \
     && chown xbdk:xbdk /usr/src/app
 
-COPY --from=builder --chown=xbdk:xbdk /usr/src/nxdk/ /usr/src/nxdk/
+COPY --from=builder /usr/src/nxdk/ /usr/src/nxdk/
 COPY --from=xbox-packages / /opt/xbfoundry/xbox/
 ENV NXDK_DIR=/usr/src/nxdk XBOX_PACKAGE_PREFIX=/opt/xbfoundry/xbox
 
