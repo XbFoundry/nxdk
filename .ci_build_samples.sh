@@ -28,3 +28,14 @@ do
     cd ../..
     echo "::endgroup::"
 done
+
+echo "::group::Building CMake samples with the SDK runtime"
+unset XBOX_PACKAGE_PREFIX
+if command -v cygpath >/dev/null 2>&1; then
+    # Native Windows CMake needs a drive-letter path for the SDK environment variable.
+    NXDK_DIR=$(cygpath -m "$NXDK_DIR")
+fi
+cmake -S tests/cmake-toolchain -B .work/cmake-toolchain -G 'Unix Makefiles' \
+    "-DCMAKE_TOOLCHAIN_FILE=$NXDK_DIR/share/toolchain-nxdk.cmake"
+cmake --build .work/cmake-toolchain --parallel "$NUMCORES"
+echo "::endgroup::"
