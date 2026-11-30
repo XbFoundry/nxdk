@@ -1,7 +1,7 @@
 pkgname=sdl_ttf
 pkgver=3.2.2
 pkgrel=1
-pkgdesc='Font rendering library for SDL3'
+pkgdesc='Font rendering library for SDL'
 arch=('xbox')
 url='https://github.com/libsdl-org/SDL_ttf'
 license=('Zlib')

@@ -1,7 +1,7 @@
 pkgname=sdl
 pkgver=3.4.20
 pkgrel=2
-pkgdesc='SDL3 multimedia library for graphics, audio, and input'
+pkgdesc='SDL multimedia library for graphics, audio, and input'
 arch=('xbox')
 url='https://github.com/libsdl-org/SDL'
 license=(

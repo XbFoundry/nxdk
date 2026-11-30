@@ -1,7 +1,7 @@
 pkgname=sdl_image
 pkgver=3.4.8
 pkgrel=1
-pkgdesc='Image loading library for SDL3'
+pkgdesc='Image loading library for SDL'
 arch=('xbox')
 url='https://github.com/libsdl-org/SDL_image'
 license=('Zlib')
