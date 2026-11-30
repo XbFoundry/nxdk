@@ -72,9 +72,9 @@ TEST_F(SDL3Package, PresentsAFrameWithTheXboxAndSoftwareRenderers)
 
 TEST_F(SDL3Package, UsesTheSdkModuleHandleForWin32Fallbacks)
 {
-    const HMODULE module = GetModuleHandle(nullptr);
-    ASSERT_NE(module, nullptr);
-    EXPECT_EQ(GetProcAddress(module, "xbdk_test_missing_export"), nullptr);
+    const HMODULE main_module = GetModuleHandle(nullptr);
+    ASSERT_NE(main_module, nullptr);
+    EXPECT_EQ(GetProcAddress(main_module, "xbdk_test_missing_export"), nullptr);
     EXPECT_EQ(GetLastError(), static_cast<DWORD>(ERROR_PROC_NOT_FOUND));
     EXPECT_EQ(GetModuleHandle("kernel32.dll"), nullptr);
     EXPECT_EQ(GetLastError(), static_cast<DWORD>(ERROR_MOD_NOT_FOUND));
