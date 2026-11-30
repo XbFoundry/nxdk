@@ -25,6 +25,7 @@ COPY scripts/ /sdk/scripts/
 COPY targets/ /sdk/targets/
 COPY pkgbuilds/zlib/ /sdk/pkgbuilds/zlib/
 COPY pkgbuilds/lwip/ /sdk/pkgbuilds/lwip/
+COPY pkgbuilds/libusbohci/ /sdk/pkgbuilds/libusbohci/
 COPY pkgbuilds/libpng/ /sdk/pkgbuilds/libpng/
 COPY pkgbuilds/libjpeg-turbo/ /sdk/pkgbuilds/libjpeg-turbo/
 COPY pkgbuilds/freetype/ /sdk/pkgbuilds/freetype/
@@ -38,7 +39,7 @@ RUN useradd --create-home packager \
     && runuser -u packager -- env XBOX_BUILD_CONTEXT=docker MAKEFLAGS="-j$(nproc)" bash scripts/build-repo.sh xbox /build/repository \
     && printf '%s\n' '[options]' 'Architecture = xbox' 'SigLevel = Never' \
         '[xbox]' 'Server = file:///build/repository' > /tmp/pacman-xbox.conf \
-    && bash scripts/xbdk-pacman.sh /packages /tmp/pacman-xbox.conf -Sy --noconfirm lwip sdl_image sdl_ttf
+    && bash scripts/xbdk-pacman.sh /packages /tmp/pacman-xbox.conf -Sy --noconfirm libusbohci lwip sdl_image sdl_ttf
 
 FROM scratch AS xbox-packages
 COPY --from=xbox-package-builder /packages/opt/xbfoundry/xbox/ /

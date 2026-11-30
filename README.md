@@ -108,6 +108,7 @@ prefix, such as `$PWD/.work/packages/opt/xbfoundry/xbox`. The SDK's
 projects can request package modules with `NXDK_PACKAGES`.
 
 See the [lwIP package documentation](pkgbuilds/lwip/README.md) for Xbox networking.
+See the [USB package documentation](pkgbuilds/libusbohci/README.md) for Xbox USB support and class-driver options.
 See the [SDL package documentation](pkgbuilds/sdl/README.md) for the SDL samples and migration guidance.
 
 ### Set up GitHub Actions
@@ -174,7 +175,7 @@ Code Overview
 * `lib/net` - Xbox Ethernet driver and lwIP port configuration.
 * `lib/pbkit` - A low level library for interfacing with the Xbox GPU.
 * `lib/pdclib` - Xbox port of PDCLib, a CC0-licensed C standard library.
-* `lib/usb` - USB support from OpenXDK. Hacked together parts of an old Linux OHCI stack.
+* `lib/usb` - Xbox USB host controller integration and XID controller driver.
 * `lib/winapi` - Xbox specific implementations of common useful WinAPI-functions.
 * `lib/xboxkrnl` - Header and import library for interfacing with the Xbox kernel.
 * `lib/xboxrt` - Miscellaneous functionality for debugging etc.
@@ -185,6 +186,7 @@ Code Overview
   * [`googletest`](pkgbuilds/googletest/) - Runs C++ unit tests and mocks on Xbox and in xemu.
   * [`libjpeg-turbo`](pkgbuilds/libjpeg-turbo/) - Encodes and decodes JPEG images, including JPEG support for SDL_image.
   * [`libpng`](pkgbuilds/libpng/) - Reads and writes PNG images, including PNG support for SDL_image.
+  * [`libusbohci`](pkgbuilds/libusbohci/) - USB support for the Xbox, including controllers and optional USB classes.
   * [`lwip`](pkgbuilds/lwip/) - Network stack for the Xbox based on lwIP.
   * [`openssl`](pkgbuilds/openssl/) - Provides TLS and general-purpose cryptography for Xbox applications.
   * [`sdl`](pkgbuilds/sdl/) - Xbox port of SDL3 for input, audio, and 2D graphics.
