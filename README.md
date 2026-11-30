@@ -33,6 +33,7 @@ You will need the following tools:
 - [lld](http://lld.llvm.org/)
 - [CMake](https://cmake.org/)
 - [pkgconf](https://github.com/pkgconf/pkgconf) for installed Xbox packages
+- Pacman for installing the SDK and Xbox packages
 
 OS-specific instructions for installing these prerequisites can be found in the [Wiki](https://github.com/XboxDev/nxdk/wiki/Install-the-Prerequisites)
 

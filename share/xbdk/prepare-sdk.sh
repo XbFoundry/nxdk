@@ -20,7 +20,7 @@ fi
 
 # Reserve a new directory so parallel calls cannot overwrite a working SDK.
 mkdir -- "$destination"
-if ! cp -R -- "$installed/." "$destination" || ! chmod -R u+w -- "$destination"; then
+if ! cp -R -- "$installed/." "$destination" || ! chmod -R u+w "$destination"; then
     rm -rf -- "$destination"
     exit 1
 fi
