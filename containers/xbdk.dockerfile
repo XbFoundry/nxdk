@@ -67,20 +67,29 @@ RUN eval "$(./bin/activate -s)" && eval "make NXDK_ONLY=y $buildparams -j$(nproc
 
 FROM ghcr.io/xboxdev/nxdk-runbase:git-d43557df
 
-COPY --from=builder /usr/src/nxdk/ /usr/src/nxdk/
+RUN addgroup -g 1000 xbdk \
+    && adduser -D -u 1000 -G xbdk xbdk \
+    && mkdir -p /usr/src/app \
+    && chown xbdk:xbdk /usr/src/app
+
+COPY --from=builder --chown=xbdk:xbdk /usr/src/nxdk/ /usr/src/nxdk/
 COPY --from=xbox-packages / /opt/xbfoundry/xbox/
 ENV NXDK_DIR=/usr/src/nxdk XBOX_PACKAGE_PREFIX=/opt/xbfoundry/xbox
 
 WORKDIR /usr/src/app
+USER 1000:1000
 
 ENTRYPOINT ["/usr/src/nxdk/docker_entry.sh"]
 
 ARG TEST_LTO=false
-RUN --mount=type=bind,source=samples,target=/samples --mount=type=tmpfs,target=/sample-build <<'EOF'
+RUN --mount=type=bind,source=samples,target=/samples <<'EOF'
 set -eu
 
+sample_build_root=$(mktemp -d)
+trap 'rm -rf "$sample_build_root"' EXIT
+
 build_samples() {
-    sample_build="/sample-build/$1"
+    sample_build="$sample_build_root/$1"
     shift
     cp -R /samples "$sample_build"
     for dir in "$sample_build"/*/; do

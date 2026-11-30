@@ -20,6 +20,9 @@ To build a Makefile-based Xbox project, run this command from its source directo
 docker run --rm --mount "type=bind,source=$PWD,target=/usr/src/app" xbdk:local make
 ```
 
+The container user has UID and GID 1000. If your project directory needs a
+different user to write build outputs, pass `--user UID:GID` to `docker run`.
+
 See the [xbdk documentation](https://github.com/XbFoundry/xbdk) for SDK usage
 and the [guest test instructions](https://github.com/XbFoundry/xbdk/tree/master/tests/googletest)
 for running tests in xemu.
