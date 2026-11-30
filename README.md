@@ -35,7 +35,7 @@ You will need the following tools:
 - [pkgconf](https://github.com/pkgconf/pkgconf) for installed Xbox packages
 - Pacman for installing the SDK and Xbox packages
 
-OS-specific instructions for installing these prerequisites can be found in the [Wiki](https://github.com/XboxDev/nxdk/wiki/Install-the-Prerequisites)
+The [installer](#install-and-use-the-sdk) can set up the host tools. For manual setup, see the [upstream prerequisites guide](https://github.com/XboxDev/nxdk/wiki/Install-the-Prerequisites).
 
 ### Build samples
 
@@ -45,7 +45,7 @@ sample directory. xbdk supports automatic
 
 Next Steps
 ----------
-Copy one of the sample directories to get started. You can copy it anywhere you like. Run the SDK's activation script `bin/activate`, then, in the directory of your program, you can simply run `make`.
+Copy a sample directory to get started. Activate the SDK in your Bash session, then run `make` in the project directory.
 
 Pacman Packages
 ---------------
@@ -118,24 +118,49 @@ See the [SDL package documentation](pkgbuilds/sdl/README.md) for the SDL samples
 
 ### Install and use the SDK
 
-Install `xbdk` alongside any optional Xbox library packages. Pacman resolves
-the matching `pdclib`, `libcxx`, and `xbdk-compiler` dependencies. Install the
-host prerequisites listed above on Windows (MSYS2 UCRT64), macOS, or Linux.
-The installed SDK includes the pinned extract-xiso sources. The SDK builds
-extract-xiso on the host when a project requests an ISO.
+Run the installer from Bash. Use an up-to-date MSYS2 UCRT64 shell on Windows
+or install Homebrew first on macOS. On Debian and Ubuntu, the installer can
+install the host tools with apt. On other Linux distributions, install the
+host prerequisites and Pacman first.
 
 ```sh
-bash scripts/xbdk-pacman.sh "$PWD/.work/packages" "$PWD/.work/xbox.conf" -Syu xbdk zlib
-export XBOX_PACKAGE_PREFIX="$PWD/.work/packages/opt/xbfoundry/xbox"
-export NXDK_DIR="$PWD/.work/sdk"
-bash "$XBOX_PACKAGE_PREFIX/share/xbdk/prepare-sdk.sh" "$NXDK_DIR"
-eval "$("$NXDK_DIR/bin/activate" -s)"
+curl --proto '=https' --proto-redir '=https' -fsSLo xbdk-install.sh https://raw.githubusercontent.com/XbFoundry/xbdk/master/install.sh && bash xbdk-install.sh
 ```
 
-The preparation script copies the installed SDK to a new writable directory
-without spaces so Make can build the Xbox runtime and host tools there.
-After upgrading the SDK packages, prepare a new directory from the updated
-installation. A project can include `$(NXDK_DIR)/Makefile` and build with `make`.
+The installer configures a separate Pacman repository and package database in
+`~/.local/share/xbdk` by default, or under `$XDG_DATA_HOME/xbdk` when set.
+Source the activation script to make `xbdk-pacman` available in your Bash
+session. It runs Pacman with the Xbox configuration, keeping the host package
+database separate.
+
+```sh
+source "${XDG_DATA_HOME:-$HOME/.local/share}/xbdk/activate.sh"
+xbdk-pacman -Syu xbdk zlib
+xbdk-activate
+```
+
+Use Pacman to install extra libraries, search, upgrade, and remove packages.
+
+```sh
+xbdk-pacman -Syu sdl sdl_image sdl_ttf
+xbdk-pacman -Ss sdl
+xbdk-pacman -Syu
+xbdk-pacman -R sdl_ttf
+```
+
+Run `xbdk-activate` in each Bash session where you build for Xbox and again
+after upgrading the SDK. It prepares a writable workspace for the installed
+SDK version and sets `NXDK_DIR`. A project can include
+`$(NXDK_DIR)/Makefile` and build with `make`. ISO builds compile extract-xiso
+on the host from the SDK's pinned sources.
+
+The installer configures the public `xbox-packages` release by default.
+Use `--repository` to select a different HTTPS mirror or local snapshot,
+and `--location` to create a separate configuration in a new directory
+whose path contains neither whitespace nor `#`.
+You can also use the generated `pacman.conf` directly with
+`pacman --config /path/to/xbdk/pacman.conf` and your usual Pacman options.
+Use `sudo` for package transactions on Linux and macOS.
 
 ### Set up GitHub Actions
 

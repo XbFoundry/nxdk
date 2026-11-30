@@ -56,7 +56,7 @@ jobs:
 
       - name: Check Bash syntax and test xemu JUnit parser
         run: |
-          for script in scripts/*.sh targets/*.conf containers/*/*.sh \
+          for script in install.sh scripts/*.sh targets/*.conf containers/*/*.sh \
             share/xbdk/prepare-sdk.sh tests/googletest/run-in-xemu.sh tests/installed-sdk/build.sh; do
             bash -n "$script"
           done
@@ -229,6 +229,47 @@ jobs:
         if: matrix.setup == 'with-zlib'
         shell: nxdk {0}
         run: bash tests/installed-sdk/build.sh
+
+      - name: Verify standalone Pacman setup
+        if: github.event_name == 'pull_request' && matrix.setup == 'with-zlib'
+        shell: nxdk {0}
+        run: |
+          unset NXDK_DIR XBOX_PACKAGE_PREFIX PKG_CONFIG_LIBDIR
+          temp=$RUNNER_TEMP
+          if [[ $RUNNER_OS == Windows ]]; then
+            temp=$(cygpath -u "$temp")
+          fi
+          work=$(mktemp -d "$temp/standalone.XXXXXX")
+          if [[ $RUNNER_OS == Windows ]]; then
+            trap 'rm -rf -- "$work"' EXIT
+          else
+            trap 'sudo -- rm -rf -- "$work"' EXIT
+          fi
+          location=$work/installation
+          if [[ $RUNNER_OS == Windows ]]; then
+            location=$work/xbdk-package-installation-in-a-development-directory-with-a-long-name
+          fi
+          cp -- install.sh "$work/install.sh"
+          bash "$work/install.sh" --location "$location" --repository "$temp/$XBOX_ARCH-repository"
+          source "$location/activate.sh"
+          test ! -e "$location/packages/opt"
+          if xbdk-pacman -Qq xbdk zlib; then
+            echo 'Repository setup unexpectedly installed Xbox packages.'
+            exit 1
+          fi
+          xbdk-pacman -Syu --noconfirm xbdk zlib
+          xbdk-pacman -Q xbdk zlib
+          pacman --config "$location/pacman.conf" -Q xbdk zlib
+          xbdk-activate &
+          first_activation=$!
+          xbdk-activate
+          wait "$first_activation"
+          [[ $NXDK_DIR -ef $location/workspaces/"$(basename -- "$NXDK_DIR")" ]]
+          [[ $(command -v nxdk-cc) == "$NXDK_DIR/bin/nxdk-cc" ]]
+          bash tests/installed-sdk/build.sh --use-activated-sdk
+          xbdk-pacman -R --noconfirm zlib
+          test ! -e "$XBOX_PACKAGE_PREFIX/lib/libzlib.lib"
+          xbdk-pacman -Syu --noconfirm
 
   xemu:
     name: Package tests in xemu
