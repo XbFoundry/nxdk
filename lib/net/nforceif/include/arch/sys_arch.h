@@ -73,7 +73,8 @@ typedef struct {
 /* let sys.h use binary semaphores for mutexes */
 #define LWIP_COMPAT_MUTEX 1
 
-#define SYS_MBOX_SIZE 128
+/* sys_sem_new takes an eight-bit initial count. */
+#define SYS_MBOX_SIZE 255
 
 typedef struct {
     volatile int first, last;

@@ -280,7 +280,11 @@
 /**
  * LWIP_IGMP==1: Turn on IGMP module.
  */
-#define LWIP_IGMP                       0
+#define LWIP_IGMP                       1
+
+/* Compile support for advertising and discovering services over multicast DNS. */
+#define LWIP_MDNS_RESPONDER             1
+#define LWIP_MDNS_SEARCH                1
 
 /*
    ----------------------------------
@@ -361,6 +365,10 @@
  */
 #define PBUF_LINK_HLEN                  16
 
+/* Absorb bursts of UDP traffic before the receiving application can run. */
+#define MEMP_NUM_PBUF                   128
+#define PBUF_POOL_SIZE                  128
+
 /*
    ------------------------------------------------
    ---------- Network Interfaces options ----------
@@ -377,6 +385,9 @@
  * LWIP_NETIF_API==1: Support netif api (in netifapi.c)
  */
 #define LWIP_NETIF_API                  1
+
+/* Reserve a per-interface slot for the mDNS responder. */
+#define LWIP_NUM_NETIF_CLIENT_DATA      1
 
 /*
    ------------------------------------
@@ -408,6 +419,10 @@
  */
 #define DEFAULT_THREAD_STACKSIZE        4096
 
+/* Keep network workers above normal-priority application threads. */
+#define TCPIP_THREAD_PRIO               2
+#define DEFAULT_THREAD_PRIO             1
+
 /*
    ----------------------------------------------
    ---------- Sequential layer options ----------
@@ -428,6 +443,9 @@
  * LWIP_SOCKET==1: Enable Socket API (require to use sockets.c)
  */
 #define LWIP_SOCKET                     1
+
+#define LWIP_SO_RCVTIMEO                 1
+#define LWIP_SO_RCVBUF                   1
 
 /*
    ----------------------------------------

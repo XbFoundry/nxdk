@@ -105,10 +105,9 @@ Xbox packages provide static libraries, headers, and pkg-config metadata.
 For a local SDK checkout, set `XBOX_PACKAGE_PREFIX` to the installed package
 prefix, such as `$PWD/.work/packages/opt/xbfoundry/xbox`. The SDK's
 `nxdk-pkg-config` wrapper searches that prefix for Xbox packages. Makefile
-projects can request package modules with `NXDK_PACKAGES`. Install `lwip`
-for networking. Makefile projects can require it with `NXDK_NET=y` or by
-including `lwip` in `NXDK_PACKAGES`.
+projects can request package modules with `NXDK_PACKAGES`.
 
+See the [lwIP package documentation](pkgbuilds/lwip/README.md) for Xbox networking.
 See the [SDL package documentation](pkgbuilds/sdl/README.md) for the SDL samples and migration guidance.
 
 ### Set up GitHub Actions
