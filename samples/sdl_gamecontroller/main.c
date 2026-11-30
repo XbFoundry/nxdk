@@ -97,8 +97,8 @@ int main(void)
                 SDL_GetGamepadVendor(pad), SDL_GetGamepadProduct(pad));
 
             SDL_RumbleGamepad(pad, SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) * 2,
-                                     SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) * 2,
-                                     100);
+                              SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) * 2,
+                              100);
         }
         pb_draw_text_screen();
         while (pb_busy())
