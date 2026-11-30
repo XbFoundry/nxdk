@@ -340,7 +340,11 @@ main() {
     setup_host_tools standalone
     local root=$installation/packages
     mkdir -p -- "$root/var/lib/pacman" "$root/var/cache/pacman/pkg" "$root/var/log" "$root/etc/pacman.d/hooks"
-    mkdir -m 700 -- "$root/etc/pacman.d/gnupg"
+    # MSYS2 mounts may support directory creation without supporting chmod.
+    (
+        umask 077
+        mkdir -- "$root/etc/pacman.d/gnupg"
+    )
     write_pacman_config "$installation/pacman.conf" xbox "$server" "$root"
     write_activation "$installation"
 
