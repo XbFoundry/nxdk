@@ -139,17 +139,14 @@ read_repository_asset() {
     fi
 }
 
-install_sdk() {
-    local installation=$1 target=$2 sdk_package=$3 server=$4 requested_revision=$5
-    shift 5
-    local package_root=$installation/packages local_repository='' url_path
-    local prefix=$package_root/opt/xbfoundry/$target configuration=$installation/pacman.conf
-    local revision expected_context result=0
-
+resolve_repository() {
+    # Set the caller's server URL and, for a local snapshot, its source directory.
+    local url_path
+    local_repository=''
     case $server in
         https://*)
-            if [[ $server =~ [[:space:]] ]]; then
-                echo 'The repository URL must not contain unescaped whitespace.' >&2
+            if [[ $server =~ [[:space:]#] ]]; then
+                echo 'The repository URL must not contain unescaped whitespace or a fragment.' >&2
                 return 2
             fi
             server=${server%/}
@@ -159,11 +156,37 @@ install_sdk() {
             return 2
             ;;
         *)
-            local_repository=$(cd -- "$(shell_path "$server")" && pwd -P)
+            local_repository=$(cd -- "$(shell_path "$server")" && pwd -P) || return
             url_path=$(printf '%s' "$local_repository" | sed 's/%/%25/g; s/ /%20/g; s/#/%23/g; s/?/%3F/g')
             server=file://$url_path
             ;;
     esac
+}
+
+write_pacman_config() {
+    local configuration=$1 target=$2 server=$3 root=${4:-}
+    {
+        printf '[options]\nArchitecture = %s\n' "$target"
+        if [[ -n $root ]]; then
+            printf 'RootDir = %s\n' "$root"
+            printf 'DBPath = %s/var/lib/pacman\n' "$root"
+            printf 'CacheDir = %s/var/cache/pacman/pkg\n' "$root"
+            printf 'LogFile = %s/var/log/pacman.log\n' "$root"
+            printf 'GPGDir = %s/etc/pacman.d/gnupg\n' "$root"
+            printf 'HookDir = %s/etc/pacman.d/hooks\n' "$root"
+        fi
+        printf '\n[%s]\nSigLevel = Never\nServer = %s\n' "$target" "$server"
+    } > "$configuration"
+}
+
+install_sdk() {
+    local installation=$1 target=$2 sdk_package=$3 server=$4 requested_revision=$5
+    shift 5
+    local package_root=$installation/packages local_repository
+    local prefix=$package_root/opt/xbfoundry/$target configuration=$installation/pacman.conf
+    local revision expected_context result=0
+
+    resolve_repository
 
     read_repository_asset "$server" "$local_repository" sdk-revision "$installation/sdk-revision"
     read_repository_asset "$server" "$local_repository" build-context "$installation/build-context"
@@ -178,14 +201,7 @@ install_sdk() {
         return 1
     fi
 
-    cat > "$configuration" <<EOF
-[options]
-Architecture = $target
-
-[$target]
-SigLevel = Never
-Server = $server
-EOF
+    write_pacman_config "$configuration" "$target" "$server"
     pacman_in_root elevated "$package_root" "$configuration" -Sy --noconfirm "$sdk_package" "$@" || result=$?
     if [[ $host_os != Windows ]] && (( EUID != 0 )); then
         run_as_root chown -R "$(id -u):$(id -g)" "$package_root"
@@ -202,36 +218,85 @@ EOF
 }
 
 write_activation() {
-    local installation=$1 target=$2 directory
-    local sdk=$installation/sdk prefix=$installation/packages/opt/xbfoundry/$target
+    local installation=$1 directory
     {
+        printf '_xbdk_home=%q\n' "$installation"
+        printf '_xbdk_pacman=%q\n' "$(command -v pacman)"
+        printf '_xbdk_host_os=%q\n' "$host_os"
         for directory in "${host_tool_paths[@]+"${host_tool_paths[@]}"}"; do
             printf "export PATH=%q:\"\$PATH\"\n" "$directory"
         done
-        printf 'export XBOX_ARCH=%q\n' "$target"
-        printf 'export NXDK_DIR=%q\n' "$sdk"
-        printf 'export XBOX_PACKAGE_PREFIX=%q\n' "$prefix"
-        printf 'export PKG_CONFIG_PATH=\n'
-        printf 'export PKG_CONFIG_LIBDIR=%q\n' "$prefix/lib/pkgconfig:$sdk/lib/pkgconfig:$sdk/share/pkgconfig"
-        printf "export PATH=%q:\"\$PATH\"\n" "$sdk/bin"
+        cat <<'EOF'
+
+xbdk-pacman() {
+    local -a command=("$_xbdk_pacman")
+    if [[ $_xbdk_host_os != Windows ]] && (( EUID != 0 )); then
+        command=(sudo -- "${command[@]}")
+    fi
+    "${command[@]}" --config "$_xbdk_home/pacman.conf" "$@"
+}
+
+_xbdk_prepare_workspace() (
+    workspace=$1
+    source_script=$2
+    staging=$workspace.preparing
+
+    # Prepare off to the side so other shells only see a complete SDK.
+    if ! mkdir -- "$staging"; then
+        printf 'Could not reserve the SDK work directory at %s.\n' "$staging" >&2
+        return 1
+    fi
+    trap 'rm -rf -- "$staging"' EXIT
+    if [[ ! -d $workspace ]]; then
+        sh "$source_script" "$staging/sdk" && mv -- "$staging/sdk" "$workspace"
+    fi
+)
+
+xbdk-activate() {
+    local prefix=$_xbdk_home/packages/opt/xbfoundry/xbox
+    local share=$prefix/share/xbdk sdk_info version context workspace
+    if ! sdk_info=$("$_xbdk_pacman" --config "$_xbdk_home/pacman.conf" -Q xbdk); then
+        echo 'Install the SDK with xbdk-pacman -Syu xbdk before activating it.' >&2
+        return 1
+    fi
+    version=${sdk_info#* }
+    context=$(<"$share/build-context") || return
+    if [[ ! $version =~ ^[a-zA-Z0-9._+~:-]+$ || ! $context =~ ^[a-f0-9]{40}$ ]]; then
+        echo 'The installed SDK has invalid package metadata.' >&2
+        return 1
+    fi
+    workspace=$_xbdk_home/workspaces/${version//:/_}-$context
+    if [[ ! -d $workspace ]]; then
+        mkdir -p -- "$_xbdk_home/workspaces" || return
+        _xbdk_prepare_workspace "$workspace" "$share/prepare-sdk.sh" || return
+    fi
+
+    export XBOX_ARCH=xbox NXDK_DIR=$workspace XBOX_PACKAGE_PREFIX=$prefix
+    export PKG_CONFIG_PATH=''
+    export PKG_CONFIG_LIBDIR=$prefix/lib/pkgconfig:$workspace/lib/pkgconfig:$workspace/share/pkgconfig
+    if [[ $PATH != "$workspace/bin:"* ]]; then
+        export PATH="$workspace/bin:$PATH"
+    fi
+}
+EOF
     } > "$installation/activate.sh"
 }
 
 usage() {
     cat <<'EOF'
 Usage: bash install.sh [--location DIRECTORY] [--repository URL_OR_DIRECTORY]
-                       [--sdk-revision COMMIT] [PACKAGE ...]
+
+Set up the host tools and an isolated Xbox Pacman repository.
 EOF
 }
 
 main() {
     local location=${XDG_DATA_HOME:-$HOME/.local/share}/xbdk
     local server=https://github.com/XbFoundry/xbdk/releases/download/xbox-packages
-    local requested_revision='' parent name
-    local -a packages=()
+    local local_repository parent name
     while (( $# > 0 )); do
         case $1 in
-            --location|--repository|--sdk-revision)
+            --location|--repository)
                 if [[ -z ${2:-} || $2 == --* ]]; then
                     printf 'Missing value for %s\n' "$1" >&2
                     return 2
@@ -239,16 +304,13 @@ main() {
                 case $1 in
                     --location) location=$2 ;;
                     --repository) server=$2 ;;
-                    --sdk-revision) requested_revision=$2 ;;
                 esac
                 shift 2
                 ;;
             --help|-h) usage; return 0 ;;
-            -*) printf 'Unknown option: %s\n' "$1" >&2; return 2 ;;
-            *) packages+=("$1"); shift ;;
+            *) printf 'Unexpected argument: %s\n' "$1" >&2; return 2 ;;
         esac
     done
-    validate_install_inputs "$requested_revision" "${packages[@]+"${packages[@]}"}"
 
     case $(uname -s) in
         Linux) host_os=Linux ;;
@@ -257,17 +319,18 @@ main() {
         *) echo 'Run this installer on Linux, macOS, or in MSYS2 UCRT64 on Windows.' >&2; return 1 ;;
     esac
 
+    resolve_repository
     location=$(shell_path "$location")
     parent=$(dirname -- "$location")
     name=$(basename -- "$location")
     mkdir -p -- "$parent"
     installation=$(cd -- "$parent" && pwd -P)/$name
-    if [[ $installation =~ [[:space:]] ]]; then
-        echo 'Choose an installation location without whitespace.' >&2
+    if [[ $installation =~ [[:space:]#] || $name == . || $name == .. ]]; then
+        echo 'Choose a new installation directory with no whitespace or # in its path.' >&2
         return 2
     fi
     if ! mkdir -- "$installation"; then
-        printf 'Choose a new installation directory. Existing installations are preserved.\n' >&2
+        printf 'The setup directory already exists. Source its activate.sh or choose a new directory.\n' >&2
         return 1
     fi
 
@@ -275,11 +338,14 @@ main() {
     trap 'rm -rf -- "$installation"' EXIT
 
     setup_host_tools standalone
-    install_sdk "$installation" xbox xbdk "$server" "$requested_revision" "${packages[@]+"${packages[@]}"}"
-    write_activation "$installation" xbox
+    local root=$installation/packages
+    mkdir -p -- "$root/var/lib/pacman" "$root/var/cache/pacman/pkg" "$root/var/log"
+    write_pacman_config "$installation/pacman.conf" xbox "$server" "$root"
+    write_activation "$installation"
 
     trap - EXIT
-    printf '\nActivate XBDK in this shell with\n  source %q\n' "$installation/activate.sh"
+    printf '\nSet up Pacman in this shell with\n  source %q\n' "$installation/activate.sh"
+    printf 'Install and activate the SDK with\n  xbdk-pacman -Syu xbdk\n  xbdk-activate\n'
 }
 
 if [[ ${BASH_SOURCE[0]:-$0} == "$0" ]]; then

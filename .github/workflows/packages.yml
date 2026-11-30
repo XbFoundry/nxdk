@@ -230,7 +230,7 @@ jobs:
         shell: nxdk {0}
         run: bash tests/installed-sdk/build.sh
 
-      - name: Verify the standalone installer
+      - name: Verify standalone Pacman setup
         if: github.event_name == 'pull_request' && matrix.setup == 'with-zlib'
         shell: nxdk {0}
         run: |
@@ -240,14 +240,30 @@ jobs:
             temp=$(cygpath -u "$temp")
           fi
           work=$(mktemp -d "$temp/standalone.XXXXXX")
-          trap 'rm -rf -- "$work"' EXIT
+          if [[ $RUNNER_OS == Windows ]]; then
+            trap 'rm -rf -- "$work"' EXIT
+          else
+            trap 'sudo -- rm -rf -- "$work"' EXIT
+          fi
           cp -- install.sh "$work/install.sh"
           bash "$work/install.sh" --location "$work/installation" \
-            --repository "$temp/$XBOX_ARCH-repository" --sdk-revision "$GITHUB_SHA" zlib
+            --repository "$temp/$XBOX_ARCH-repository"
           source "$work/installation/activate.sh"
-          [[ $NXDK_DIR -ef $work/installation/sdk ]]
+          test ! -e "$work/installation/packages/opt"
+          if xbdk-pacman -Qq xbdk zlib; then
+            echo 'Repository setup unexpectedly installed Xbox packages.'
+            exit 1
+          fi
+          xbdk-pacman -Syu --noconfirm xbdk zlib
+          xbdk-pacman -Q xbdk zlib
+          pacman --config "$work/installation/pacman.conf" -Q xbdk zlib
+          xbdk-activate
+          [[ $NXDK_DIR -ef $work/installation/workspaces/"$(basename -- "$NXDK_DIR")" ]]
           [[ $(command -v nxdk-cc) == "$NXDK_DIR/bin/nxdk-cc" ]]
           bash tests/installed-sdk/build.sh
+          xbdk-pacman -R --noconfirm zlib
+          test ! -e "$XBOX_PACKAGE_PREFIX/lib/libzlib.lib"
+          xbdk-pacman -Syu --noconfirm
 
   xemu:
     name: Package tests in xemu

@@ -127,29 +127,40 @@ host prerequisites and Pacman first.
 curl --proto '=https' --proto-redir '=https' -fsSLo xbdk-install.sh https://raw.githubusercontent.com/XbFoundry/xbdk/master/install.sh && bash xbdk-install.sh
 ```
 
-The installer prepares a writable SDK in `~/.local/share/xbdk` by default,
-or under `$XDG_DATA_HOME/xbdk` when set. Source its activation script in
-each Bash session where you want to build for Xbox.
+The installer configures a separate Pacman repository and package database in
+`~/.local/share/xbdk` by default, or under `$XDG_DATA_HOME/xbdk` when set.
+Source the activation script to make `xbdk-pacman` available in your Bash
+session. It runs Pacman with the Xbox configuration, keeping the host package
+database separate.
 
 ```sh
 source "${XDG_DATA_HOME:-$HOME/.local/share}/xbdk/activate.sh"
+xbdk-pacman -Syu xbdk zlib
+xbdk-activate
 ```
 
-Pass package names to install optional Xbox libraries, and use
-`--location` to choose a new installation directory without whitespace.
+Use Pacman to install extra libraries, search, upgrade, and remove packages.
 
 ```sh
-bash xbdk-install.sh --location "$HOME/xbdk-sdl" sdl sdl_image sdl_ttf
-source "$HOME/xbdk-sdl/activate.sh"
+xbdk-pacman -Syu sdl sdl_image sdl_ttf
+xbdk-pacman -Ss sdl
+xbdk-pacman -Syu
+xbdk-pacman -R sdl_ttf
 ```
 
-Pacman resolves the SDK's matching runtime and compiler dependencies. The
-installer uses the public `xbox-packages` release by default. Pass
-`--repository` a fixed HTTPS URL or local snapshot to use that snapshot,
-and `--sdk-revision` to require its recorded Git commit. Run the installer
-with a new location to try a different package set or release. A project
-can include `$(NXDK_DIR)/Makefile` and build with `make`. ISO builds compile
-extract-xiso on the host from the SDK's pinned sources.
+Run `xbdk-activate` in each Bash session where you build for Xbox and again
+after upgrading the SDK. It prepares a writable workspace for the installed
+SDK version and sets `NXDK_DIR`. A project can include
+`$(NXDK_DIR)/Makefile` and build with `make`. ISO builds compile extract-xiso
+on the host from the SDK's pinned sources.
+
+The installer configures the public `xbox-packages` release by default.
+Use `--repository` to select a different HTTPS mirror or local snapshot,
+and `--location` to create a separate configuration in a new directory
+whose path contains neither whitespace nor `#`.
+You can also use the generated `pacman.conf` directly with
+`pacman --config /path/to/xbdk/pacman.conf` and your usual Pacman options.
+Use `sudo` for package transactions on Linux and macOS.
 
 ### Set up GitHub Actions
 
