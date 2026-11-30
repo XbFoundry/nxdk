@@ -105,7 +105,9 @@ Xbox packages provide static libraries, headers, and pkg-config metadata.
 For a local SDK checkout, set `XBOX_PACKAGE_PREFIX` to the installed package
 prefix, such as `$PWD/.work/packages/opt/xbfoundry/xbox`. The SDK's
 `nxdk-pkg-config` wrapper searches that prefix for Xbox packages. Makefile
-projects can request package modules with `NXDK_PACKAGES`.
+projects can request package modules with `NXDK_PACKAGES`. Install `lwip`
+for networking. Makefile projects can require it with `NXDK_NET=y` or by
+including `lwip` in `NXDK_PACKAGES`.
 
 See the [SDL package documentation](pkgbuilds/sdl/README.md) for the SDL samples and migration guidance.
 
@@ -170,7 +172,7 @@ Credits
 Code Overview
 -------------
 * `lib/hal` - Barebones Hardware Abstraction Layer for the Xbox, from OpenXDK.
-* `lib/net` - Network stack for the Xbox based on lwIP.
+* `lib/net` - Xbox Ethernet driver and lwIP port configuration.
 * `lib/pbkit` - A low level library for interfacing with the Xbox GPU.
 * `lib/pdclib` - Xbox port of PDCLib, a CC0-licensed C standard library.
 * `lib/usb` - USB support from OpenXDK. Hacked together parts of an old Linux OHCI stack.
@@ -183,6 +185,7 @@ Code Overview
   * [`googletest`](pkgbuilds/googletest/)
   * [`libjpeg-turbo`](pkgbuilds/libjpeg-turbo/)
   * [`libpng`](pkgbuilds/libpng/)
+  * [`lwip`](pkgbuilds/lwip/)
   * [`openssl`](pkgbuilds/openssl/)
   * [`sdl`](pkgbuilds/sdl/)
   * [`sdl_image`](pkgbuilds/sdl_image/)
