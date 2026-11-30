@@ -103,8 +103,7 @@ pacman_in_root() {
         echo 'Choose a dedicated package root.' >&2
         return 2
     fi
-    mkdir -p -- "$root/var/lib/pacman" "$root/var/cache/pacman/pkg" "$root/var/log" "$root/etc/pacman.d/hooks"
-    mkdir -m 700 -- "$root/etc/pacman.d/gnupg" || return
+    mkdir -p -- "$root/var/lib/pacman" "$root/var/cache/pacman/pkg" "$root/var/log" || return
     local executable
     local -a command=(pacman)
     if [[ $mode == elevated ]]; then
