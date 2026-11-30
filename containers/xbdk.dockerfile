@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # SPDX-License-Identifier: CC0-1.0
 
 # SPDX-FileCopyrightText: 2020-2026 Stefan Schmidt
@@ -74,9 +75,33 @@ WORKDIR /usr/src/app
 
 ENTRYPOINT ["/usr/src/nxdk/docker_entry.sh"]
 
+ARG TEST_LTO=false
+RUN --mount=type=bind,source=samples,target=/samples --mount=type=tmpfs,target=/sample-build <<'EOF'
+set -eu
+
+build_samples() {
+    sample_build="/sample-build/$1"
+    shift
+    cp -R /samples "$sample_build"
+    for dir in "$sample_build"/*/; do
+        /usr/src/nxdk/docker_entry.sh make -C "$dir" -j"$(nproc)" "$@"
+    done
+}
+
+build_samples plain
+if [ "$TEST_LTO" = true ]; then
+    build_samples lto CFLAGS="-O2 -flto -ffat-lto-objects" CXXFLAGS="-O2 -flto -ffat-lto-objects" LDFLAGS="-fat-lto-objects"
+fi
+EOF
+
+ARG BUILD_DATE
+ARG COMMIT
+
 # Keep the image's existing OCI metadata under Common Lint's strict label policy.
 # hadolint ignore=DL3050
-LABEL org.opencontainers.image.documentation='https://github.com/XboxDev/nxdk/wiki' \
+LABEL org.opencontainers.image.created="$BUILD_DATE" \
+      org.opencontainers.image.revision="$COMMIT" \
+      org.opencontainers.image.documentation='https://github.com/XboxDev/nxdk/wiki' \
       org.opencontainers.image.licenses='(Apache-2.0 AND BSD-3-Clause AND CC0-1.0 AND GPL-2.0-or-later AND MIT)' \
       org.opencontainers.image.source='https://github.com/XbFoundry/xbdk' \
       org.opencontainers.image.url='https://github.com/XbFoundry/xbdk' \
