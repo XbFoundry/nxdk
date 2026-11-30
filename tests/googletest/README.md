@@ -29,8 +29,8 @@ MCPX boot ROM.
 
 ## Run the guest in GitHub Actions
 
-CI builds the latest published [OXOS](https://github.com/kooscode/oxos) release
-with serial logging and uses the [xemu dashboard disk](https://github.com/xemu-project/xemu-dashboard).
+CI downloads the serial-enabled BIOS from the latest [OXOS release](https://github.com/kooscode/oxos/releases/latest)
+and uses the [xemu dashboard disk](https://github.com/xemu-project/xemu-dashboard).
 
 The guest job runs the GoogleTest smoke test alongside any package tests under
 `tests/<package>/`. Each package supplies `smoke.cpp` and a `guest.mk` that adds
