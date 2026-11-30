@@ -4,10 +4,9 @@ Use the pinned XGU headers to implement the native SDL renderer.
 
 The renderer was adapted from
 Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
-It was first packaged in https://github.com/XbFoundry/NXDK-packages/pull/4.
 
 The renderer initialization and software fallback fixes came from
-Sunshine-client via https://github.com/XbFoundry/NXDK-packages/pull/13.
+Sunshine-client.
 
 diff --git a/src/nxdk/render/SDL_render_xgu.c b/src/nxdk/render/SDL_render_xgu.c
 new file mode 100644

@@ -2,8 +2,7 @@ Subject: Build the NXDK static archive with GNU Make
 
 Select the SDL platform sources and use the SDK's compile and archive rules.
 
-Carry forward the static archive build from https://github.com/XbFoundry/NXDK-packages/pull/4.
-That PR adapted its source list from
+The static archive source list was adapted from
 Ryzee119/nxdk-sdl3 at 62455b72ac80d318961c05c1230ffcb471e9f2d4.
 
 diff --git a/Makefile.nxdk b/Makefile.nxdk
