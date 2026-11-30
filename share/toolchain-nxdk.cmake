@@ -27,8 +27,7 @@ string(CONCAT CMAKE_C_STANDARD_LIBRARIES
     "${NXDK_DIR}/lib/libxboxrt.lib  "
     "${NXDK_DIR}/lib/libpdclib.lib "
     "${NXDK_DIR}/lib/libnxdk_hal.lib "
-    "${NXDK_DIR}/lib/libnxdk.lib "
-    "${NXDK_DIR}/lib/nxdk_usb.lib"
+    "${NXDK_DIR}/lib/libnxdk.lib"
 )
 string(CONCAT CMAKE_C_LINK_EXECUTABLE
     "${NXDK_DIR}/bin/${TOOLCHAIN_PREFIX}-link <FLAGS> <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> "
