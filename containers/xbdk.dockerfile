@@ -110,7 +110,7 @@ ARG COMMIT
 # hadolint ignore=DL3050
 LABEL org.opencontainers.image.created="$BUILD_DATE" \
       org.opencontainers.image.revision="$COMMIT" \
-      org.opencontainers.image.documentation='https://github.com/XboxDev/nxdk/wiki' \
+      org.opencontainers.image.documentation='https://github.com/XbFoundry/xbdk/blob/master/DOCKER_README.md' \
       org.opencontainers.image.licenses='(Apache-2.0 AND BSD-3-Clause AND CC0-1.0 AND GPL-2.0-or-later AND MIT)' \
       org.opencontainers.image.source='https://github.com/XbFoundry/xbdk' \
       org.opencontainers.image.url='https://github.com/XbFoundry/xbdk' \
