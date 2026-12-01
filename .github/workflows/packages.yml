@@ -244,6 +244,7 @@ jobs:
             -G 'Unix Makefiles' --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
             -DXBDK_TEST_INSTALLED_SDK=ON -DXBDK_TEST_ZLIB="$TEST_ZLIB"
           cmake --build cmake-build-installed --parallel 4
+          ctest --test-dir cmake-build-installed --output-on-failure
           test -f cmake-build-installed/hello-c.exe
           test -f cmake-build-installed/hello-cxx.exe
           test -f cmake-build-installed/winmm-link.exe
