@@ -2,11 +2,16 @@ cmake_minimum_required(VERSION 3.24)
 
 project(xbdk_cmake_toolchain LANGUAGES C CXX)
 
-find_package(XBDK CONFIG REQUIRED)
+option(XBDK_TEST_INSTALLED_SDK "Exercise the installed XBDK CMake package" OFF)
+
 add_executable(hello-c ../../samples/hello/main.c)
-target_link_libraries(hello-c PRIVATE XBDK::Runtime)
 add_executable(hello-cxx ../../samples/hello++/main.cpp)
-target_link_libraries(hello-cxx PRIVATE XBDK::Pbkit XBDK::WinMM XBDK::AutomountD)
+
+if(XBDK_TEST_INSTALLED_SDK)
+    find_package(XBDK CONFIG REQUIRED)
+    target_link_libraries(hello-c PRIVATE XBDK::Runtime)
+    target_link_libraries(hello-cxx PRIVATE XBDK::Pbkit XBDK::WinMM XBDK::AutomountD)
+endif()
 
 include(CheckCSourceCompiles)
 check_c_source_compiles([=[
@@ -30,7 +35,7 @@ if(NOT XBDK_CMAKE_CAN_BUILD_PROJECT)
 endif()
 
 option(XBDK_TEST_ZLIB "Exercise discovery of the installed Xbox zlib package" OFF)
-if(XBDK_TEST_ZLIB)
+if(XBDK_TEST_INSTALLED_SDK AND XBDK_TEST_ZLIB)
     find_path(XBOX_ZLIB_INCLUDE_DIR NAMES zlib.h REQUIRED)
     find_library(XBOX_ZLIB_ARCHIVE NAMES zlib REQUIRED)
     if(NOT XBOX_ZLIB_ARCHIVE STREQUAL "${_xbdk_prefix}/lib/libzlib.lib")

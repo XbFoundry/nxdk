@@ -242,7 +242,7 @@ jobs:
           unset NXDK_DIR XBOX_PACKAGE_PREFIX PKG_CONFIG_PATH PKG_CONFIG_LIBDIR
           cmake -S tests/cmake-toolchain -B cmake-build-installed \
             -G 'Unix Makefiles' --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
-            -DXBDK_TEST_ZLIB="$TEST_ZLIB"
+            -DXBDK_TEST_INSTALLED_SDK=ON -DXBDK_TEST_ZLIB="$TEST_ZLIB"
           cmake --build cmake-build-installed --parallel 4
           test -f cmake-build-installed/hello-c.exe
           test -f cmake-build-installed/hello-cxx.exe
