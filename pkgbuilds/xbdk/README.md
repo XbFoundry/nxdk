@@ -28,3 +28,26 @@ build directories.
 `nxdk-cmake` selects the installed toolchain automatically when
 `XBOX_PACKAGE_PREFIX` is set. The [setup action](../../README.md#set-up-github-actions)
 also exports this prefix.
+
+### Link SDK and Xbox package libraries
+
+Use CMake package discovery for the SDK targets in your Xbox build:
+
+~~~cmake
+find_package(XBDK CONFIG REQUIRED)
+add_executable(game main.cpp)
+target_link_libraries(game PRIVATE XBDK::Runtime XBDK::Pbkit)
+
+# Install zlib in the Xbox Pacman root before configuring.
+xbdk_import_pkgconfig(Game::Zlib zlib)
+target_link_libraries(game PRIVATE Game::Zlib)
+~~~
+
+- **XBDK::Runtime** tracks the SDK runtime archives added by the toolchain.
+- **XBDK::Pbkit** links the Xbox GPU library.
+- **XBDK::WinMM** links the Windows multimedia compatibility functions.
+- **XBDK::AutomountD** mounts the D drive at startup.
+
+Pass multiple module names to the import function when a target uses
+several libraries. The function uses the Xbox pkg-config search path and
+adds static archives as link dependencies.

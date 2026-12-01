@@ -2,8 +2,18 @@ cmake_minimum_required(VERSION 3.24)
 
 project(xbdk_cmake_toolchain LANGUAGES C CXX)
 
+option(XBDK_TEST_INSTALLED_SDK "Exercise the installed XBDK CMake package" OFF)
+
 add_executable(hello-c ../../samples/hello/main.c)
 add_executable(hello-cxx ../../samples/hello++/main.cpp)
+
+if(XBDK_TEST_INSTALLED_SDK)
+    find_package(XBDK CONFIG REQUIRED)
+    target_link_libraries(hello-c PRIVATE XBDK::Runtime)
+    target_link_libraries(hello-cxx PRIVATE XBDK::Pbkit XBDK::WinMM XBDK::AutomountD)
+    add_executable(winmm-link winmm.c)
+    target_link_libraries(winmm-link PRIVATE XBDK::WinMM)
+endif()
 
 include(CheckCSourceCompiles)
 check_c_source_compiles([=[
@@ -27,16 +37,18 @@ if(NOT XBDK_CMAKE_CAN_BUILD_PROJECT)
 endif()
 
 option(XBDK_TEST_ZLIB "Exercise discovery of the installed Xbox zlib package" OFF)
-if(XBDK_TEST_ZLIB)
+if(XBDK_TEST_INSTALLED_SDK AND XBDK_TEST_ZLIB)
     find_path(XBOX_ZLIB_INCLUDE_DIR NAMES zlib.h REQUIRED)
     find_library(XBOX_ZLIB_ARCHIVE NAMES zlib REQUIRED)
     if(NOT XBOX_ZLIB_ARCHIVE STREQUAL "${_xbdk_prefix}/lib/libzlib.lib")
         message(FATAL_ERROR "find_library did not resolve the installed Xbox zlib archive: ${XBOX_ZLIB_ARCHIVE}")
     endif()
 
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(XBOX_ZLIB REQUIRED zlib)
-    if(NOT EXISTS "${XBOX_ZLIB_LIBDIR}/libzlib.lib")
-        message(FATAL_ERROR "pkg-config did not resolve the installed Xbox zlib archive.")
+    xbdk_import_pkgconfig(XbdkTest::Zlib zlib)
+    get_target_property(_libraries XbdkTest::Zlib INTERFACE_LINK_LIBRARIES)
+    if(NOT "${XBOX_ZLIB_ARCHIVE}" IN_LIST _libraries)
+        message(FATAL_ERROR "The Xbox zlib archive is missing from the link interface.")
     endif()
+    add_executable(zlib-link zlib.c)
+    target_link_libraries(zlib-link PRIVATE XBDK::Runtime XbdkTest::Zlib)
 endif()
