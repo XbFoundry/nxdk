@@ -15,6 +15,21 @@ Pass the modules you use through `NXDK_PACKAGES`. The `NXDK_SDL=y` Makefile
 option selects `sdl3`. See the [SDL3 migration guide](https://wiki.libsdl.org/SDL3/README-migration)
 when updating application code from SDL2.
 
+## CMake
+
+Configure your project with the installed XBDK toolchain and link the SDL
+packages you use through their CMake targets.
+
+```cmake
+find_package(SDL3 CONFIG REQUIRED)
+find_package(SDL3_image CONFIG REQUIRED)
+find_package(SDL3_ttf CONFIG REQUIRED)
+target_link_libraries(my_game PRIVATE SDL3::SDL3 SDL3_image::SDL3_image SDL3_ttf::SDL3_ttf)
+```
+
+The add-ons also provide the upstream pkg-config names `sdl3-image` and
+`sdl3-ttf`.
+
 ## Xbox video and USB input
 
 The Xbox video driver preserves an encoder mode selected with `XVideoSetMode`

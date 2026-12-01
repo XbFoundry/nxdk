@@ -9,7 +9,9 @@ RUN pacman -Syu --needed --noconfirm \
         clang \
         cmake \
         curl \
+        lld \
         llvm \
+        ninja \
         pkgconf \
     && pacman -Scc --noconfirm
 

@@ -1,19 +1,22 @@
 pkgname=sdl_ttf
 pkgver=3.2.2
-pkgrel=1
+pkgrel=2
 pkgdesc='Font rendering library for SDL'
 arch=('xbox')
 url='https://github.com/libsdl-org/SDL_ttf'
 license=('Zlib')
 depends=(
-    'sdl'
+    'sdl>=3.4.20-4'
     'freetype'
 )
 makedepends=(
     'xbdk'
     'clang'
+    'cmake'
+    'lld'
     'llvm'
     'make'
+    'ninja'
     'pkgconf'
 )
 options=(
@@ -25,45 +28,37 @@ options=(
 )
 source=(
     "$pkgname-$pkgver.tar.gz::https://codeload.github.com/libsdl-org/SDL_ttf/tar.gz/refs/tags/release-$pkgver"
-    'build.mk'
 )
 sha256sums=(
     'ff6b81d3dc39d843cc3ead6dedd68043a79513d266792ea89445547ef4e9b073'
-    '198ce3d99b3a2dfc4448a79923618f48a8a57147f9e396b4c583bd3ab9f3fee2'
 )
 
 build() {
-    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
-    local cppflags
-    cppflags="$(nxdk-pkg-config --cflags sdl3 freetype2)"
-    cd "$srcdir"
-    CPPFLAGS="$cppflags" make -f "$srcdir/build.mk" SOURCE_DIR="$srcdir/SDL_ttf-release-$pkgver" libSDL3_ttf.lib
+    local prefix=${XBOX_PACKAGE_PREFIX:?Install the target XBDK packages first}
+    MSYS2_ARG_CONV_EXCL='-DCMAKE_INSTALL_PREFIX=' cmake \
+        -S "$srcdir/SDL_ttf-release-$pkgver" -B "$srcdir/build" -G Ninja \
+        --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
+        -DCMAKE_INSTALL_PREFIX="${XBOX_PREFIX:-/opt/xbfoundry/xbox}" \
+        -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+        -DSDLTTF_VENDORED=OFF -DSDLTTF_RELOCATABLE=ON -DSDLTTF_HARFBUZZ=OFF \
+        -DSDLTTF_PLUTOSVG=OFF -DSDLTTF_SAMPLES=OFF -DSDLTTF_INSTALL_CPACK=OFF
+    cmake --build "$srcdir/build"
 }
 
 check() {
     local symbols
-    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/libSDL3_ttf.lib")
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/build/libSDL3_ttf.lib")
     grep -q '^_TTF_OpenFontIO ' <<< "$symbols"
     grep -q '^_TTF_RenderText_Blended ' <<< "$symbols"
 }
 
 package() {
     local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
-    local source_dir="$srcdir/SDL_ttf-release-$pkgver"
-    install -Dm644 "$srcdir/libSDL3_ttf.lib" "$prefix/lib/libSDL3_ttf.lib"
-    install -Dm644 -t "$prefix/include/SDL3_ttf" "$source_dir/include/SDL3_ttf"/*.h
-    install -Dm644 -t "$prefix/share/licenses/$pkgname" "$source_dir/LICENSE.txt"
-    install -d "$prefix/lib/pkgconfig"
-    cat > "$prefix/lib/pkgconfig/SDL3_ttf.pc" <<EOF
-prefix=\${pcfiledir}/../..
-libdir=\${prefix}/lib
-includedir=\${prefix}/include
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
 
-Name: SDL3_ttf
-Description: $pkgdesc
-Version: $pkgver
-Requires: sdl3 freetype2
-Libs: \${libdir}/libSDL3_ttf.lib
-Cflags: -I\${includedir}
-EOF
+    # The Xbox linker expects an archive path. Keep the original module name
+    # usable by existing Makefile and pkg-config consumers.
+    local pc="$prefix/lib/pkgconfig/sdl3-ttf.pc"
+    sed -i 's|-L${libdir} -lSDL3_ttf|${libdir}/libSDL3_ttf.lib|' "$pc"
+    install -m644 "$pc" "$prefix/lib/pkgconfig/SDL3_ttf.pc"
 }
