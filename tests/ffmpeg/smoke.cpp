@@ -23,6 +23,21 @@ extern "C" {
 
 namespace {
 
+class X87RoundingGuard {
+  public:
+    X87RoundingGuard() { asm volatile("fnstcw %0" : "=m"(original)); }
+    ~X87RoundingGuard() { asm volatile("fldcw %0" : : "m"(original)); }
+
+    void set(std::uint16_t mode) const
+    {
+        const auto control = static_cast<std::uint16_t>((original & ~0x0c00u) | mode);
+        asm volatile("fldcw %0" : : "m"(control));
+    }
+
+  private:
+    std::uint16_t original;
+};
+
 struct MemoryInput {
     const std::uint8_t *data;
     int remaining;
@@ -244,6 +259,30 @@ TEST(FFmpegPackage, UsesSdkExponentialAndRoundingFunctions)
     EXPECT_EQ(::lrint(2.5), 2L);
     EXPECT_EQ(::lrintf(-2.75f), -3L);
     EXPECT_EQ(::llrint(-3.5), -4LL);
+}
+
+TEST(FFmpegPackage, RoundsUsingTheActiveX87Mode)
+{
+    const X87RoundingGuard rounding;
+    constexpr std::array modes{0x0000u, 0x0400u, 0x0800u, 0x0c00u};
+    constexpr std::array positive{2, 2, 3, 2};
+    constexpr std::array negative{-2, -3, -2, -2};
+    for (std::size_t index = 0; index < modes.size(); ++index) {
+        SCOPED_TRACE(modes[index]);
+        rounding.set(modes[index]);
+        EXPECT_EQ(::lrint(2.5), positive[index]);
+        EXPECT_EQ(::lrintf(-2.5f), negative[index]);
+        EXPECT_EQ(::llrint(2.5), positive[index]);
+        EXPECT_EQ(::llrintf(-2.5f), negative[index]);
+    }
+}
+
+TEST(FFmpegPackage, RoundsValuesBeyondA32BitLong)
+{
+    const X87RoundingGuard rounding;
+    rounding.set(0x0000);
+    EXPECT_EQ(::llrint(4294967297.75), 4294967298LL);
+    EXPECT_EQ(::llrintf(-4294967296.0f), -4294967296LL);
 }
 
 TEST(FFmpegPackage, UsesSdkAlignedReallocation)
