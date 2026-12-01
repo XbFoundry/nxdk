@@ -51,3 +51,23 @@ target_link_libraries(game PRIVATE Game::Zlib)
 Pass multiple module names to the import function when a target uses
 several libraries. The function uses the Xbox pkg-config search path and
 adds static archives as link dependencies.
+
+### Package an XBE or ISO
+
+Create a packaging target after defining and linking the executable:
+
+~~~cmake
+xbdk_add_xbe(game_xbe TARGET game TITLE "Game" OUTPUT game.xbe)
+xbdk_add_iso(game_iso TARGET game TITLE "Game" OUTPUT game.iso)
+~~~
+
+Run `cmake --build cmake-build-xbox --target game_iso` to build the
+executable and package an ISO containing `default.xbe`. Use `ALL` to
+include a packaging target in the default build. Relative output paths
+are based on the calling directory's CMake build directory.
+
+To add assets, set `STAGING_DIR` to the directory containing the disc's
+files. List staged asset files under `DEPENDS` to repack the ISO when they
+change. If a target stages the assets, list it as well to order the build.
+The ISO helper places `default.xbe` in that directory. Its default staging
+directory is `<packaging-target>-disc` under the build directory.

@@ -58,3 +58,5 @@ function(xbdk_import_pkgconfig target)
     endif()
     add_library("${target}" ALIAS "${import_target}")
 endfunction()
+
+include("${CMAKE_CURRENT_LIST_DIR}/packaging.cmake")
