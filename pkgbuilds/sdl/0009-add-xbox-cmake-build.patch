@@ -2,13 +2,18 @@ Subject: Build and install the Xbox port with SDL's CMake project
 
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -506,7 +506,13 @@
+@@ -506,7 +506,18 @@
    add_library(SDL3::SDL3 ALIAS SDL3-static)
  endif()
 
 -sdl_pc_link_options("-lSDL3")
 +if(CMAKE_SYSTEM_NAME STREQUAL "Xbox")
 +  sdl_pc_link_options("\${libdir}/libSDL3.lib")
++  # The old Xbox archive included SDLTest. Keep it available to Makefile
++  # users while exposing SDL3::SDL3_test separately through CMake.
++  if(SDL_TEST_LIBRARY)
++    sdl_pc_link_options("\${libdir}/libSDL3_test.lib")
++  endif()
 +  set(SDL_XBOX_PC_REQUIRES libusbohci)
 +else()
 +  set(SDL_PC_LIBRARY_DIRECTORY "-L\${libdir}")
@@ -17,7 +22,7 @@ Subject: Build and install the Xbox port with SDL's CMake project
 
  # Enable large file support on 32-bit glibc, so that we can access files
  # with large inode numbers
-@@ -1104,7 +1110,13 @@
+@@ -1104,7 +1115,13 @@
          strcasestr
      )
    endif()
@@ -32,7 +37,7 @@ Subject: Build and install the Xbox port with SDL's CMake project
    cmake_push_check_state()
    if(HAVE_LIBM)
      sdl_link_dependency(math LIBS m)
-@@ -1414,7 +1426,43 @@
+@@ -1414,7 +1431,43 @@
  endif()
 
  # Platform-specific options and settings
@@ -77,7 +82,7 @@ Subject: Build and install the Xbox port with SDL's CMake project
    list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake/android")
 
    sdl_glob_sources(
-@@ -3710,8 +3758,13 @@
+@@ -3710,8 +3763,13 @@
 
  # config variables may contain generator expression, so we need to generate SDL_build_config.h in 2 steps:
  # 1. replace all `#cmakedefine`'s and `@abc@`
@@ -93,7 +98,7 @@ Subject: Build and install the Xbox port with SDL's CMake project
  # 2. generate SDL_build_config.h in an build_type-dependent folder (which should be first in the include search path)
  file(GENERATE
    OUTPUT "${SDL3_BINARY_DIR}/include-config-$<LOWER_CASE:$<CONFIG>>/build_config/SDL_build_config.h"
-@@ -4172,6 +4225,12 @@
+@@ -4172,6 +4230,12 @@
 
  if(SDL_STATIC)
    export(TARGETS SDL3-static NAMESPACE "SDL3::" FILE "SDL3staticTargets.cmake")
