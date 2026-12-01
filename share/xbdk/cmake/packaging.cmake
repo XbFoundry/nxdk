@@ -1,5 +1,7 @@
-set(_xbdk_cxbe "${NXDK_DIR}/tools/cxbe/cxbe${TOOL_OS_SUFFIX}")
-set(_xbdk_extract_xiso "${NXDK_DIR}/tools/extract-xiso/build/extract-xiso${TOOL_OS_SUFFIX}")
+# Package discovery and its callers can live in different directories.
+set(_XBDK_CXBE "${NXDK_DIR}/tools/cxbe/cxbe${TOOL_OS_SUFFIX}" CACHE INTERNAL "XBDK cxbe host tool")
+set(_XBDK_EXTRACT_XISO "${NXDK_DIR}/tools/extract-xiso/build/extract-xiso${TOOL_OS_SUFFIX}"
+    CACHE INTERNAL "XBDK extract-xiso host tool")
 
 # Build each host-side packaging tool only when a target needs it.
 function(_xbdk_host_tool target make_target output)
@@ -13,7 +15,7 @@ function(_xbdk_host_tool target make_target output)
     endif()
     add_custom_command(OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX --unset=XBOX_PACKAGE_PREFIX
-            --unset=MAKEFLAGS --unset=MFLAGS
+            --unset=MAKEFLAGS --unset=MFLAGS --unset=CMAKE_TOOLCHAIN_FILE
             "PATH=${_xbdk_host_path}" ${msystem} "${_xbdk_host_make}" NXDK_DIR=. NXDK_ONLY=y "${make_target}"
         WORKING_DIRECTORY "${NXDK_DIR}"
         COMMENT "Building the XBDK host tool ${make_target}"
@@ -34,14 +36,14 @@ function(_xbdk_xbe_output executable title output)
         set(title "${executable}")
     endif()
 
-    _xbdk_host_tool(_xbdk_build_cxbe cxbe "${_xbdk_cxbe}")
+    _xbdk_host_tool(_xbdk_build_cxbe cxbe "${_XBDK_CXBE}")
     cmake_path(GET output PARENT_PATH directory)
     add_custom_command(OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${directory}"
-        COMMAND "${CMAKE_COMMAND}" -E env "PATH=${_xbdk_host_path}" "${_xbdk_cxbe}"
+        COMMAND "${CMAKE_COMMAND}" -E env "PATH=${_xbdk_host_path}" "${_XBDK_CXBE}"
             "-OUT:${output}.tmp" "-TITLE:${title}" "$<TARGET_FILE:${executable}>"
         COMMAND "${CMAKE_COMMAND}" -E rename "${output}.tmp" "${output}"
-        DEPENDS "${executable}" "${_xbdk_cxbe}"
+        DEPENDS "${executable}" "${_XBDK_CXBE}"
         COMMENT "Packaging ${executable} as an XBE"
         VERBATIM)
 endfunction()
@@ -88,19 +90,23 @@ function(xbdk_add_iso name)
         message(FATAL_ERROR "Place the ISO output outside its staging directory.")
     endif()
 
-    set(xbe "${staging}/default.xbe")
+    # Staging targets can recreate the disc directory. Keep the launcher
+    # outside it and restore the disc copy after those targets finish.
+    set(xbe "${output}.xbdk-xbe")
     _xbdk_xbe_output("${iso_TARGET}" "${iso_TITLE}" "${xbe}")
-    _xbdk_host_tool(_xbdk_build_extract_xiso extract-xiso "${_xbdk_extract_xiso}")
+    _xbdk_host_tool(_xbdk_build_extract_xiso extract-xiso "${_XBDK_EXTRACT_XISO}")
     cmake_path(GET output PARENT_PATH directory)
     cmake_path(GET output FILENAME filename)
     add_custom_command(OUTPUT "${output}"
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${directory}"
+        BYPRODUCTS "${staging}/default.xbe"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${directory}" "${staging}"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${xbe}" "${staging}/default.xbe"
         # extract-xiso strips drive separators from its output filename on Windows.
         COMMAND "${CMAKE_COMMAND}" -E chdir "${directory}"
-            "${CMAKE_COMMAND}" -E env "PATH=${_xbdk_host_path}" "${_xbdk_extract_xiso}"
+            "${CMAKE_COMMAND}" -E env "PATH=${_xbdk_host_path}" "${_XBDK_EXTRACT_XISO}"
             -c "${staging}" "${filename}.tmp.iso"
         COMMAND "${CMAKE_COMMAND}" -E rename "${output}.tmp.iso" "${output}"
-        DEPENDS "${xbe}" "${_xbdk_extract_xiso}" ${iso_DEPENDS}
+        DEPENDS "${xbe}" "${_XBDK_EXTRACT_XISO}" ${iso_DEPENDS}
         COMMENT "Packaging ${iso_TARGET} as an Xbox ISO"
         VERBATIM)
     set(all)

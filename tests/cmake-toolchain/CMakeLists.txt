@@ -8,7 +8,7 @@ add_executable(hello-c ../../samples/hello/main.c)
 add_executable(hello-cxx ../../samples/hello++/main.cpp)
 
 if(XBDK_TEST_INSTALLED_SDK)
-    find_package(XBDK CONFIG REQUIRED)
+    add_subdirectory(discover)
     target_link_libraries(hello-c PRIVATE XBDK::Runtime)
     target_link_libraries(hello-cxx PRIVATE XBDK::Pbkit XBDK::WinMM XBDK::AutomountD)
     add_executable(winmm-link winmm.c)
@@ -55,16 +55,25 @@ endif()
 
 if(XBDK_TEST_INSTALLED_SDK)
     set(_disc "${CMAKE_CURRENT_BINARY_DIR}/hello-disc")
-    file(GENERATE OUTPUT "${_disc}/payload.txt" CONTENT "XBDK CMake package test\n")
+    set(_payload "${CMAKE_CURRENT_BINARY_DIR}/payload.txt")
+    file(GENERATE OUTPUT "${_payload}" CONTENT "XBDK CMake package test\n")
+    # Simulate a staging target that replaces the contents of its disc directory.
+    add_custom_target(stage-disc
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${_disc}"
+        COMMAND "${CMAKE_COMMAND}" -E rm -f "${_disc}/default.xbe" "${_disc}/payload.txt"
+        COMMAND "${CMAKE_COMMAND}" -E copy "${_payload}" "${_disc}/payload.txt"
+        BYPRODUCTS "${_disc}/payload.txt"
+        COMMENT "Stage the Xbox sample disc"
+        VERBATIM)
     add_subdirectory(xbe)
     xbdk_add_iso(hello_iso ALL TARGET hello-cxx TITLE "XBDK C++ sample"
-        OUTPUT images/hello.iso STAGING_DIR "${_disc}" DEPENDS "${_disc}/payload.txt")
+        OUTPUT images/hello.iso STAGING_DIR "${_disc}" DEPENDS stage-disc "${_disc}/payload.txt")
 
     enable_testing()
     add_test(NAME check-packaged-images
         COMMAND "${CMAKE_COMMAND}" -E env "PATH=${_xbdk_host_path}" "${CMAKE_COMMAND}"
             "-DXBE=${CMAKE_CURRENT_BINARY_DIR}/hello.xbe"
             "-DISO=${CMAKE_CURRENT_BINARY_DIR}/images/hello.iso"
-            "-DEXTRACT_XISO=${_xbdk_extract_xiso}"
+            "-DEXTRACT_XISO=${_XBDK_EXTRACT_XISO}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/verify-images.cmake")
 endif()

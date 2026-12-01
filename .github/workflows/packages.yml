@@ -240,12 +240,23 @@ jobs:
         run: |
           prefix=$XBOX_PACKAGE_PREFIX
           unset NXDK_DIR XBOX_PACKAGE_PREFIX PKG_CONFIG_PATH PKG_CONFIG_LIBDIR
+          generator='Unix Makefiles'
+          if [[ $RUNNER_OS == Linux ]]; then
+            generator=Ninja
+          fi
+          toolchain=$prefix/share/xbdk/cmake/toolchain.cmake
+          if [[ $RUNNER_OS == Windows ]]; then
+            toolchain=$(cygpath -am "$toolchain")
+          fi
+          export CMAKE_TOOLCHAIN_FILE=$toolchain
           cmake -S tests/cmake-toolchain -B cmake-build-installed \
-            -G 'Unix Makefiles' --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
+            -G "$generator" --toolchain "$toolchain" \
             -DXBDK_TEST_INSTALLED_SDK=ON -DXBDK_TEST_ZLIB="$TEST_ZLIB"
           cmake --build cmake-build-installed --parallel 4
           test -f cmake-build-installed/hello.xbe
           test -f cmake-build-installed/images/hello.iso
+          ctest --test-dir cmake-build-installed --output-on-failure
+          cmake --build cmake-build-installed --target hello_iso --parallel 4
           ctest --test-dir cmake-build-installed --output-on-failure
           test -f cmake-build-installed/hello-c.exe
           test -f cmake-build-installed/hello-cxx.exe
