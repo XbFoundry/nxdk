@@ -267,6 +267,8 @@ TEST(FFmpegPackage, RoundsUsingTheActiveX87Mode)
     constexpr std::array modes{0x0000u, 0x0400u, 0x0800u, 0x0c00u};
     constexpr std::array positive{2, 2, 3, 2};
     constexpr std::array negative{-2, -3, -2, -2};
+    constexpr std::array positive_odd_tie{4, 3, 4, 3};
+    constexpr std::array negative_odd_tie{-4, -4, -3, -3};
     for (std::size_t index = 0; index < modes.size(); ++index) {
         SCOPED_TRACE(modes[index]);
         rounding.set(modes[index]);
@@ -274,6 +276,10 @@ TEST(FFmpegPackage, RoundsUsingTheActiveX87Mode)
         EXPECT_EQ(::lrintf(-2.5f), negative[index]);
         EXPECT_EQ(::llrint(2.5), positive[index]);
         EXPECT_EQ(::llrintf(-2.5f), negative[index]);
+        EXPECT_EQ(::lrint(3.5), positive_odd_tie[index]);
+        EXPECT_EQ(::lrintf(-3.5f), negative_odd_tie[index]);
+        EXPECT_EQ(::llrint(3.5), positive_odd_tie[index]);
+        EXPECT_EQ(::llrintf(-3.5f), negative_odd_tie[index]);
     }
 }
 
