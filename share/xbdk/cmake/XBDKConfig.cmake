@@ -20,6 +20,7 @@ if(NOT TARGET XBDK::Runtime)
     add_library(XBDK::WinMM STATIC IMPORTED GLOBAL)
     set_target_properties(XBDK::WinMM PROPERTIES
         IMPORTED_LOCATION "${NXDK_DIR}/lib/winmm.lib"
+        INTERFACE_INCLUDE_DIRECTORIES "${NXDK_DIR}/lib/winapi/winmm"
         INTERFACE_LINK_LIBRARIES XBDK::Runtime)
 
     add_library(XBDK::AutomountD STATIC IMPORTED GLOBAL)

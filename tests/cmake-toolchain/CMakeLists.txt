@@ -11,6 +11,8 @@ if(XBDK_TEST_INSTALLED_SDK)
     find_package(XBDK CONFIG REQUIRED)
     target_link_libraries(hello-c PRIVATE XBDK::Runtime)
     target_link_libraries(hello-cxx PRIVATE XBDK::Pbkit XBDK::WinMM XBDK::AutomountD)
+    add_executable(winmm-link winmm.c)
+    target_link_libraries(winmm-link PRIVATE XBDK::WinMM)
 endif()
 
 include(CheckCSourceCompiles)
