@@ -37,7 +37,11 @@ package() {
     install -m644 "$tree/tools/extract-xiso/LICENSE.TXT" \
         "$prefix/share/licenses/$pkgname/extract-xiso-LICENSE.TXT"
     install -m755 "$tree/share/xbdk/prepare-sdk.sh" "$prefix/share/xbdk/prepare-sdk.sh"
+    install -Dm644 -t "$prefix/share/xbdk/cmake" "$tree"/share/xbdk/cmake/*.cmake
+    install -Dm644 "$tree/share/xbdk/cmake/Platform/Xbox.cmake" \
+        "$prefix/share/xbdk/cmake/Platform/Xbox.cmake"
     rm -- "$tree/share/xbdk/prepare-sdk.sh"
+    rm -r -- "$tree/share/xbdk/cmake"
     rmdir -- "$tree/share/xbdk"
     printf '%s\n' "${XBDK_SDK_BUILD_CONTEXT:?Set the SDK build context}" > "$prefix/share/xbdk/build-context"
 }

@@ -30,7 +30,9 @@ jobs:
 
       - name: Build and install packages
         run: |
-          docker buildx build --target xbox-packages --output "type=local,dest=$RUNNER_TEMP/xbox" .
+          mkdir -p "$RUNNER_TEMP/xbox"
+          docker buildx bake --allow "fs.write=$RUNNER_TEMP/xbox" \
+            --set "xbox-packages.output=type=local,dest=$RUNNER_TEMP/xbox" xbox-packages
           tar -cf "$RUNNER_TEMP/xbox-build-packages.tar" -C "$RUNNER_TEMP/xbox" .
 
       - name: Upload packages

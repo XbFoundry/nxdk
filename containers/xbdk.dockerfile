@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # SPDX-License-Identifier: CC0-1.0
 
 # SPDX-FileCopyrightText: 2020-2026 Stefan Schmidt
@@ -66,17 +67,50 @@ RUN eval "$(./bin/activate -s)" && eval "make NXDK_ONLY=y $buildparams -j$(nproc
 
 FROM ghcr.io/xboxdev/nxdk-runbase:git-d43557df
 
+RUN addgroup -g 1000 xbdk \
+    && adduser -D -u 1000 -G xbdk xbdk \
+    && mkdir -p /usr/src/app \
+    && chown xbdk:xbdk /usr/src/app
+
 COPY --from=builder /usr/src/nxdk/ /usr/src/nxdk/
 COPY --from=xbox-packages / /opt/xbfoundry/xbox/
 ENV NXDK_DIR=/usr/src/nxdk XBOX_PACKAGE_PREFIX=/opt/xbfoundry/xbox
 
 WORKDIR /usr/src/app
+USER 1000:1000
 
 ENTRYPOINT ["/usr/src/nxdk/docker_entry.sh"]
 
+ARG TEST_LTO=false
+RUN --mount=type=bind,source=samples,target=/samples <<'EOF'
+set -eu
+
+sample_build_root=$(mktemp -d)
+trap 'rm -rf "$sample_build_root"' EXIT
+
+build_samples() {
+    sample_build="$sample_build_root/$1"
+    shift
+    cp -R /samples "$sample_build"
+    for dir in "$sample_build"/*/; do
+        /usr/src/nxdk/docker_entry.sh make -C "$dir" -j"$(nproc)" "$@"
+    done
+}
+
+build_samples plain
+if [ "$TEST_LTO" = true ]; then
+    build_samples lto CFLAGS="-O2 -flto -ffat-lto-objects" CXXFLAGS="-O2 -flto -ffat-lto-objects" LDFLAGS="-fat-lto-objects"
+fi
+EOF
+
+ARG BUILD_DATE
+ARG COMMIT
+
 # Keep the image's existing OCI metadata under Common Lint's strict label policy.
 # hadolint ignore=DL3050
-LABEL org.opencontainers.image.documentation='https://github.com/XboxDev/nxdk/wiki' \
+LABEL org.opencontainers.image.created="$BUILD_DATE" \
+      org.opencontainers.image.revision="$COMMIT" \
+      org.opencontainers.image.documentation='https://github.com/XbFoundry/xbdk/blob/master/DOCKER_README.md' \
       org.opencontainers.image.licenses='(Apache-2.0 AND BSD-3-Clause AND CC0-1.0 AND GPL-2.0-or-later AND MIT)' \
       org.opencontainers.image.source='https://github.com/XbFoundry/xbdk' \
       org.opencontainers.image.url='https://github.com/XbFoundry/xbdk' \
