@@ -38,7 +38,7 @@ function(_xbdk_prepare_workspace prefix)
 
     set(runtime_ready TRUE)
     foreach(library IN ITEMS libwinapi libxboxrt libpdclib libnxdk_hal libnxdk libpbkit
-            libnxdk_automount_d libc++ xboxkrnl/libxboxkrnl)
+            libnxdk_automount_d libc++ winmm xboxkrnl/libxboxkrnl)
         if(NOT EXISTS "${sdk}/lib/${library}.lib")
             set(runtime_ready FALSE)
         endif()

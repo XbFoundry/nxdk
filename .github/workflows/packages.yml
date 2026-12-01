@@ -246,6 +246,9 @@ jobs:
           cmake --build cmake-build-installed --parallel 4
           test -f cmake-build-installed/hello-c.exe
           test -f cmake-build-installed/hello-cxx.exe
+          if [[ $TEST_ZLIB == ON ]]; then
+            test -f cmake-build-installed/zlib-link.exe
+          fi
           test ! -e "$prefix/share/xbdk/sdk/lib/libnxdk.lib"
 
       - name: Verify standalone Pacman setup
