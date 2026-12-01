@@ -1,6 +1,6 @@
 pkgname=freetype
 pkgver=2.14.3
-pkgrel=1
+pkgrel=2
 pkgdesc='Font rasterization library'
 arch=('xbox')
 url='https://freetype.org/'
@@ -19,12 +19,13 @@ options=(
     '!lto'
     '!buildflags'
 )
-source=("https://download-mirror.savannah.gnu.org/releases/freetype/freetype-$pkgver.tar.xz")
-sha256sums=('36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f')
+_freetype_tag=VER-${pkgver//./-}
+source=("freetype-$pkgver.tar.gz::https://github.com/freetype/freetype/archive/refs/tags/$_freetype_tag.tar.gz")
+sha256sums=('dc49de6b01a266eef4876a4dd34d9842c475d3e28ff2eff63bd2fb760ab56261')
 
 build() {
     export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
-    cmake -S "$srcdir/freetype-$pkgver" -B "$srcdir/build" \
+    cmake -S "$srcdir/freetype-$_freetype_tag" -B "$srcdir/build" \
         -DCMAKE_SYSTEM_NAME=Generic \
         -DCMAKE_SYSTEM_PROCESSOR=i686 \
         -DCMAKE_C_COMPILER=nxdk-cc \
@@ -54,8 +55,9 @@ package() {
     local prefix="$pkgdir$xbox_prefix"
     DESTDIR="$pkgdir" cmake --install "$srcdir/build" --prefix "$xbox_prefix" --component headers
     install -Dm644 "$srcdir/build/libfreetype.a" "$prefix/lib/libfreetype.lib"
-    install -Dm644 -t "$prefix/share/licenses/$pkgname" "$srcdir/freetype-$pkgver/LICENSE.TXT" \
-        "$srcdir/freetype-$pkgver/docs/FTL.TXT" "$srcdir/freetype-$pkgver/docs/GPLv2.TXT"
+    local source_dir=$srcdir/freetype-$_freetype_tag
+    install -Dm644 -t "$prefix/share/licenses/$pkgname" "$source_dir/LICENSE.TXT" \
+        "$source_dir/docs/FTL.TXT" "$source_dir/docs/GPLv2.TXT"
 
     install -d "$prefix/lib/pkgconfig"
     cat > "$prefix/lib/pkgconfig/freetype2.pc" <<EOF
