@@ -48,6 +48,8 @@
 #define VIDEO_A8R8G8B8				0x00000012
 
 static unsigned char *framebufferMemory = NULL;
+static SIZE_T framebufferCapacity = 0;
+static SIZE_T framebufferReserve = 0;
 static unsigned char *_fb = NULL;
 static DWORD dwEncoderSettings = 0;
 static VIDEO_MODE vmCurrent = {0, 0, 0, 0};
@@ -311,6 +313,11 @@ void XVideoFlushFB(void)
     asm __volatile__("sfence");
 }
 
+void XVideoSetFramebufferReserve(SIZE_T bytes)
+{
+    framebufferReserve = bytes;
+}
+
 void XVideoInit(DWORD dwMode, int width, int height, int bpp)
 {
     int i;
@@ -319,7 +326,7 @@ void XVideoInit(DWORD dwMode, int width, int height, int bpp)
     DWORD dwFormat = 0;
     int bytesPerPixel = (bpp + 7) / 8;
     int pitch = width * bytesPerPixel;
-    int screenSize = pitch * height;
+    SIZE_T screenSize = pitch * height;
 
     switch (bpp) {
     case 15:
@@ -346,15 +353,22 @@ void XVideoInit(DWORD dwMode, int width, int height, int bpp)
         AvSetSavedDataAddress(NULL);
     }
 
-    if (framebufferMemory != NULL) {
-        MmFreeContiguousMemory(framebufferMemory);
+    // Keep the CPU allocation away from GPU surfaces that can outlive a mode
+    // change in the emulator's VRAM cache.
+    if (framebufferReserve == 0 || framebufferCapacity < screenSize) {
+        if (framebufferMemory != NULL) {
+            MmFreeContiguousMemory(framebufferMemory);
+        }
+        framebufferCapacity = framebufferReserve > screenSize ? framebufferReserve : screenSize;
+        framebufferMemory = MmAllocateContiguousMemoryEx(framebufferCapacity, 0x00000000, 0x7FFFFFFF, 0x1000,
+                                                         PAGE_READWRITE | PAGE_WRITECOMBINE);
+        if (framebufferMemory == NULL && framebufferCapacity > screenSize) {
+            framebufferCapacity = screenSize;
+            framebufferMemory = MmAllocateContiguousMemoryEx(framebufferCapacity, 0x00000000, 0x7FFFFFFF, 0x1000,
+                                                             PAGE_READWRITE | PAGE_WRITECOMBINE);
+        }
+        assert(framebufferMemory != NULL);
     }
-    framebufferMemory = MmAllocateContiguousMemoryEx(screenSize,
-                                                     0x00000000, 0x7FFFFFFF,
-                                                     0x1000,
-                                                     PAGE_READWRITE |
-                                                         PAGE_WRITECOMBINE);
-    assert(framebufferMemory != NULL);
     memset(framebufferMemory, 0x00, screenSize);
     asm __volatile__("sfence");
 

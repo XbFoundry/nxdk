@@ -68,6 +68,16 @@ void XVideoSetFB(unsigned char *fb);
 VIDEO_MODE XVideoGetMode(void);
 void XVideoFlushFB(void);
 
+/**
+ * Set the preferred minimum size in bytes for future CPU framebuffer allocations.
+ *
+ * A positive size also keeps the allocation across mode changes while it fits.
+ * Set this before the first mode change to reserve space before allocating GPU buffers.
+ * If the reserve cannot be allocated, the SDK tries the current mode's required size.
+ * Passing zero restores per-mode allocation on the next mode change.
+ */
+void XVideoSetFramebufferReserve(SIZE_T bytes);
+
 void XVideoSetFlickerFilter(int level);
 BOOL XVideoSetMode(int width, int height, int bpp, int refresh);
 void XVideoSetSoftenFilter(BOOL enable);
