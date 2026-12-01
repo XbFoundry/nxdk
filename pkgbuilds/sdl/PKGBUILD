@@ -41,7 +41,7 @@ _patches=(
 )
 source=(
     "https://github.com/libsdl-org/SDL/releases/download/release-$pkgver/SDL3-$pkgver.tar.gz"
-    "xgu-$_xgu_commit.tar.gz::https://codeload.github.com/Ryzee119/xgu/tar.gz/$_xgu_commit"
+    "xgu-$_xgu_commit.tar.gz::https://github.com/Ryzee119/xgu/archive/$_xgu_commit.tar.gz"
     "${_patches[@]}"
 )
 sha256sums=(

@@ -23,7 +23,7 @@ options=(
 
 _commit=a40189cf881e9f0db80511c382292a5604c3c3d1
 source=(
-    "${pkgname}-$pkgver.tar.gz::https://codeload.github.com/glennrp/libpng/tar.gz/$_commit"
+    "${pkgname}-$pkgver.tar.gz::https://github.com/pnggroup/libpng/archive/$_commit.tar.gz"
     'pnglibconf.h'
     'build.mk'
 )

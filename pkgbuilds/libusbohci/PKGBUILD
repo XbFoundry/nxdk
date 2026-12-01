@@ -30,7 +30,7 @@ _classes=(
     'uvc'
 )
 source=(
-    "libusbohci-$_usbh_commit.tar.gz::https://codeload.github.com/XboxDev/libusbohci/tar.gz/$_usbh_commit"
+    "libusbohci-$_usbh_commit.tar.gz::https://github.com/XboxDev/libusbohci/archive/$_usbh_commit.tar.gz"
     'libusbohci.mk'
     'LICENSE.xid'
 )

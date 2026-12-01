@@ -27,7 +27,7 @@ options=(
     '!buildflags'
 )
 source=(
-    "$pkgname-$pkgver.tar.gz::https://codeload.github.com/libsdl-org/SDL_ttf/tar.gz/refs/tags/release-$pkgver"
+    "$pkgname-$pkgver.tar.gz::https://github.com/libsdl-org/SDL_ttf/archive/refs/tags/release-$pkgver.tar.gz"
 )
 sha256sums=(
     'ff6b81d3dc39d843cc3ead6dedd68043a79513d266792ea89445547ef4e9b073'
