@@ -1,6 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <SDL3/SDL_test_crc32.h>
 #include <SDL3/SDL_xbox.h>
 
 #include <hal/video.h>
@@ -78,6 +79,17 @@ TEST_F(SDL3Package, UsesTheSdkModuleHandleForWin32Fallbacks)
     EXPECT_EQ(GetLastError(), static_cast<DWORD>(ERROR_PROC_NOT_FOUND));
     EXPECT_EQ(GetModuleHandle("kernel32.dll"), nullptr);
     EXPECT_EQ(GetLastError(), static_cast<DWORD>(ERROR_MOD_NOT_FOUND));
+}
+
+TEST_F(SDL3Package, KeepsSDLTestAvailableThroughTheMakefileModule)
+{
+    SDLTest_Crc32Context context{};
+    ASSERT_TRUE(SDLTest_Crc32Init(&context));
+    CrcUint8 message[] = {'1', '2', '3', '4', '5', '6', '7', '8', '9'};
+    CrcUint32 crc = 0;
+    ASSERT_TRUE(SDLTest_Crc32Calc(&context, message, sizeof(message), &crc));
+    EXPECT_EQ(crc, 0xcbf43926u);
+    EXPECT_TRUE(SDLTest_Crc32Done(&context));
 }
 
 TEST_F(SDL3Package, PreservesAndTracksTheApplicationVideoMode)
