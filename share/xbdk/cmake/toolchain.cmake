@@ -13,7 +13,11 @@ list(REMOVE_DUPLICATES CMAKE_TRY_COMPILE_PLATFORM_VARIABLES)
 include("${CMAKE_CURRENT_LIST_DIR}/host-tools.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/workspace.cmake")
 _xbdk_select_host_tools()
-_xbdk_prepare_workspace(_xbdk_sdk "${_xbdk_prefix}")
+set(ENV{PATH} "${_xbdk_host_path}")
+if(CMAKE_HOST_WIN32)
+    set(ENV{MSYSTEM} UCRT64)
+endif()
+_xbdk_prepare_workspace("${_xbdk_prefix}")
 
 set(ENV{NXDK_DIR} "${_xbdk_sdk}")
 include("${_xbdk_sdk}/share/toolchain-nxdk.cmake")
@@ -38,15 +42,15 @@ string(CONCAT CMAKE_C_FLAGS_INIT
     "--target=${CMAKE_C_COMPILER_TARGET} -march=pentium3 -ffreestanding -nostdlib -fno-builtin "
     "-Wno-builtin-macro-redefined -DNXDK -D__STDC__=1 -U__STDC_NO_THREADS__")
 set(CMAKE_CXX_FLAGS_INIT "${CMAKE_C_FLAGS_INIT} -fno-exceptions")
-foreach(_lang IN ITEMS C CXX)
-    string(CONCAT CMAKE_${_lang}_LINK_EXECUTABLE
+foreach(language IN ITEMS C CXX)
+    string(CONCAT CMAKE_${language}_LINK_EXECUTABLE
         "\"${CMAKE_COMMAND}\" -E env \"NXDK_LLD=${_xbdk_lld}\" "
-        "\"${_XBDK_HOST_SHELL}\" \"${_xbdk_sdk}/bin/nxdk-link\" "
-        "<CMAKE_${_lang}_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -out:<TARGET> <LINK_LIBRARIES>")
+        "\"${_xbdk_host_shell}\" \"${_xbdk_sdk}/bin/nxdk-link\" "
+        "<CMAKE_${language}_LINK_FLAGS> <LINK_FLAGS> <OBJECTS> -out:<TARGET> <LINK_LIBRARIES>")
 endforeach()
 
 if(CMAKE_HOST_WIN32 AND CMAKE_GENERATOR STREQUAL "Unix Makefiles")
-    set(CMAKE_MAKE_PROGRAM "${_XBDK_HOST_MAKE}" CACHE FILEPATH "MSYS2 make for the Xbox build")
+    set(CMAKE_MAKE_PROGRAM "${_xbdk_host_make}" CACHE FILEPATH "MSYS2 make for the Xbox build")
 endif()
 list(PREPEND CMAKE_FIND_ROOT_PATH "${_xbdk_prefix}")
 list(APPEND CMAKE_PREFIX_PATH "${_xbdk_prefix}")
@@ -54,9 +58,14 @@ list(REMOVE_DUPLICATES CMAKE_FIND_ROOT_PATH)
 list(REMOVE_DUPLICATES CMAKE_PREFIX_PATH)
 
 # The wrapper builds colon-separated pkgconf paths, including under native Windows CMake.
-_xbdk_shell_path(_xbdk_shell_sdk "${_xbdk_sdk}")
-_xbdk_shell_path(_xbdk_shell_prefix "${_xbdk_prefix}")
+set(_xbdk_shell_sdk "${_xbdk_sdk}")
+set(_xbdk_shell_prefix "${_xbdk_prefix}")
+if(CMAKE_HOST_WIN32)
+    foreach(path IN ITEMS _xbdk_shell_sdk _xbdk_shell_prefix)
+        string(REGEX REPLACE "^([a-zA-Z]):/" "/\\1/" "${path}" "${${path}}")
+    endforeach()
+endif()
 set(ENV{NXDK_DIR} "${_xbdk_shell_sdk}")
 set(ENV{XBOX_PACKAGE_PREFIX} "${_xbdk_shell_prefix}")
-set(PKG_CONFIG_EXECUTABLE "${_XBDK_HOST_SHELL}" CACHE FILEPATH "Shell for the Xbox pkg-config wrapper" FORCE)
+set(PKG_CONFIG_EXECUTABLE "${_xbdk_host_shell}" CACHE FILEPATH "Shell for the Xbox pkg-config wrapper" FORCE)
 set(PKG_CONFIG_ARGN "${_xbdk_sdk}/bin/nxdk-pkg-config" CACHE STRING "Xbox pkg-config wrapper" FORCE)
