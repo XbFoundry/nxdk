@@ -4,6 +4,9 @@
 
 # SPDX-FileCopyrightText: 2021 Stefan Schmidt
 
-cmake \
-    -DCMAKE_TOOLCHAIN_FILE=$NXDK_DIR/share/toolchain-nxdk.cmake \
-    "$@"
+if [ -n "${XBOX_PACKAGE_PREFIX:-}" ] && [ -f "$XBOX_PACKAGE_PREFIX/share/xbdk/cmake/toolchain.cmake" ]; then
+    toolchain=$XBOX_PACKAGE_PREFIX/share/xbdk/cmake/toolchain.cmake
+else
+    toolchain=${NXDK_DIR:?Activate the Xbox SDK first}/share/toolchain-nxdk.cmake
+fi
+exec cmake "-DCMAKE_TOOLCHAIN_FILE=$toolchain" "$@"
