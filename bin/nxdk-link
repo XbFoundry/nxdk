@@ -4,7 +4,7 @@
 
 # SPDX-FileCopyrightText: 2021 Stefan Schmidt
 
-lld -flavor link \
+"${NXDK_LLD:-lld}" -flavor link \
     -machine:X86 \
     -subsystem:windows \
     -fixed \

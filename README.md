@@ -162,6 +162,8 @@ You can also use the generated `pacman.conf` directly with
 `pacman --config /path/to/xbdk/pacman.conf` and your usual Pacman options.
 Use `sudo` for package transactions on Linux and macOS.
 
+For CMake projects, see the [SDK package documentation](pkgbuilds/xbdk/README.md#build-a-cmake-project).
+
 ### Set up GitHub Actions
 
 The setup action installs the `xbdk` package and configures the toolchain
