@@ -1,12 +1,24 @@
 # Installed at <package prefix>/share/xbdk/cmake/toolchain.cmake.
 get_filename_component(_xbdk_prefix "${CMAKE_CURRENT_LIST_DIR}/../../.." REALPATH)
-set(XBDK_BUILD_ROOT "${CMAKE_BINARY_DIR}/.xbdk" CACHE PATH "Writable XBDK build root")
+set(_xbdk_default_build_root "${CMAKE_BINARY_DIR}/.xbdk")
+get_property(_xbdk_in_try_compile GLOBAL PROPERTY IN_TRY_COMPILE)
+# Whole-project probes using the old CMP0137 behavior lack the parent cache.
+if(_xbdk_in_try_compile AND DEFINED ENV{XBDK_CMAKE_BUILD_ROOT})
+    # Reuse the parent root instead of the default cached by an earlier probe.
+    # Keep the fallback local so a later probe can use a new parent root.
+    if(NOT DEFINED XBDK_BUILD_ROOT OR XBDK_BUILD_ROOT STREQUAL _xbdk_default_build_root)
+        set(XBDK_BUILD_ROOT "$ENV{XBDK_CMAKE_BUILD_ROOT}")
+    endif()
+else()
+    set(XBDK_BUILD_ROOT "${_xbdk_default_build_root}" CACHE PATH "Writable XBDK build root")
+endif()
 cmake_path(ABSOLUTE_PATH XBDK_BUILD_ROOT BASE_DIRECTORY "${CMAKE_BINARY_DIR}" NORMALIZE)
 get_filename_component(XBDK_BUILD_ROOT "${XBDK_BUILD_ROOT}" REALPATH)
 cmake_path(IS_PREFIX _xbdk_prefix "${XBDK_BUILD_ROOT}" NORMALIZE _xbdk_inside_prefix)
 if(_xbdk_inside_prefix)
     message(FATAL_ERROR "Choose an XBDK_BUILD_ROOT outside the installed package prefix.")
 endif()
+set(ENV{XBDK_CMAKE_BUILD_ROOT} "${XBDK_BUILD_ROOT}")
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES XBDK_BUILD_ROOT XBDK_MSYS2_ROOT)
 list(REMOVE_DUPLICATES CMAKE_TRY_COMPILE_PLATFORM_VARIABLES)
 
@@ -21,6 +33,9 @@ _xbdk_prepare_workspace("${_xbdk_prefix}")
 
 set(ENV{NXDK_DIR} "${_xbdk_sdk}")
 include("${_xbdk_sdk}/share/toolchain-nxdk.cmake")
+set(CMAKE_SYSTEM_NAME Xbox)
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
+list(REMOVE_DUPLICATES CMAKE_MODULE_PATH)
 
 # Native host executables also let IDEs query the target compiler directly.
 find_program(_xbdk_cc NAMES clang REQUIRED)
