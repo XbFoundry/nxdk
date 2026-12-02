@@ -6,7 +6,7 @@
 #include <winbase.h>
 #include <xboxkrnl/ntstatus.h>
 
-NTSTATUS WINAPI BCryptGenRandom(BCRYPT_ALG_HANDLE algorithm, PUCHAR buffer, ULONG length, ULONG flags)
+NTSTATUS WINAPI BCryptGenRandom (BCRYPT_ALG_HANDLE algorithm, PUCHAR buffer, ULONG length, ULONG flags)
 {
     if (!(flags & BCRYPT_USE_SYSTEM_PREFERRED_RNG)) {
         return STATUS_INVALID_HANDLE;

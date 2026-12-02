@@ -2,10 +2,19 @@
 
 The `bcrypt` package provides `<bcrypt.h>`, `bcrypt.lib`, and the `bcrypt`
 pkg-config module for code that calls `BCryptGenRandom` with a null algorithm
-handle and `BCRYPT_USE_SYSTEM_PREFERRED_RNG`. Link it through
-`NXDK_PACKAGES += bcrypt` in an SDK Makefile.
+handle and `BCRYPT_USE_SYSTEM_PREFERRED_RNG`.
 
 The package builds the SDK's [BCrypt implementation](../../lib/winapi/bcrypt).
+
+For a CMake project using the [installed XBDK toolchain](../xbdk/#build-a-cmake-project),
+install `bcrypt` in the Xbox Pacman root. Link the exported target to your game.
+
+```cmake
+find_package(BCrypt CONFIG REQUIRED)
+target_link_libraries(game PRIVATE BCrypt::BCrypt)
+```
+
+For an SDK Makefile, use `NXDK_PACKAGES += bcrypt`.
 
 Before requesting random bytes, install a cryptographically secure entropy
 source with `nxSetEntropySource()`. The [jitterentropy package](../jitterentropy/)

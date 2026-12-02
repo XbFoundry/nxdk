@@ -1,5 +1,5 @@
 pkgname=bcrypt
-pkgver=1.0.0
+pkgver=${XBDK_SDK_VERSION:-0}
 pkgrel=1
 pkgdesc='Windows-compatible BCryptGenRandom for Xbox applications'
 arch=('xbox')
@@ -8,7 +8,10 @@ license=('MIT')
 makedepends=(
     'xbdk'
     'clang'
+    'cmake'
+    'lld'
     'llvm'
+    'ninja'
 )
 options=(
     'staticlibs'
@@ -19,22 +22,25 @@ options=(
 )
 
 build() {
-    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
-    cd "$srcdir"
-    nxdk-cc -std=c11 -O2 -c "$NXDK_DIR/lib/winapi/bcrypt/bcrypt.c" -o bcrypt.obj
-    llvm-lib -out:bcrypt.lib bcrypt.obj
+    local prefix=${XBOX_PACKAGE_PREFIX:?Install the target XBDK packages first}
+    MSYS2_ARG_CONV_EXCL='-DCMAKE_INSTALL_PREFIX=' cmake \
+        -S "$NXDK_DIR/lib/winapi/bcrypt" -B "$srcdir/build" -G Ninja \
+        --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
+        -DCMAKE_INSTALL_PREFIX="${XBOX_PREFIX:-/opt/xbfoundry/xbox}" \
+        -DCMAKE_INSTALL_LIBDIR=lib \
+        -DCMAKE_BUILD_TYPE=Release
+    cmake --build "$srcdir/build"
 }
 
 check() {
     local symbols
-    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/bcrypt.lib")
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/build/bcrypt.lib")
     grep -q '^_BCryptGenRandom@16 ' <<< "$symbols"
 }
 
 package() {
     local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
-    install -Dm644 "$srcdir/bcrypt.lib" "$prefix/lib/bcrypt.lib"
-    install -Dm644 "$NXDK_DIR/lib/winapi/bcrypt/bcrypt.h" "$prefix/include/bcrypt.h"
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
     install -Dm644 "$NXDK_DIR/LICENSES/MIT.txt" "$prefix/share/licenses/$pkgname/MIT.txt"
 
     install -d "$prefix/lib/pkgconfig"
