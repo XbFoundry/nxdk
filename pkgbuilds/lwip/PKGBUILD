@@ -1,6 +1,6 @@
 pkgname=lwip
 pkgver=2.2.1
-pkgrel=2
+pkgrel=3
 pkgdesc='Lightweight TCP/IP stack with the Xbox Ethernet integration'
 arch=('xbox')
 url='https://savannah.nongnu.org/projects/lwip/'
@@ -26,11 +26,13 @@ source=(
     "lwip-$pkgver.tar.gz::https://github.com/lwip-tcpip/lwip/archive/refs/tags/$_lwip_tag.tar.gz"
     'lwip.mk'
     'LICENSE.xbdk'
+    'lwIPConfig.cmake'
 )
 sha256sums=(
     'ce0b7461c0ad9602c376f0bf07c5eb7253b48c7bf66f011c6bf3e2a96731c539'
     '9d98a0cac6f8b6c9860d320a05e71f06069c68840edf1fd05151db52d7251ce1'
     '52f4934ed1f63834fd75a846349b57022f7b7eba7ed0fbbd6ad5905231175f7b'
+    '4c38639eb515344ccdc57445f5f71da30393491cd7522c743ec3ad123e06f0b6'
 )
 
 build() {
@@ -69,6 +71,8 @@ package() {
         sed -n '1,/^ \*\//p' "$xbox_net/nforceif/src/sys_arch.c"
         sed -n '/^\/\/ SPDX-FileCopyrightText: /p' "$xbox_net/nvnetdrv/nvnetdrv_lwip.c"
     } > "$licenses/xbox-port.txt"
+
+    install -Dm644 "$srcdir/lwIPConfig.cmake" "$prefix/lib/cmake/lwIP/lwIPConfig.cmake"
 
     install -d "$prefix/lib/pkgconfig"
     cat > "$prefix/lib/pkgconfig/$pkgname.pc" <<EOF
