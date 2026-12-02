@@ -8,9 +8,11 @@
 
 #include <threads.h>
 
+#include <bcrypt.h>
 #include <gtest/gtest.h>
 #include <nxdk/entropy.h>
 #include <windows.h>
+#include <xboxkrnl/ntstatus.h>
 #include <xboxkrnl/xboxkrnl.h>
 #include <openssl/core_names.h>
 #include <openssl/crypto.h>
@@ -271,12 +273,24 @@ TEST(OpenSSLPackage, SeedsFromTheRegisteredSdkSource)
     EXPECT_EQ(RAND_bytes_ex(unseeded.get(), bytes.data(), 32, 0), 0);
     ERR_clear_error();
 
+    // BCrypt and OpenSSL share the same process-wide entropy source.
+    std::array<UCHAR, 2 * NXDK_GETENTROPY_MAX + 1> output;
+    const decltype(output) cleared{};
+    const ULONG flags = BCRYPT_USE_SYSTEM_PREFERRED_RNG;
+    output.fill(0xA5);
+    EXPECT_EQ(BCryptGenRandom(nullptr, output.data(), output.size(), flags),
+              static_cast<NTSTATUS>(STATUS_UNSUCCESSFUL));
+    EXPECT_EQ(output, cleared);
+
     // This fixture drives the SDK adapter with test data. Applications must
     // register a cryptographically secure source.
     static bool fail = true;
+    static unsigned int calls = 0;
+    static unsigned int fail_on_call = 0;
     const auto source = +[](void *buffer, size_t length) {
+        ++calls;
         std::memset(buffer, 0x42, length);
-        return fail ? -1 : 0;
+        return fail || calls == fail_on_call ? -1 : 0;
     };
     EXPECT_EQ(nxSetEntropySource(nullptr), -1);
     EXPECT_EQ(errno, EINVAL);
@@ -297,4 +311,21 @@ TEST(OpenSSLPackage, SeedsFromTheRegisteredSdkSource)
     ASSERT_NE(seeded, nullptr);
     EXPECT_EQ(RAND_bytes_ex(seeded.get(), bytes.data(), 32, 0), 1)
         << ERR_error_string(ERR_peek_last_error(), nullptr);
+
+    calls = 0;
+    output.fill(0xA5);
+    ASSERT_EQ(BCryptGenRandom(nullptr, output.data(), output.size(), flags),
+              static_cast<NTSTATUS>(STATUS_SUCCESS));
+    EXPECT_EQ(calls, 3u);
+    EXPECT_TRUE(std::all_of(output.begin(), output.end(),
+                            [](UCHAR byte) { return byte == 0x42; }));
+
+    calls = 0;
+    fail_on_call = 2;
+    output.fill(0xA5);
+    EXPECT_EQ(BCryptGenRandom(nullptr, output.data(), output.size(), flags),
+              static_cast<NTSTATUS>(STATUS_UNSUCCESSFUL));
+    EXPECT_EQ(calls, 2u);
+    EXPECT_EQ(output, cleared);
+    fail_on_call = 0;
 }
