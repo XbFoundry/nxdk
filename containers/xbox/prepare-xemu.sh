@@ -23,7 +23,8 @@ url=$(jq -er '.browser_download_url' "$work/asset.json")
 digest=$(jq -er '.digest | capture("^sha256:(?<sha>[a-f0-9]{64})$").sha' "$work/asset.json")
 curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL -o "$work/oxos.zip" "$url"
 printf '%s  %s\n' "$digest" "$work/oxos.zip" | sha256sum --check --strict
-unzip -p "$work/oxos.zip" "OXOS/bios/serial_debug_bios/bios_${tag}_serial.bin" > "$work/bios.bin"
+# OXOS point releases can reuse a BIOS from an earlier build.
+python "$(dirname -- "$0")/extract-oxos-bios.py" "$work/oxos.zip" "$work/bios.bin"
 
 curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL -o "$work/xbox-hdd.qcow2" \
     https://github.com/xemu-project/xemu-dashboard/releases/latest/download/xbox_hdd.qcow2
