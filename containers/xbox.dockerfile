@@ -30,6 +30,7 @@ RUN pacman -Syu --needed --noconfirm \
 
 FROM xbox-tools AS xemu-release
 WORKDIR /tmp
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN <<'EOF'
 set -eu
 
