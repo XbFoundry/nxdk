@@ -6,23 +6,15 @@ from pathlib import Path
 from zipfile import ZipFile
 
 
-SERIAL_BIOS = re.compile(
-    r"OXOS/bios/serial_debug_bios/bios_v[0-9][A-Za-z0-9._-]*_serial\.bin"
-)
+SERIAL_BIOS = re.compile(r"OXOS/bios/serial_debug_bios/bios_v[0-9][A-Za-z0-9._-]*_serial\.bin")
 
 
 def extract_serial_bios(archive_path, destination):
     """Copy the sole full-size serial-debug image to the given file."""
     with ZipFile(archive_path) as archive:
-        images = [
-            entry for entry in archive.infolist()
-            if SERIAL_BIOS.fullmatch(entry.filename)
-        ]
+        images = [entry for entry in archive.infolist() if SERIAL_BIOS.fullmatch(entry.filename)]
         if len(images) != 1:
-            raise ValueError(
-                f"Expected one full-size serial BIOS in {archive_path}, "
-                f"found {len(images)}."
-            )
+            raise ValueError(f"Expected one full-size serial BIOS in {archive_path}, found {len(images)}.")
         destination.write_bytes(archive.read(images[0]))
 
 

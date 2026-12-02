@@ -1,4 +1,4 @@
-"""Exercise xemu test setup and JUnit conversion without the emulator."""
+"""Exercise xemu test setup and JUnit conversion without requiring an emulator."""
 
 import runpy
 import tempfile
@@ -12,8 +12,7 @@ from zipfile import ZipFile
 
 runner = Path(__file__).with_name("run-xemu-tests.py")
 convert_report = runpy.run_path(str(runner))["write_report"]
-repo = runner.parent.parent
-extractor = repo / "containers" / "xbox" / "extract-oxos-bios.py"
+extractor = runner.parent.parent / "containers" / "xbox" / "extract-oxos-bios.py"
 extract_serial_bios = runpy.run_path(str(extractor))["extract_serial_bios"]
 
 
@@ -80,12 +79,11 @@ class OxosBiosTests(unittest.TestCase):
                 archive.writestr(filename, payload)
 
     def test_release_tag_can_differ_from_bios_version(self):
-        serial = self.serial_directory
         self.write_archive({
             "OXOS/bios/bios_v0.6.2.bin": b"normal BIOS",
-            f"{serial}/bios_1.6_v0.6.2_serial_256k.bin": b"revision 1.6 BIOS",
-            f"{serial}/bios_v0.6.2_serial_256k.bin": b"256 KiB BIOS",
-            f"{serial}/bios_v0.6.2_serial.bin": b"full-size serial BIOS",
+            f"{self.serial_directory}/bios_1.6_v0.6.2_serial_256k.bin": b"revision 1.6 BIOS",
+            f"{self.serial_directory}/bios_v0.6.2_serial_256k.bin": b"256 KiB BIOS",
+            f"{self.serial_directory}/bios_v0.6.2_serial.bin": b"full-size serial BIOS",
         })
 
         extract_serial_bios(self.archive, self.bios)
@@ -93,16 +91,14 @@ class OxosBiosTests(unittest.TestCase):
         self.assertEqual(self.bios.read_bytes(), b"full-size serial BIOS")
 
     def test_rejects_missing_or_ambiguous_serial_bios(self):
-        serial = self.serial_directory
-        for versions in ((), ("v0.6.1", "v0.6.2")):
+        for versions in ([], ["v0.6.1", "v0.6.2"]):
             with self.subTest(versions=versions):
                 self.write_archive({
-                    f"{serial}/bios_{version}_serial.bin": b"serial BIOS"
+                    f"{self.serial_directory}/bios_{version}_serial.bin": b"serial BIOS"
                     for version in versions
                 })
 
-                message = f"found {len(versions)}"
-                with self.assertRaisesRegex(ValueError, message):
+                with self.assertRaisesRegex(ValueError, f"found {len(versions)}"):
                     extract_serial_bios(self.archive, self.bios)
                 self.assertFalse(self.bios.exists())
 
