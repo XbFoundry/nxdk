@@ -11,20 +11,18 @@ fixtures=$(cd -- "$1" && pwd -P)
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
-curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL \
-    https://api.github.com/repos/kooscode/oxos/releases/latest -o "$work/release.json"
-tag=$(jq -er '.tag_name | select(type == "string" and length > 0)' "$work/release.json")
-echo "Downloading OXOS $tag with serial logging"
+tag=$(curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL \
+    https://api.github.com/repos/kooscode/oxos/releases/latest |
+    jq -er '.tag_name | select(type == "string" and length > 0)')
+echo "Building OXOS $tag with serial logging"
 
-jq -e --arg name "oxos_$tag.zip" '
-    first(.assets[] | select(.name == $name)) // error("OXOS release asset not found: \($name)")
-' "$work/release.json" > "$work/asset.json"
-url=$(jq -er '.browser_download_url' "$work/asset.json")
-digest=$(jq -er '.digest | capture("^sha256:(?<sha>[a-f0-9]{64})$").sha' "$work/asset.json")
-curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL -o "$work/oxos.zip" "$url"
-printf '%s  %s\n' "$digest" "$work/oxos.zip" | sha256sum --check --strict
-unzip -p "$work/oxos.zip" "OXOS/bios/serial_debug_bios/bios_${tag}_serial.bin" > "$work/bios.bin"
+git init --quiet "$work/oxos"
+git -C "$work/oxos" fetch --quiet --depth=1 \
+    https://github.com/kooscode/oxos.git "refs/tags/$tag:refs/tags/$tag"
+git -C "$work/oxos" checkout --quiet --detach "refs/tags/$tag"
+make -C "$work/oxos/kernel" -j"$(nproc)" \
+    BUILD=../build/kernel/xemu-ci SELFTEST=0 SERIAL=1 bios
 
 curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL -o "$work/xbox-hdd.qcow2" \
     https://github.com/xemu-project/xemu-dashboard/releases/latest/download/xbox_hdd.qcow2
-install -m644 -- "$work/bios.bin" "$work/xbox-hdd.qcow2" "$fixtures/"
+install -m644 -- "$work/oxos/build/kernel/xemu-ci/bios.bin" "$work/xbox-hdd.qcow2" "$fixtures/"
