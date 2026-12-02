@@ -371,8 +371,6 @@ jobs:
           path: ${{ runner.temp }}/${{ env.XBOX_ARCH }}-repository
 
       - name: Build xemu test image
-        env:
-          GITHUB_API_AUTH: "Authorization: Bearer ${{ github.token }}"
         run: docker buildx bake --load "$XBOX_ARCH"
 
       - name: Prepare xemu support files

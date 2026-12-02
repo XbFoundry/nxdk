@@ -38,7 +38,6 @@ target "xemu" {
   context    = "containers"
   dockerfile = "xbox.dockerfile"
   platforms  = ["linux/amd64"]
-  secret     = ["type=env,id=github_api_auth,env=GITHUB_API_AUTH"]
 
   no-cache-filter = ["xemu-release"]
 
