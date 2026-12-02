@@ -10,7 +10,7 @@ options=(
     '!debug'
 )
 _commit=3111bbf75a5f89d382c7f3366a166b662d43048a
-source=("libcxx-$_commit.tar.gz::https://codeload.github.com/XboxDev/nxdk-libcxx/tar.gz/$_commit")
+source=("libcxx-$_commit.tar.gz::https://github.com/XboxDev/nxdk-libcxx/archive/$_commit.tar.gz")
 sha256sums=('7e99ca4541feaa4952094667450b07bb5e028025dee53fd98f524e0a17037063')
 
 package() {

@@ -44,6 +44,7 @@ jobs:
             lld \
             llvm \
             nasm \
+            ninja \
             perl \
             pkgconf \
             python
@@ -192,7 +193,7 @@ jobs:
         id: sdk
         uses: ./
         with:
-          install: ${{ matrix.setup == 'with-zlib' && 'zlib' || '' }}
+          install: ${{ matrix.setup == 'with-zlib' && 'zlib sdl_image sdl_ttf' || '' }}
           repository: ${{ runner.temp }}/${{ env.XBOX_ARCH }}-repository
           sdk-revision: ${{ github.sha }}
           msys2-install: mingw-w64-ucrt-x86_64-gperf
@@ -236,7 +237,7 @@ jobs:
       - name: Build the CMake samples from the installed SDK
         shell: nxdk {0}
         env:
-          TEST_ZLIB: ${{ matrix.setup == 'with-zlib' && 'ON' || 'OFF' }}
+          TEST_PACKAGES: ${{ matrix.setup == 'with-zlib' && 'ON' || 'OFF' }}
         run: |
           prefix=$XBOX_PACKAGE_PREFIX
           unset NXDK_DIR XBOX_PACKAGE_PREFIX PKG_CONFIG_PATH PKG_CONFIG_LIBDIR
@@ -251,7 +252,7 @@ jobs:
           export CMAKE_TOOLCHAIN_FILE=$toolchain
           cmake -S tests/cmake-toolchain -B cmake-build-installed \
             -G "$generator" --toolchain "$toolchain" \
-            -DXBDK_TEST_INSTALLED_SDK=ON -DXBDK_TEST_ZLIB="$TEST_ZLIB"
+            -DXBDK_TEST_INSTALLED_SDK=ON -DXBDK_TEST_ZLIB="$TEST_PACKAGES" -DXBDK_TEST_SDL="$TEST_PACKAGES"
           cmake --build cmake-build-installed --parallel 4
           test -f cmake-build-installed/hello.xbe
           test -f cmake-build-installed/images/hello.iso
@@ -261,8 +262,9 @@ jobs:
           test -f cmake-build-installed/hello-c.exe
           test -f cmake-build-installed/hello-cxx.exe
           test -f cmake-build-installed/winmm-link.exe
-          if [[ $TEST_ZLIB == ON ]]; then
+          if [[ $TEST_PACKAGES == ON ]]; then
             test -f cmake-build-installed/zlib-link.exe
+            test -f cmake-build-installed/sdl-link.exe
           fi
           test ! -e "$prefix/share/xbdk/sdk/lib/libnxdk.lib"
 

@@ -20,7 +20,7 @@ options=(
 # Includes upstream fixes to the health tests and the freestanding backends.
 _commit=fbbe36ed459a9f4eeb6caecfe66efe581a638fba
 source=(
-    "jitterentropy-$_commit.tar.gz::https://codeload.github.com/smuellerDD/jitterentropy-library/tar.gz/$_commit"
+    "jitterentropy-$_commit.tar.gz::https://github.com/smuellerDD/jitterentropy-library/archive/$_commit.tar.gz"
     'nxdk-jitterentropy.c'
     'nxdk-jitterentropy.h'
 )

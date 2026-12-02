@@ -1,6 +1,6 @@
 pkgname=ffmpeg
 pkgver=9.1
-pkgrel=1
+pkgrel=2
 pkgdesc='Multimedia decoding, demuxing, scaling, and resampling libraries'
 arch=('xbox')
 url='https://ffmpeg.org/'
@@ -22,13 +22,13 @@ options=(
     '!buildflags'
 )
 source=(
-    "https://ffmpeg.org/releases/ffmpeg-$pkgver.tar.xz"
+    "ffmpeg-$pkgver.tar.gz::https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n$pkgver.tar.gz"
     '0001-nxdk-platform.patch'
     'ffmpeg-cc.sh'
     'ffmpeg-nasm.sh'
 )
 sha256sums=(
-    '1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433'
+    '0ac7c9b9806b58eda00a528dcba316a2f33d291d949438900efa811d04b051bd'
     '4051a5cad8f73e69f01c73770215252063ff10a972f2caf25c78ce74061e5410'
     '985cd08d5a3123014ed9ef851a83efcc3c7b354ce030f7b89aafbcca4dd5b20b'
     'a49738566180fe40fc19a9addac54c2a96bc5dae3dd70ce6b14d159cd121d7a4'
@@ -42,7 +42,9 @@ _libraries=(
 )
 
 prepare() {
-    cd "$srcdir/ffmpeg-$pkgver"
+    cd "$srcdir/FFmpeg-n$pkgver"
+    # Set the release version even when the build runs inside the XBDK Git checkout.
+    printf '%s\n' "$pkgver" > FF_VERSION
     patch -Np1 --fuzz=0 -i "$srcdir/0001-nxdk-platform.patch"
     install -m755 "$srcdir/ffmpeg-cc.sh" "$srcdir/ffmpeg-nasm.sh" nxdk/
 }
@@ -55,7 +57,7 @@ build() {
         "$NXDK_DIR/lib/libwinapi.lib" "$NXDK_DIR/lib/libnxdk_hal.lib" \
         "$NXDK_DIR/lib/xboxkrnl/libxboxkrnl.lib"
 
-    cd "$srcdir/ffmpeg-$pkgver"
+    cd "$srcdir/FFmpeg-n$pkgver"
     mkdir -p "$srcdir/tmp"
     export TMPDIR="$srcdir/tmp"
     ./configure \
@@ -107,7 +109,7 @@ build() {
 }
 
 check() {
-    cd "$srcdir/ffmpeg-$pkgver"
+    cd "$srcdir/FFmpeg-n$pkgver"
     local entry library symbol symbols
     for entry in avutil:av_frame_alloc avcodec:avcodec_find_decoder \
                  avformat:avformat_open_input swscale:sws_scale swresample:swr_convert; do
@@ -129,7 +131,7 @@ check() {
 
 package() {
     local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
-    cd "$srcdir/ffmpeg-$pkgver"
+    cd "$srcdir/FFmpeg-n$pkgver"
     make DESTDIR="$pkgdir" install-libs install-headers
     install -Dm644 COPYING.LGPLv2.1 "$prefix/share/licenses/$pkgname/COPYING.LGPLv2.1"
 

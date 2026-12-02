@@ -23,7 +23,7 @@ options=(
 )
 _lwip_tag=STABLE-${pkgver//./_}_RELEASE
 source=(
-    "lwip-$pkgver.tar.gz::https://codeload.github.com/lwip-tcpip/lwip/tar.gz/refs/tags/$_lwip_tag"
+    "lwip-$pkgver.tar.gz::https://github.com/lwip-tcpip/lwip/archive/refs/tags/$_lwip_tag.tar.gz"
     'lwip.mk'
     'LICENSE.xbdk'
 )

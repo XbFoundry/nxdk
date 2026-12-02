@@ -1,6 +1,6 @@
 pkgname=sdl
 pkgver=3.4.20
-pkgrel=3
+pkgrel=4
 pkgdesc='SDL multimedia library for graphics, audio, and input'
 arch=('xbox')
 url='https://github.com/libsdl-org/SDL'
@@ -12,8 +12,11 @@ depends=('libusbohci')
 makedepends=(
     'xbdk'
     'clang'
+    'cmake'
+    'lld'
     'llvm'
     'make'
+    'ninja'
     'patch'
     'pkgconf'
 )
@@ -34,11 +37,11 @@ _patches=(
     '0006-add-xbox-video.patch'
     '0007-add-xbox-texture-swizzling.patch'
     '0008-add-xgu-renderer.patch'
-    '0009-add-nxdk-build.patch'
+    '0009-add-xbox-cmake-build.patch'
 )
 source=(
     "https://github.com/libsdl-org/SDL/releases/download/release-$pkgver/SDL3-$pkgver.tar.gz"
-    "xgu-$_xgu_commit.tar.gz::https://codeload.github.com/Ryzee119/xgu/tar.gz/$_xgu_commit"
+    "xgu-$_xgu_commit.tar.gz::https://github.com/Ryzee119/xgu/archive/$_xgu_commit.tar.gz"
     "${_patches[@]}"
 )
 sha256sums=(
@@ -52,7 +55,7 @@ sha256sums=(
     '9ea78b54f1f69c7c975c7b5967ba8b5f508785bdf2c45e2c27abef84a7cee804'
     'a4494dfbc69d3cedf90a99005838dedfe383f4746a322f944c5f9f75a9b47356'
     '1d9dd3f918fdad29149c0930a53a74c986a162b66d5cddeb80db04eec428f701'
-    'dbf3c2d4b786f69e3152a32d1ff27b79a5bb64726dc4538af458e5eaf8e7ee42'
+    '3458d88d91f5060bc4a714d29705b0da20c6b8f9f465dbd100e6f699a5fccd16'
 )
 
 prepare() {
@@ -66,13 +69,23 @@ prepare() {
 }
 
 build() {
-    CFLAGS=-O2 PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH" \
-        make --no-print-directory -C "$srcdir/SDL3-$pkgver" -f Makefile.nxdk NXDK_PACKAGES=libusbohci libSDL3.lib
+    local prefix=${XBOX_PACKAGE_PREFIX:?Install the target XBDK packages first}
+    MSYS2_ARG_CONV_EXCL='-DCMAKE_INSTALL_PREFIX=' cmake \
+        -S "$srcdir/SDL3-$pkgver" -B "$srcdir/build" -G Ninja \
+        --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
+        -DCMAKE_INSTALL_PREFIX="${XBOX_PREFIX:-/opt/xbfoundry/xbox}" \
+        -DCMAKE_INSTALL_LIBDIR=lib \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_RELOCATABLE=ON \
+        -DSDL_DUMMYAUDIO=OFF -DSDL_DUMMYVIDEO=OFF -DSDL_OFFSCREEN=OFF \
+        -DSDL_HIDAPI=OFF -DSDL_VIRTUAL_JOYSTICK=OFF -DSDL_TESTS=OFF \
+        -DSDL_INSTALL_TESTS=OFF -DSDL_INSTALL_DOCS=OFF
+    cmake --build "$srcdir/build"
 }
 
 check() {
     local symbols symbol
-    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/SDL3-$pkgver/libSDL3.lib")
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/build/libSDL3.lib")
     for symbol in \
         _SDL_Init \
         _SDL_CreateWindowAndRenderer \
@@ -90,24 +103,9 @@ check() {
 
 package() {
     local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
     cd "$srcdir/SDL3-$pkgver"
-    install -Dm644 libSDL3.lib "$prefix/lib/libSDL3.lib"
-    install -Dm644 -t "$prefix/include/SDL3" include/SDL3/*.h
     install -Dm644 LICENSE.txt "$prefix/share/licenses/$pkgname/SDL.txt"
     install -Dm644 src/nxdk/LICENSE.txt "$prefix/share/licenses/$pkgname/port.txt"
     install -Dm644 src/nxdk/render/xgu/LICENSE "$prefix/share/licenses/$pkgname/xgu.txt"
-
-    install -d "$prefix/lib/pkgconfig"
-    cat > "$prefix/lib/pkgconfig/sdl3.pc" <<EOF
-prefix=\${pcfiledir}/../..
-libdir=\${prefix}/lib
-includedir=\${prefix}/include
-
-Name: SDL3
-Description: $pkgdesc
-Version: $pkgver
-Requires: libusbohci
-Libs: \${libdir}/libSDL3.lib
-Cflags: -I\${includedir}
-EOF
 }

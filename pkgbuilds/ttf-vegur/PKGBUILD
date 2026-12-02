@@ -1,0 +1,22 @@
+pkgname=ttf-vegur
+pkgver=1.000
+pkgrel=1
+pkgdesc='Vegur Regular font from the nxdk SDL_ttf sample'
+arch=('any')
+url='https://www.dotcolon.net/fonts/vegur/'
+license=('LicenseRef-Vegur')
+_nxdk_commit=fafbe41b48fa00a31b79dd49ad1f86a30adcdd9e
+source=(
+    "https://raw.githubusercontent.com/XboxDev/nxdk/$_nxdk_commit/samples/sdl_ttf/vegur-regular.ttf"
+    'LICENSE'
+)
+sha256sums=(
+    '88ccae7cbd0cfd68e5fcc898b49ceb25f8c91743b1aa5150baad36a8edcac983'
+    '29add7a7b5e65111f0a1f62a7acb65922212ae4c7fe8b226214a0c7d53331a04'
+)
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    install -Dm644 "$srcdir/vegur-regular.ttf" "$prefix/share/fonts/TTF/vegur-regular.ttf"
+    install -Dm644 "$srcdir/LICENSE" "$prefix/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,149 @@
+Subject: Build and install the Xbox port with SDL's CMake project
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -506,7 +506,18 @@
+   add_library(SDL3::SDL3 ALIAS SDL3-static)
+ endif()
+
+-sdl_pc_link_options("-lSDL3")
++if(CMAKE_SYSTEM_NAME STREQUAL "Xbox")
++  sdl_pc_link_options("\${libdir}/libSDL3.lib")
++  # The old Xbox archive included SDLTest. Keep it available to Makefile
++  # users while exposing SDL3::SDL3_test separately through CMake.
++  if(SDL_TEST_LIBRARY)
++    sdl_pc_link_options("\${libdir}/libSDL3_test.lib")
++  endif()
++  set(SDL_XBOX_PC_REQUIRES libusbohci)
++else()
++  set(SDL_PC_LIBRARY_DIRECTORY "-L\${libdir}")
++  sdl_pc_link_options("-lSDL3")
++endif()
+
+ # Enable large file support on 32-bit glibc, so that we can access files
+ # with large inode numbers
+@@ -1104,7 +1115,13 @@
+         strcasestr
+     )
+   endif()
+-  check_library_exists(m pow "" HAVE_LIBM)
++  if(CMAKE_SYSTEM_NAME STREQUAL "Xbox")
++    # The SDK runtime supplies math. CMake's static try_compile can report a
++    # library as available without linking it.
++    set(HAVE_LIBM FALSE)
++  else()
++    check_library_exists(m pow "" HAVE_LIBM)
++  endif()
+   cmake_push_check_state()
+   if(HAVE_LIBM)
+     sdl_link_dependency(math LIBS m)
+@@ -1414,7 +1431,43 @@
+ endif()
+
+ # Platform-specific options and settings
+-if(ANDROID)
++if(CMAKE_SYSTEM_NAME STREQUAL "Xbox")
++  find_package(XBDK CONFIG REQUIRED)
++  include(cmake/SDL3XboxDependencies.cmake)
++  target_link_libraries(SDL3-static PRIVATE SDL3::XboxUSB XBDK::Pbkit XBDK::WinMM)
++
++  sdl_include_directories(PRIVATE "${SDL3_SOURCE_DIR}/src/nxdk")
++  sdl_compile_definitions(PRIVATE SDL_DISABLE_ALLOCA SDL_DISABLE_ANALYZE_MACROS STBI_NO_SIMD SDL_DISABLE_MMX)
++  sdl_compile_options(PRIVATE -Wno-microsoft-include)
++  set_source_files_properties("${SDL3_SOURCE_DIR}/src/joystick/SDL_steam_virtual_gamepad.c"
++    PROPERTIES HEADER_FILE_ONLY TRUE)
++
++  sdl_glob_sources(
++    "${SDL3_SOURCE_DIR}/src/nxdk/*.c"
++    "${SDL3_SOURCE_DIR}/src/nxdk/audio/*.c"
++    "${SDL3_SOURCE_DIR}/src/nxdk/filesystem/*.c"
++    "${SDL3_SOURCE_DIR}/src/nxdk/joystick/*.c"
++    "${SDL3_SOURCE_DIR}/src/nxdk/render/*.c"
++    "${SDL3_SOURCE_DIR}/src/nxdk/thread/*.c"
++    "${SDL3_SOURCE_DIR}/src/nxdk/time/*.c"
++    "${SDL3_SOURCE_DIR}/src/nxdk/timer/*.c"
++    "${SDL3_SOURCE_DIR}/src/nxdk/video/*.c"
++    "${SDL3_SOURCE_DIR}/src/thread/windows/*.c"
++  )
++  set_source_files_properties("${SDL3_SOURCE_DIR}/src/thread/windows/SDL_systhread.c"
++    PROPERTIES HEADER_FILE_ONLY TRUE)
++  sdl_sources(
++    "${SDL3_SOURCE_DIR}/src/thread/generic/SDL_syscond.c"
++    "${SDL3_SOURCE_DIR}/src/thread/generic/SDL_sysrwlock.c"
++  )
++  set(HAVE_SDL_AUDIO TRUE)
++  set(HAVE_SDL_VIDEO TRUE)
++  set(HAVE_SDL_JOYSTICK TRUE)
++  set(HAVE_SDL_FILESYSTEM TRUE)
++  set(HAVE_SDL_FSOPS TRUE)
++  set(HAVE_SDL_THREADS TRUE)
++  set(HAVE_SDL_TIMERS TRUE)
++elseif(ANDROID)
+   list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake/android")
+
+   sdl_glob_sources(
+@@ -3710,8 +3763,13 @@
+
+ # config variables may contain generator expression, so we need to generate SDL_build_config.h in 2 steps:
+ # 1. replace all `#cmakedefine`'s and `@abc@`
+-configure_file("${SDL3_SOURCE_DIR}/include/build_config/SDL_build_config.h.cmake"
+-  "${SDL3_BINARY_DIR}/CMakeFiles/SDL_build_config.h.intermediate")
++if(CMAKE_SYSTEM_NAME STREQUAL "Xbox")
++  configure_file("${SDL3_SOURCE_DIR}/src/nxdk/SDL_build_config.h"
++    "${SDL3_BINARY_DIR}/CMakeFiles/SDL_build_config.h.intermediate" COPYONLY)
++else()
++  configure_file("${SDL3_SOURCE_DIR}/include/build_config/SDL_build_config.h.cmake"
++    "${SDL3_BINARY_DIR}/CMakeFiles/SDL_build_config.h.intermediate")
++endif()
+ # 2. generate SDL_build_config.h in an build_type-dependent folder (which should be first in the include search path)
+ file(GENERATE
+   OUTPUT "${SDL3_BINARY_DIR}/include-config-$<LOWER_CASE:$<CONFIG>>/build_config/SDL_build_config.h"
+@@ -4172,6 +4230,12 @@
+
+ if(SDL_STATIC)
+   export(TARGETS SDL3-static NAMESPACE "SDL3::" FILE "SDL3staticTargets.cmake")
++  if(CMAKE_SYSTEM_NAME STREQUAL "Xbox")
++    configure_file(cmake/SDL3XboxDependencies.cmake SDL3XboxDependencies.cmake COPYONLY)
++    if(SDL_INSTALL)
++      install(FILES cmake/SDL3XboxDependencies.cmake DESTINATION "${SDL_INSTALL_CMAKEDIR}" COMPONENT devel)
++    endif()
++  endif()
+ endif()
+
+ if(SDL_TEST_LIBRARY)
+--- a/cmake/SDL3Config.cmake.in
++++ b/cmake/SDL3Config.cmake.in
+@@ -27,6 +27,11 @@
+ endif()
+
+ macro(find_sdl3_static_dependencies)
++  if("@CMAKE_SYSTEM_NAME@" STREQUAL "Xbox")
++    include(CMakeFindDependencyMacro)
++    find_dependency(XBDK CONFIG)
++    include("${CMAKE_CURRENT_LIST_DIR}/SDL3XboxDependencies.cmake")
++  endif()
+ @SDL_FIND_PKG_CONFIG_COMMANDS@
+ endmacro()
+
+--- a/cmake/sdl3.pc.in
++++ b/cmake/sdl3.pc.in
+@@ -7,7 +7,7 @@
+ Description: Simple DirectMedia Layer is a cross-platform multimedia library designed to provide low level access to audio, keyboard, mouse, joystick, 3D hardware via OpenGL, and 2D video framebuffer.
+ URL: https://www.libsdl.org/
+ Version: @PROJECT_VERSION@
+-Requires.private: @SDL_PC_PRIVATE_REQUIRES@
++Requires.private: @SDL_PC_PRIVATE_REQUIRES@ @SDL_XBOX_PC_REQUIRES@
+ Conflicts:
+-Libs: -L${libdir} @SDL_RLD_FLAGS@ @SDL_PC_LIBS@ @SDL_PC_SECTION_LIBS_PRIVATE@ @SDL_PC_STATIC_LIBS@
++Libs: @SDL_PC_LIBRARY_DIRECTORY@ @SDL_RLD_FLAGS@ @SDL_PC_LIBS@ @SDL_PC_SECTION_LIBS_PRIVATE@ @SDL_PC_STATIC_LIBS@
+ Cflags: -I${includedir} @SDL_PC_CFLAGS@
+--- /dev/null
++++ b/cmake/SDL3XboxDependencies.cmake
+@@ -0,0 +1,7 @@
++if(NOT TARGET SDL3::XboxUSB)
++  xbdk_import_pkgconfig(SDL3::XboxUSBPkgConfig libusbohci)
++  # Keep the target name in the SDL export independent of the SDK importer's
++  # implementation details.
++  add_library(SDL3::XboxUSB INTERFACE IMPORTED)
++  target_link_libraries(SDL3::XboxUSB INTERFACE SDL3::XboxUSBPkgConfig)
++endif()
