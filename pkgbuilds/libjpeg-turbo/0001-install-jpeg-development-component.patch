@@ -1,0 +1,44 @@
+Subject: Configure Xbox headers and stage the libjpeg development files
+
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -361,7 +361,7 @@
+   check_include_files("intrin.h" HAVE_INTRIN_H)
+ endif()
+
+-if(UNIX)
++if(UNIX OR CMAKE_SYSTEM_NAME STREQUAL "Xbox")
+   # Check for headers
+   check_include_files(locale.h HAVE_LOCALE_H)
+   check_include_files(stddef.h HAVE_STDDEF_H)
+@@ -1365,7 +1365,8 @@
+ endif()
+
+ if(ENABLE_STATIC)
+-  install(TARGETS jpeg-static ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
++  install(TARGETS jpeg-static ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
++    COMPONENT jpeg-development)
+   if(NOT ENABLE_SHARED)
+     if(MSVC_IDE OR XCODE)
+       set(DIR "${CMAKE_CURRENT_BINARY_DIR}/\${CMAKE_INSTALL_CONFIG_NAME}")
+@@ -1403,12 +1404,16 @@
+     DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+ endif()
+-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/pkgscripts/libjpeg.pc
+-  ${CMAKE_CURRENT_BINARY_DIR}/pkgscripts/libturbojpeg.pc
+-  DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
++install(FILES ${CMAKE_CURRENT_BINARY_DIR}/pkgscripts/libjpeg.pc
++  DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig COMPONENT jpeg-development
++)
++if(WITH_TURBOJPEG)
++  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/pkgscripts/libturbojpeg.pc
++    DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
++endif()
+
+ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/jconfig.h
+   ${CMAKE_CURRENT_SOURCE_DIR}/jerror.h ${CMAKE_CURRENT_SOURCE_DIR}/jmorecfg.h
+   ${CMAKE_CURRENT_SOURCE_DIR}/jpeglib.h
+-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT jpeg-development)
+
+ include(cmakescripts/BuildPackages.cmake)
