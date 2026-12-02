@@ -1,6 +1,6 @@
 pkgname=libusbohci
 pkgver=0.r24.6a0c5fe
-pkgrel=1
+pkgrel=2
 pkgdesc='USB host library with the Xbox OHCI and XID integration'
 arch=('xbox')
 url='https://github.com/XboxDev/libusbohci'
@@ -33,11 +33,13 @@ source=(
     "libusbohci-$_usbh_commit.tar.gz::https://github.com/XboxDev/libusbohci/archive/$_usbh_commit.tar.gz"
     'libusbohci.mk'
     'LICENSE.xid'
+    'libusbohciConfig.cmake'
 )
 sha256sums=(
     '2f1703c9367a032bc1c6ef7ab1792cf3eaac83e699b45906e9aab31fd6a5b791'
     'af7316850edcf3c244e87e55010af0ccde2a912fe43d31ab2fbb629a4fc4e7a9'
     'fb5651daa92f82109e91f4d1a05af657aa75cdbf0e761651e783fbf5dd78ad99'
+    '6cf108ec22eb8dc690517fb8df74cfaca3a6a27aa6f6a178cb3152ce86fb3eb7'
 )
 
 build() {
@@ -85,6 +87,8 @@ package() {
     install -Dm644 "$usb_dir/LICENSE.txt" "$licenses/LICENSE.txt"
     install -Dm644 "$usb_dir/DISCLAIMER.md" "$licenses/DISCLAIMER.md"
     install -Dm644 "$srcdir/LICENSE.xid" "$licenses/LICENSE.xid"
+
+    install -Dm644 "$srcdir/libusbohciConfig.cmake" "$prefix/lib/cmake/libusbohci/libusbohciConfig.cmake"
 
     install -d "$prefix/lib/pkgconfig"
     cat > "$prefix/lib/pkgconfig/$pkgname.pc" <<EOF
