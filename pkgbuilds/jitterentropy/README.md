@@ -10,6 +10,15 @@ hardware and separately in each emulator environment before using it to seed
 cryptography. A passing xemu smoke test checks the code path and health tests
 under that configuration. It does not establish the entropy rate of the source.
 
+## CMake
+
+Install `jitterentropy` and use the installed XBDK CMake toolchain.
+
+```cmake
+find_package(JitterEntropy CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE JitterEntropy::JitterEntropy)
+```
+
 ## Use with OpenSSL
 
 Install `jitterentropy` and `openssl`, then add both modules to your Xbox build.

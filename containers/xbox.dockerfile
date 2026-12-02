@@ -23,7 +23,6 @@ RUN pacman -Syu --needed --noconfirm \
         perl \
         pkgconf \
         python \
-        unzip \
         xdotool \
         xorg-server-xvfb \
     && pacman -Scc --noconfirm
