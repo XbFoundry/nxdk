@@ -11,14 +11,14 @@ if(NOT TARGET libusbohci::libusbohci)
         "${_libusbohci_prefix}/include/usb/libusbohci_xbox")
 endif()
 
-foreach(_libusbohci_class IN ITEMS cdc hid msc uac uvc)
-    if(NOT TARGET libusbohci::${_libusbohci_class})
-        add_library(libusbohci::${_libusbohci_class} STATIC IMPORTED)
-        set_target_properties(libusbohci::${_libusbohci_class} PROPERTIES
-            IMPORTED_LOCATION "${_libusbohci_prefix}/lib/nxdk_usb_${_libusbohci_class}.lib"
+foreach(libusbohci_class IN ITEMS cdc hid msc uac uvc)
+    if(NOT TARGET libusbohci::${libusbohci_class})
+        add_library(libusbohci::${libusbohci_class} STATIC IMPORTED)
+        set_target_properties(libusbohci::${libusbohci_class} PROPERTIES
+            IMPORTED_LOCATION "${_libusbohci_prefix}/lib/nxdk_usb_${libusbohci_class}.lib"
             INTERFACE_LINK_LIBRARIES libusbohci::libusbohci)
     endif()
 endforeach()
 
 unset(_libusbohci_prefix)
-unset(_libusbohci_class)
+unset(libusbohci_class)
