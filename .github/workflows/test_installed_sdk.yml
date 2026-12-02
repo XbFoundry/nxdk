@@ -28,7 +28,7 @@ jobs:
           - runner: windows-latest
             os: Windows
             setup: with-zlib
-          - runner: macos-15
+          - runner: macos-latest
             os: macOS
             setup: with-zlib
           - runner: ubuntu-latest

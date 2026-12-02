@@ -54,7 +54,7 @@ jobs:
             runner: windows-latest
             shell: msys2 {0}
           - name: macOS
-            runner: macos-15
+            runner: macos-latest
             shell: bash
           - name: Ubuntu
             runner: ubuntu-latest
