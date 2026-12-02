@@ -1,0 +1,16 @@
+Subject: Keep C++ exception handling disabled for the Xbox runtime
+
+--- a/googletest/cmake/internal_utils.cmake
++++ b/googletest/cmake/internal_utils.cmake
+@@ -155,6 +155,11 @@
+     set(GTEST_HAS_PTHREAD_MACRO "-DGTEST_HAS_PTHREAD=0")
+   endif()
+   set(cxx_base_flags "${cxx_base_flags} ${GTEST_HAS_PTHREAD_MACRO}")
++
++  # GoogleTest normally overrides the toolchain's no-exceptions flags.
++  if(CMAKE_SYSTEM_NAME STREQUAL "Xbox")
++    set(cxx_exception_flags "${cxx_no_exception_flags}")
++  endif()
+
+   # For building gtest's own tests and samples.
+   set(cxx_exception "${cxx_base_flags} ${cxx_exception_flags}")

@@ -1,2 +1,2 @@
-PACKAGE_MODULES += openssl
+PACKAGE_MODULES += openssl bcrypt
 SRCS += openssl/fiber-probe.c

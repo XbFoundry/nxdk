@@ -1,0 +1,58 @@
+pkgname=bcrypt
+pkgver=${XBDK_SDK_VERSION:-0}
+pkgrel=1
+pkgdesc='Windows-compatible BCryptGenRandom for Xbox applications'
+arch=('xbox')
+url='https://github.com/XbFoundry/xbdk'
+license=('MIT')
+makedepends=(
+    'xbdk'
+    'clang'
+    'cmake'
+    'lld'
+    'llvm'
+    'ninja'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+
+build() {
+    local prefix=${XBOX_PACKAGE_PREFIX:?Install the target XBDK packages first}
+    MSYS2_ARG_CONV_EXCL='-DCMAKE_INSTALL_PREFIX=' cmake \
+        -S "$NXDK_DIR/lib/winapi/bcrypt" -B "$srcdir/build" -G Ninja \
+        --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
+        -DCMAKE_INSTALL_PREFIX="${XBOX_PREFIX:-/opt/xbfoundry/xbox}" \
+        -DCMAKE_INSTALL_LIBDIR=lib \
+        -DCMAKE_BUILD_TYPE=Release
+    cmake --build "$srcdir/build"
+}
+
+check() {
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/build/bcrypt.lib")
+    grep -q '^_BCryptGenRandom@16 ' <<< "$symbols"
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+    install -Dm644 "$NXDK_DIR/LICENSES/MIT.txt" "$prefix/share/licenses/$pkgname/MIT.txt"
+
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/bcrypt.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: bcrypt
+Description: $pkgdesc
+Version: $pkgver
+Libs: \${libdir}/bcrypt.lib
+Cflags: -I\${includedir}
+EOF
+}

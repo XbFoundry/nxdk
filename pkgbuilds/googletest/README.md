@@ -4,6 +4,10 @@ This recipe builds GoogleTest and GoogleMock as static libraries for the
 original Xbox. It installs headers and pkg-config metadata for `gtest`,
 `gtest_main`, `gmock`, and `gmock_main`.
 
+With the installed XBDK CMake toolchain, use `find_package(GTest CONFIG REQUIRED)`
+and link `GTest::gtest` or `GTest::gmock`. Use the corresponding `_main` target
+if the executable needs GoogleTest to supply its entry point.
+
 See the [xemu guest smoke test](../../tests/googletest/README.md) for
 instructions on using the installed package.
 

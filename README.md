@@ -83,11 +83,16 @@ set the `PACMAN_SIGNING_PRIVATE_KEY` secret and the
 `PACMAN_SIGNING_PASSPHRASE` secret if the key requires a passphrase.
 
 The package workflow rebuilds all packages when the SDK fingerprint changes
-and publishes them after the installed SDK and xemu tests pass. With the same
-SDK fingerprint, the builder reuses packages whose recipes are unchanged. The
-SDK and its components share a version that advances with SDK source changes.
-Bump the affected recipes' `pkgrel` for packaging-only updates that should
-reach existing installations.
+and publishes them after the installed SDK, CMake consumer, and xemu tests pass.
+With the same SDK fingerprint, the builder reuses packages whose recipes are
+unchanged. The SDK and its components share a version that advances with SDK
+source changes. Bump the affected recipes' `pkgrel` for packaging-only updates
+that should reach existing installations.
+
+To cover a package's CMake exports, add `tests/<pacman-package>/cmake/CMakeLists.txt`
+with a small executable that finds the installed package and links its exported
+targets. The CMake consumer job discovers these directories and installs the
+matching packages and their dependencies from the repository built by CI.
 
 For the unsigned release, save the following as `.work/xbox.conf`.
 
@@ -231,6 +236,7 @@ Code Overview
 * `lib/xboxkrnl` - Header and import library for interfacing with the Xbox kernel.
 * `lib/xboxrt` - Miscellaneous functionality for debugging etc.
 * `pkgbuilds` - Recipes for Xbox packages.
+  * [`bcrypt`](pkgbuilds/bcrypt/) - Provides the Windows `BCryptGenRandom` API for Xbox applications.
   * [`ffmpeg`](pkgbuilds/ffmpeg/) -
     Decodes audio and video, reads media containers, scales video, and resamples audio for Xbox playback.
   * [`freetype`](pkgbuilds/freetype/) - Rasterizes fonts for text rendering on Xbox, including through SDL_ttf.
