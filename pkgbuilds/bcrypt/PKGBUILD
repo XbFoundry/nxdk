@@ -1,0 +1,60 @@
+pkgname=bcrypt
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Windows-compatible BCryptGenRandom for Xbox applications'
+arch=('xbox')
+url='https://github.com/XbFoundry/xbdk'
+license=('MIT')
+makedepends=(
+    'xbdk'
+    'clang'
+    'llvm'
+)
+options=(
+    'staticlibs'
+    '!strip'
+    '!debug'
+    '!lto'
+    '!buildflags'
+)
+source=(
+    'bcrypt.c'
+    'bcrypt.h'
+)
+sha256sums=(
+    '54a0beac8090b760b10072bf467f6822e4f56e5ccf54aa9e0f9bad6f03acc49c'
+    '4850bce7f448318b0a7197460ca95a344ebc83b02bd50c1f74ec8e6bc9cb003d'
+)
+
+build() {
+    export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
+    cd "$srcdir"
+    nxdk-cc -std=c11 -O2 -c bcrypt.c -o bcrypt.obj
+    llvm-lib -out:bcrypt.lib bcrypt.obj
+}
+
+check() {
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/bcrypt.lib")
+    grep -q '^_BCryptGenRandom@16 ' <<< "$symbols"
+}
+
+package() {
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    install -Dm644 "$srcdir/bcrypt.lib" "$prefix/lib/bcrypt.lib"
+    install -Dm644 "$srcdir/bcrypt.h" "$prefix/include/bcrypt.h"
+    install -Dm644 "$NXDK_DIR/LICENSES/MIT.txt" "$prefix/share/licenses/$pkgname/MIT.txt"
+
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/bcrypt.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: bcrypt
+Description: $pkgdesc
+Version: $pkgver
+Libs: \${libdir}/bcrypt.lib
+Cflags: -I\${includedir}
+EOF
+}

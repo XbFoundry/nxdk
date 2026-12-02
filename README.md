@@ -236,6 +236,7 @@ Code Overview
 * `lib/xboxkrnl` - Header and import library for interfacing with the Xbox kernel.
 * `lib/xboxrt` - Miscellaneous functionality for debugging etc.
 * `pkgbuilds` - Recipes for Xbox packages.
+  * [`bcrypt`](pkgbuilds/bcrypt/) - Provides the Windows `BCryptGenRandom` API for Xbox applications.
   * [`ffmpeg`](pkgbuilds/ffmpeg/) -
     Decodes audio and video, reads media containers, scales video, and resamples audio for Xbox playback.
   * [`freetype`](pkgbuilds/freetype/) - Rasterizes fonts for text rendering on Xbox, including through SDL_ttf.
