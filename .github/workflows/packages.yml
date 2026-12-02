@@ -150,6 +150,8 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
+  # Smoke-test SDK setup with and without one optional package. Zlib exercises
+  # optional installation, and the xemu guest job exercises individual packages.
   installed-sdk:
     name: Setup ${{ matrix.setup }} (${{ matrix.runner }})
     needs: build
@@ -175,14 +177,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+          # List top-level directories so new samples and tests are picked up
+          # automatically. This skips the bundled shader compilers under tools/.
           sparse-checkout: |
             scripts
             targets
-            samples/hello
-            samples/hello++
-            tests/cmake-toolchain
-            tests/installed-sdk
-            tests/googletest
+            samples
+            tests
 
       - name: Download Pacman repo
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
@@ -194,7 +195,7 @@ jobs:
         id: sdk
         uses: ./
         with:
-          install: ${{ matrix.setup == 'with-zlib' && 'zlib sdl_image sdl_ttf googletest' || '' }}
+          install: ${{ matrix.setup == 'with-zlib' && 'zlib' || '' }}
           repository: ${{ runner.temp }}/${{ env.XBOX_ARCH }}-repository
           sdk-revision: ${{ github.sha }}
           msys2-install: mingw-w64-ucrt-x86_64-gperf
@@ -230,18 +231,6 @@ jobs:
           pacman -Q mingw-w64-ucrt-x86_64-gperf
           gperf --version
 
-      - name: Verify GoogleTest pkg-config prefixes
-        if: matrix.setup == 'with-zlib'
-        shell: nxdk {0}
-        run: |
-          set -e
-          package_prefix=$(cd -- "$XBOX_PACKAGE_PREFIX" && pwd -P)
-          for module in gtest gtest_main gmock gmock_main; do
-            prefix=$(pkgconf --variable=prefix "$module")
-            test -n "$prefix"
-            test "$(cd -- "$prefix" && pwd -P)" = "$package_prefix"
-          done
-
       - name: Build and inspect an Xbox ISO
         if: matrix.setup == 'with-zlib'
         shell: nxdk {0}
@@ -250,7 +239,7 @@ jobs:
       - name: Build the CMake samples from the installed SDK
         shell: nxdk {0}
         env:
-          TEST_PACKAGES: ${{ matrix.setup == 'with-zlib' && 'ON' || 'OFF' }}
+          TEST_ZLIB: ${{ matrix.setup == 'with-zlib' && 'ON' || 'OFF' }}
         run: |
           prefix=$XBOX_PACKAGE_PREFIX
           unset NXDK_DIR XBOX_PACKAGE_PREFIX PKG_CONFIG_PATH PKG_CONFIG_LIBDIR
@@ -265,8 +254,7 @@ jobs:
           export CMAKE_TOOLCHAIN_FILE=$toolchain
           cmake -S tests/cmake-toolchain -B cmake-build-installed \
             -G "$generator" --toolchain "$toolchain" \
-            -DXBDK_TEST_INSTALLED_SDK=ON -DXBDK_TEST_ZLIB="$TEST_PACKAGES" \
-            -DXBDK_TEST_SDL="$TEST_PACKAGES" -DXBDK_TEST_GTEST="$TEST_PACKAGES"
+            -DXBDK_TEST_INSTALLED_SDK=ON -DXBDK_TEST_ZLIB="$TEST_ZLIB"
           cmake --build cmake-build-installed --parallel 4
           test -f cmake-build-installed/hello.xbe
           test -f cmake-build-installed/images/hello.iso
@@ -276,10 +264,8 @@ jobs:
           test -f cmake-build-installed/hello-c.exe
           test -f cmake-build-installed/hello-cxx.exe
           test -f cmake-build-installed/winmm-link.exe
-          if [[ $TEST_PACKAGES == ON ]]; then
+          if [[ $TEST_ZLIB == ON ]]; then
             test -f cmake-build-installed/zlib-link.exe
-            test -f cmake-build-installed/sdl-link.exe
-            test -f cmake-build-installed/gtest-link.exe
           fi
           test ! -e "$prefix/share/xbdk/sdk/lib/libnxdk.lib"
 
