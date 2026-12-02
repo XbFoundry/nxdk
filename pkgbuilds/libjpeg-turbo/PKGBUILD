@@ -25,7 +25,7 @@ options=(
 
 _commit=166e34213e4f4e2363ce058a7bcc69fd03e38b76
 source=(
-    "${pkgname}-$pkgver.tar.gz::https://codeload.github.com/libjpeg-turbo/libjpeg-turbo/tar.gz/$_commit"
+    "${pkgname}-$pkgver.tar.gz::https://github.com/libjpeg-turbo/libjpeg-turbo/archive/$_commit.tar.gz"
     'jconfig.h'
     'jconfigint.h'
     'build.mk'
