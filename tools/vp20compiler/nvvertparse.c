@@ -315,8 +315,6 @@ static bool
   return TRUE; /* success */
 }
 
-/**********************************************************************/
-
 /* as defined in NV_vertex_program */
 static const char *InputRegisters[MAX_NV_VERTEX_PROGRAM_INPUTS + 1] = {
   "OPOS",

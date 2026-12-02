@@ -7,11 +7,13 @@
 #include <windows.h>
 
 static float remap(float in_low, float in_high, float out_low, float out_high, float value) {
-  /* [in_low; in_high]       */
-  value -= in_low; /* [0.0; in_high-in_low]   */
-  value /= in_high - in_low; /* [0.0; 1.0]              */
-  value *= out_high - out_low; /* [0.0; out_high-out_low] */
-  value += out_low; /* [out_low; out_high]     */
+  // Normalize the input range to [0, 1].
+  value -= in_low;
+  value /= in_high - in_low;
+
+  // Scale and shift the normalized value into the output range.
+  value *= out_high - out_low;
+  value += out_low;
   return value;
 }
 

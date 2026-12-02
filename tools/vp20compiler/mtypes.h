@@ -299,8 +299,6 @@ typedef enum
 } gl_vert_result;
 
 
-/*********************************************/
-
 /**
  * Indexes for geometry program attributes.
  */

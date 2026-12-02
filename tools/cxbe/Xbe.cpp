@@ -1174,23 +1174,10 @@ void Xbe::ImportLogoBitmap(const uint08 x_Gray[100 * 17]) {
   return;
 }
 
-// ******************************************************************
-// * ExportLogoBitmap
-// ******************************************************************
-// *
-// * This algorithm was originally discovered by superfro. I couldnt
-// * figure out what the hell the encoding format was before he gave
-// * me the information:
-// *
-// * basically what is going on here is a single pass through the
-// * bitmap data, with 2 possible encodings per rle chunk. data is
-// * stored as 4 bit grayscale, so the logical approach is to expand
-// * this to 8 bit using a simple 4 bit left shift (*16). However, it
-// * has been suggested to me by superfro that you might calculate a
-// * slightly darker image by multiplying by 15 and adding .5. It's
-// * a toss up, but i've choosen a simple bit shift left.
-// *
-// ******************************************************************
+// superfro discovered the logo encoding. A single pass decodes either of the
+// two RLE chunk encodings and expands 4-bit grayscale to 8 bits with a left
+// shift. superfro also suggested multiplying by 15 and adding 0.5 for a
+// slightly darker image.
 void Xbe::ExportLogoBitmap(uint08 x_Gray[100 * 17]) {
   memset(x_Gray, 0, 100 * 17);
 

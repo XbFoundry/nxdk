@@ -131,105 +131,106 @@
 
 /**
  * Program instruction opcodes for vertex, fragment and geometry programs.
+ *
+ * The comments record profile support from Mesa's opcode list.
+ * Version numbers and the GLSL opt marker are retained from that list.
  */
 typedef enum prog_opcode {
-  /* ARB_vp   ARB_fp   NV_vp   NV_fp     GLSL */
-  /*------------------------------------------*/
-  OPCODE_NOP = 0, /*                                      X   */
-  OPCODE_ABS, /*   X        X       1.1               X   */
-  OPCODE_ADD, /*   X        X       X       X         X   */
-  OPCODE_AND, /*                                          */
-  OPCODE_ARA, /*                    2                     */
-  OPCODE_ARL, /*   X                X                 X   */
-  OPCODE_ARL_NV, /*                    2                     */
-  OPCODE_ARR, /*                    2                     */
-  OPCODE_BGNLOOP, /*                                     opt  */
-  OPCODE_BGNSUB, /*                                     opt  */
-  OPCODE_BRA, /*                    2                     */
-  OPCODE_BRK, /*                    2                opt  */
-  OPCODE_CAL, /*                    2       2        opt  */
-  OPCODE_CMP, /*            X                         X   */
-  OPCODE_CONT, /*                                     opt  */
-  OPCODE_COS, /*            X       2       X         X   */
-  OPCODE_DDX, /*                            X         X   */
-  OPCODE_DDY, /*                            X         X   */
-  OPCODE_DP2, /*                            2         X   */
-  OPCODE_DP2A, /*                            2             */
-  OPCODE_DP3, /*   X        X       X       X         X   */
-  OPCODE_DP4, /*   X        X       X       X         X   */
-  OPCODE_DPH, /*   X        X       1.1                   */
-  OPCODE_DST, /*   X        X       X       X             */
-  OPCODE_ELSE, /*                                     opt  */
-  OPCODE_EMIT_VERTEX, /*                                     X   */
-  OPCODE_END, /*   X        X       X       X        opt  */
-  OPCODE_END_PRIMITIVE, /*                                   X   */
-  OPCODE_ENDIF, /*                                     opt  */
-  OPCODE_ENDLOOP, /*                                     opt  */
-  OPCODE_ENDSUB, /*                                     opt  */
-  OPCODE_EX2, /*   X        X       2       X         X   */
-  OPCODE_EXP, /*   X                X                     */
-  OPCODE_FLR, /*   X        X       2       X         X   */
-  OPCODE_FRC, /*   X        X       2       X         X   */
-  OPCODE_IF, /*                                     opt  */
-  OPCODE_KIL, /*            X                         X   */
-  OPCODE_KIL_NV, /*                            X         X   */
-  OPCODE_LG2, /*   X        X       2       X         X   */
-  OPCODE_LIT, /*   X        X       X       X             */
-  OPCODE_LOG, /*   X                X                     */
-  OPCODE_LRP, /*            X               X             */
-  OPCODE_MAD, /*   X        X       X       X         X   */
-  OPCODE_MAX, /*   X        X       X       X         X   */
-  OPCODE_MIN, /*   X        X       X       X         X   */
-  OPCODE_MOV, /*   X        X       X       X         X   */
-  OPCODE_MUL, /*   X        X       X       X         X   */
-  OPCODE_NOISE1, /*                                      X   */
-  OPCODE_NOISE2, /*                                      X   */
-  OPCODE_NOISE3, /*                                      X   */
-  OPCODE_NOISE4, /*                                      X   */
-  OPCODE_NOT, /*                                          */
-  OPCODE_NRM3, /*                                          */
-  OPCODE_NRM4, /*                                          */
-  OPCODE_OR, /*                                          */
-  OPCODE_PK2H, /*                            X             */
-  OPCODE_PK2US, /*                            X             */
-  OPCODE_PK4B, /*                            X             */
-  OPCODE_PK4UB, /*                            X             */
-  OPCODE_POW, /*   X        X               X         X   */
-  OPCODE_POPA, /*                    3                     */
-  OPCODE_PRINT, /*                    X       X             */
-  OPCODE_PUSHA, /*                    3                     */
-  OPCODE_RCC, /*                    1.1                   */
-  OPCODE_RCP, /*   X        X       X       X         X   */
-  OPCODE_RET, /*                    2       2        opt  */
-  OPCODE_RFL, /*            X               X             */
-  OPCODE_RSQ, /*   X        X       X       X         X   */
-  OPCODE_SCS, /*            X                         X   */
-  OPCODE_SEQ, /*                    2       X         X   */
-  OPCODE_SFL, /*                    2       X             */
-  OPCODE_SGE, /*   X        X       X       X         X   */
-  OPCODE_SGT, /*                    2       X         X   */
-  OPCODE_SIN, /*            X       2       X         X   */
-  OPCODE_SLE, /*                    2       X         X   */
-  OPCODE_SLT, /*   X        X       X       X         X   */
-  OPCODE_SNE, /*                    2       X         X   */
-  OPCODE_SSG, /*                    2                 X   */
-  OPCODE_STR, /*                    2       X             */
-  OPCODE_SUB, /*   X        X       1.1     X         X   */
-  OPCODE_SWZ, /*   X        X                         X   */
-  OPCODE_TEX, /*            X       3       X         X   */
-  OPCODE_TXB, /*            X       3                 X   */
-  OPCODE_TXD, /*                            X         X   */
-  OPCODE_TXL, /*                    3       2         X   */
-  OPCODE_TXP, /*            X                         X   */
-  OPCODE_TXP_NV, /*                    3       X             */
-  OPCODE_TRUNC, /*                                      X   */
-  OPCODE_UP2H, /*                            X             */
-  OPCODE_UP2US, /*                            X             */
-  OPCODE_UP4B, /*                            X             */
-  OPCODE_UP4UB, /*                            X             */
-  OPCODE_X2D, /*                            X             */
-  OPCODE_XOR, /*                                          */
-  OPCODE_XPD, /*   X        X                             */
+  OPCODE_NOP = 0, /**< GLSL */
+  OPCODE_ABS, /**< ARB_vp, ARB_fp, NV_vp 1.1, GLSL */
+  OPCODE_ADD, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_AND,
+  OPCODE_ARA, /**< NV_vp 2 */
+  OPCODE_ARL, /**< ARB_vp, NV_vp, GLSL */
+  OPCODE_ARL_NV, /**< NV_vp 2 */
+  OPCODE_ARR, /**< NV_vp 2 */
+  OPCODE_BGNLOOP, /**< GLSL (opt) */
+  OPCODE_BGNSUB, /**< GLSL (opt) */
+  OPCODE_BRA, /**< NV_vp 2 */
+  OPCODE_BRK, /**< NV_vp 2, GLSL (opt) */
+  OPCODE_CAL, /**< NV_vp 2, NV_fp 2, GLSL (opt) */
+  OPCODE_CMP, /**< ARB_fp, GLSL */
+  OPCODE_CONT, /**< GLSL (opt) */
+  OPCODE_COS, /**< ARB_fp, NV_vp 2, NV_fp, GLSL */
+  OPCODE_DDX, /**< NV_fp, GLSL */
+  OPCODE_DDY, /**< NV_fp, GLSL */
+  OPCODE_DP2, /**< NV_fp 2, GLSL */
+  OPCODE_DP2A, /**< NV_fp 2 */
+  OPCODE_DP3, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_DP4, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_DPH, /**< ARB_vp, ARB_fp, NV_vp 1.1 */
+  OPCODE_DST, /**< ARB_vp, ARB_fp, NV_vp, NV_fp */
+  OPCODE_ELSE, /**< GLSL (opt) */
+  OPCODE_EMIT_VERTEX, /**< GLSL */
+  OPCODE_END, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL (opt) */
+  OPCODE_END_PRIMITIVE, /**< GLSL */
+  OPCODE_ENDIF, /**< GLSL (opt) */
+  OPCODE_ENDLOOP, /**< GLSL (opt) */
+  OPCODE_ENDSUB, /**< GLSL (opt) */
+  OPCODE_EX2, /**< ARB_vp, ARB_fp, NV_vp 2, NV_fp, GLSL */
+  OPCODE_EXP, /**< ARB_vp, NV_vp */
+  OPCODE_FLR, /**< ARB_vp, ARB_fp, NV_vp 2, NV_fp, GLSL */
+  OPCODE_FRC, /**< ARB_vp, ARB_fp, NV_vp 2, NV_fp, GLSL */
+  OPCODE_IF, /**< GLSL (opt) */
+  OPCODE_KIL, /**< ARB_fp, GLSL */
+  OPCODE_KIL_NV, /**< NV_fp, GLSL */
+  OPCODE_LG2, /**< ARB_vp, ARB_fp, NV_vp 2, NV_fp, GLSL */
+  OPCODE_LIT, /**< ARB_vp, ARB_fp, NV_vp, NV_fp */
+  OPCODE_LOG, /**< ARB_vp, NV_vp */
+  OPCODE_LRP, /**< ARB_fp, NV_fp */
+  OPCODE_MAD, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_MAX, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_MIN, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_MOV, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_MUL, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_NOISE1, /**< GLSL */
+  OPCODE_NOISE2, /**< GLSL */
+  OPCODE_NOISE3, /**< GLSL */
+  OPCODE_NOISE4, /**< GLSL */
+  OPCODE_NOT,
+  OPCODE_NRM3,
+  OPCODE_NRM4,
+  OPCODE_OR,
+  OPCODE_PK2H, /**< NV_fp */
+  OPCODE_PK2US, /**< NV_fp */
+  OPCODE_PK4B, /**< NV_fp */
+  OPCODE_PK4UB, /**< NV_fp */
+  OPCODE_POW, /**< ARB_vp, ARB_fp, NV_fp, GLSL */
+  OPCODE_POPA, /**< NV_vp 3 */
+  OPCODE_PRINT, /**< NV_vp, NV_fp */
+  OPCODE_PUSHA, /**< NV_vp 3 */
+  OPCODE_RCC, /**< NV_vp 1.1 */
+  OPCODE_RCP, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_RET, /**< NV_vp 2, NV_fp 2, GLSL (opt) */
+  OPCODE_RFL, /**< ARB_fp, NV_fp */
+  OPCODE_RSQ, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_SCS, /**< ARB_fp, GLSL */
+  OPCODE_SEQ, /**< NV_vp 2, NV_fp, GLSL */
+  OPCODE_SFL, /**< NV_vp 2, NV_fp */
+  OPCODE_SGE, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_SGT, /**< NV_vp 2, NV_fp, GLSL */
+  OPCODE_SIN, /**< ARB_fp, NV_vp 2, NV_fp, GLSL */
+  OPCODE_SLE, /**< NV_vp 2, NV_fp, GLSL */
+  OPCODE_SLT, /**< ARB_vp, ARB_fp, NV_vp, NV_fp, GLSL */
+  OPCODE_SNE, /**< NV_vp 2, NV_fp, GLSL */
+  OPCODE_SSG, /**< NV_vp 2, GLSL */
+  OPCODE_STR, /**< NV_vp 2, NV_fp */
+  OPCODE_SUB, /**< ARB_vp, ARB_fp, NV_vp 1.1, NV_fp, GLSL */
+  OPCODE_SWZ, /**< ARB_vp, ARB_fp, GLSL */
+  OPCODE_TEX, /**< ARB_fp, NV_vp 3, NV_fp, GLSL */
+  OPCODE_TXB, /**< ARB_fp, NV_vp 3, GLSL */
+  OPCODE_TXD, /**< NV_fp, GLSL */
+  OPCODE_TXL, /**< NV_vp 3, NV_fp 2, GLSL */
+  OPCODE_TXP, /**< ARB_fp, GLSL */
+  OPCODE_TXP_NV, /**< NV_vp 3, NV_fp */
+  OPCODE_TRUNC, /**< GLSL */
+  OPCODE_UP2H, /**< NV_fp */
+  OPCODE_UP2US, /**< NV_fp */
+  OPCODE_UP4B, /**< NV_fp */
+  OPCODE_UP4UB, /**< NV_fp */
+  OPCODE_X2D, /**< NV_fp */
+  OPCODE_XOR,
+  OPCODE_XPD, /**< ARB_vp, ARB_fp */
   MAX_OPCODE
 } gl_inst_opcode;
 

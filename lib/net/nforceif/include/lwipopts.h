@@ -47,11 +47,7 @@
 #define LWIP_ERRNO_STDINCLUDE 1
 #define LWIP_COMPAT_MUTEX_ALLOWED
 
-/*
-   -----------------------------------------------
-   ---------- Platform specific locking ----------
-   -----------------------------------------------
-*/
+/* Platform specific locking */
 
 /**
  * NO_SYS==1: Provides VERY minimal functionality. Otherwise,
@@ -59,11 +55,7 @@
  */
 #define NO_SYS 0
 
-/*
-   ------------------------------------
-   ----------- Core locking -----------
-   ------------------------------------
-*/
+/* Core locking */
 
 /**
  * LWIP_TCPIP_CORE_LOCKING
@@ -94,11 +86,7 @@
  */
 #define SYS_LIGHTWEIGHT_PROT 1
 
-/*
-   ------------------------------------
-   ---------- Memory options ----------
-   ------------------------------------
-*/
+/* Memory options */
 /**
  * MEM_LIBC_MALLOC==1: Use malloc/free/realloc provided by your C-library
  * instead of the lwip internal allocator. Can save code size if you
@@ -143,21 +131,13 @@
  */
 #define MEM_SIZE 16000
 
-/*
-   ---------------------------------
-   ---------- ARP options ----------
-   ---------------------------------
-*/
+/* ARP options */
 /**
  * LWIP_ARP==1: Enable ARP functionality.
  */
 #define LWIP_ARP 1
 
-/*
-   --------------------------------
-   ---------- IP options ----------
-   --------------------------------
-*/
+/* IP options */
 /**
  * IP_FORWARD==1: Enables the ability to forward IP packets across network
  * interfaces. If you are going to run lwIP on a device with only one network
@@ -213,11 +193,7 @@
  */
 #define IP_DEFAULT_TTL 255
 
-/*
-   ----------------------------------
-   ---------- ICMP options ----------
-   ----------------------------------
-*/
+/* ICMP options */
 /**
  * LWIP_ICMP==1: Enable ICMP module inside the IP stack.
  * Be careful, disable that make your product non-compliant to RFC1122
@@ -229,41 +205,25 @@
  */
 #define ICMP_TTL (IP_DEFAULT_TTL)
 
-/*
-   ---------------------------------
-   ---------- RAW options ----------
-   ---------------------------------
-*/
+/* RAW options */
 /**
  * LWIP_RAW==1: Enable application layer to hook into the IP layer itself.
  */
 #define LWIP_RAW 1
 
-/*
-   ----------------------------------
-   ---------- DHCP options ----------
-   ----------------------------------
-*/
+/* DHCP options */
 /**
  * LWIP_DHCP==1: Enable DHCP module.
  */
 #define LWIP_DHCP 1
 
-/*
-   ------------------------------------
-   ---------- AUTOIP options ----------
-   ------------------------------------
-*/
+/* AUTOIP options */
 /**
  * LWIP_AUTOIP==1: Enable AUTOIP module.
  */
 #define LWIP_AUTOIP 1
 
-/*
-   ----------------------------------
-   ---------- SNMP options ----------
-   ----------------------------------
-*/
+/* SNMP options */
 /**
  * LWIP_SNMP==1: Turn on SNMP module. UDP must be available for SNMP
  * transport.
@@ -272,11 +232,7 @@
 #define LWIP_MIB2_CALLBACKS 0
 #define MIB2_STATS 1
 
-/*
-   ----------------------------------
-   ---------- IGMP options ----------
-   ----------------------------------
-*/
+/* IGMP options */
 /**
  * LWIP_IGMP==1: Turn on IGMP module.
  */
@@ -286,22 +242,14 @@
 #define LWIP_MDNS_RESPONDER 1
 #define LWIP_MDNS_SEARCH 1
 
-/*
-   ----------------------------------
-   ---------- DNS options -----------
-   ----------------------------------
-*/
+/* DNS options */
 /**
  * LWIP_DNS==1: Turn on DNS module. UDP must be available for DNS
  * transport.
  */
 #define LWIP_DNS 1
 
-/*
-   ---------------------------------
-   ---------- UDP options ----------
-   ---------------------------------
-*/
+/* UDP options */
 /**
  * LWIP_UDP==1: Turn on UDP.
  */
@@ -317,11 +265,7 @@
  */
 #define UDP_TTL (IP_DEFAULT_TTL)
 
-/*
-   ---------------------------------
-   ---------- TCP options ----------
-   ---------------------------------
-*/
+/* TCP options */
 /**
  * LWIP_TCP==1: Turn on TCP.
  */
@@ -353,11 +297,7 @@
 #define TCP_WND (45 * TCP_MSS)
 #define TCP_SND_BUF (TCP_WND)
 
-/*
-   ----------------------------------
-   ---------- Pbuf options ----------
-   ----------------------------------
-*/
+/* Pbuf options */
 /**
  * PBUF_LINK_HLEN: the number of bytes that should be allocated for a
  * link level header. The default is 14, the standard value for
@@ -369,11 +309,7 @@
 #define MEMP_NUM_PBUF 128
 #define PBUF_POOL_SIZE 128
 
-/*
-   ------------------------------------------------
-   ---------- Network Interfaces options ----------
-   ------------------------------------------------
-*/
+/* Network Interfaces options */
 
 /**
  * LWIP_SINGLE_NETIF==1: use a single netif only. This is the common case for
@@ -389,21 +325,13 @@
 /* Reserve a per-interface slot for the mDNS responder. */
 #define LWIP_NUM_NETIF_CLIENT_DATA 1
 
-/*
-   ------------------------------------
-   ---------- LOOPIF options ----------
-   ------------------------------------
-*/
+/* LOOPIF options */
 /**
  * LWIP_HAVE_LOOPIF==1: Support loop interface (127.0.0.1) and loopif.c
  */
 #define LWIP_HAVE_LOOPIF 0
 
-/*
-   ------------------------------------
-   ---------- Thread options ----------
-   ------------------------------------
-*/
+/* Thread options */
 
 /**
  * TCPIP_THREAD_STACKSIZE: The stack size used by the main tcpip thread.
@@ -423,22 +351,14 @@
 #define TCPIP_THREAD_PRIO 2
 #define DEFAULT_THREAD_PRIO 1
 
-/*
-   ----------------------------------------------
-   ---------- Sequential layer options ----------
-   ----------------------------------------------
-*/
+/* Sequential layer options */
 
 /**
  * LWIP_NETCONN==1: Enable Netconn API (require to use api_lib.c)
  */
 #define LWIP_NETCONN 1
 
-/*
-   ------------------------------------
-   ---------- Socket options ----------
-   ------------------------------------
-*/
+/* Socket options */
 /**
  * LWIP_SOCKET==1: Enable Socket API (require to use sockets.c)
  */
@@ -447,21 +367,13 @@
 #define LWIP_SO_RCVTIMEO 1
 #define LWIP_SO_RCVBUF 1
 
-/*
-   ----------------------------------------
-   ---------- Statistics options ----------
-   ----------------------------------------
-*/
+/* Statistics options */
 /**
  * LWIP_STATS==1: Enable statistics collection in lwip_stats.
  */
 #define LWIP_STATS 1
 
-/*
-   ---------------------------------------
-   ---------- Hook options ---------------
-   ---------------------------------------
-*/
+/* Hook options */
 
 /**
  * LWIP_HOOK_DHCP_APPEND_OPTIONS(netif, dhcp, state, msg, msg_type, options_len_ptr):
@@ -510,11 +422,7 @@
   *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, '.'); \
   *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, '0');
 
-/*
-   ---------------------------------------
-   ---------- Debugging options ----------
-   ---------------------------------------
-*/
+/* Debugging options */
 
 #define TAPIF_DEBUG LWIP_DBG_ON
 #define TUNIF_DEBUG LWIP_DBG_OFF
