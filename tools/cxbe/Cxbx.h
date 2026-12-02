@@ -27,12 +27,12 @@ typedef intptr_t sintptr;
 #define VERSION "unknown"
 
 // round dwValue to the nearest multiple of dwMult
-static uint32 RoundUp(uint32 dwValue, uint32 dwMult)
-{
-    if(dwMult == 0)
-        return dwValue;
+static uint32 RoundUp(uint32 dwValue, uint32 dwMult) {
+  if (dwMult == 0) {
+    return dwValue;
+  }
 
-    return dwValue - (dwValue - 1) % dwMult + (dwMult - 1);
+  return dwValue - (dwValue - 1) % dwMult + (dwMult - 1);
 }
 
 #endif

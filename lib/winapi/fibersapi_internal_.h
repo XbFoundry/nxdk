@@ -7,7 +7,7 @@
 
 #include <windef.h>
 
-VOID fls_register_thread (VOID);
-VOID fls_unregister_thread (VOID);
+VOID fls_register_thread(VOID);
+VOID fls_unregister_thread(VOID);
 
 #endif

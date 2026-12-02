@@ -13,7 +13,7 @@ extern "C" {
 
 #define MMSYSERR_NOERROR 0
 
-typedef UINT MMRESULT;
+  typedef UINT MMRESULT;
 
 #include <timeapi.h>
 

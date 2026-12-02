@@ -36,12 +36,12 @@
 
 /* Include some files for defining library routines */
 #include <assert.h>
+#include <hal/debug.h>
 #include <stdlib.h>
 #include <string.h>
-#include <hal/debug.h>
 #include <windows.h>
 
-//#define MEM_ALIGNMENT 4
+// #define MEM_ALIGNMENT 4
 
 /* Define platform endianness */
 #define BYTE_ORDER LITTLE_ENDIAN
@@ -57,7 +57,7 @@ typedef signed int s32_t;
 typedef unsigned long mem_ptr_t;
 
 /* Define (sn)printf formatters for these lwIP types */
-#define X8_F  "02x"
+#define X8_F "02x"
 #define U16_F "hu"
 #define S16_F "hd"
 #define X16_F "hx"
@@ -75,15 +75,21 @@ typedef unsigned long mem_ptr_t;
 #define PACK_STRUCT_END
 
 /* Plaform specific diagnostic output */
-#define LWIP_PLATFORM_DIAG(x)	do {debugPrint x;} while(0)
+#define LWIP_PLATFORM_DIAG(x) \
+  do { \
+    debugPrint x; \
+  } while (0)
 
-#define LWIP_PLATFORM_ASSERT(x) do {assert(x);} while(0)
+#define LWIP_PLATFORM_ASSERT(x) \
+  do { \
+    assert(x); \
+  } while (0)
 
-#define LWIP_RAND() ((u32_t)GetTickCount()) /* Not really random... */
+#define LWIP_RAND() ((u32_t) GetTickCount()) /* Not really random... */
 
 struct sio_status_s;
 typedef struct sio_status_s sio_status_t;
-#define sio_fd_t sio_status_t*
+#define sio_fd_t sio_status_t *
 #define __sio_fd_t_defined
 
 #endif /* LWIP_ARCH_CC_H */

@@ -50,22 +50,22 @@
  * They're also all stored in the same Parameters array.
  */
 typedef enum {
-    PROGRAM_TEMPORARY, /**< machine->Temporary[] */
-    PROGRAM_INPUT,     /**< machine->Inputs[] */
-    PROGRAM_OUTPUT,    /**< machine->Outputs[] */
-    // PROGRAM_VARYING,     /**< machine->Inputs[]/Outputs[] */
-    // PROGRAM_LOCAL_PARAM, /**< gl_program->LocalParams[] */
-    PROGRAM_ENV_PARAM, /**< gl_program->Parameters[] */
-    // PROGRAM_STATE_VAR,   /**< gl_program->Parameters[] */
-    // PROGRAM_NAMED_PARAM, /**< gl_program->Parameters[] */
-    // PROGRAM_CONSTANT,    /**< gl_program->Parameters[] */
-    // PROGRAM_UNIFORM,     /**< gl_program->Parameters[] */
-    // PROGRAM_WRITE_ONLY,  /**< A dummy, write-only register */
-    PROGRAM_ADDRESS, /**< machine->AddressReg */
-    // PROGRAM_SAMPLER,     /**< for shader samplers, compile-time only */
-    // PROGRAM_SYSTEM_VALUE,/**< InstanceId, PrimitiveID, etc. */
-    PROGRAM_UNDEFINED, /**< Invalid/TBD value */
-    PROGRAM_FILE_MAX
+  PROGRAM_TEMPORARY, /**< machine->Temporary[] */
+  PROGRAM_INPUT, /**< machine->Inputs[] */
+  PROGRAM_OUTPUT, /**< machine->Outputs[] */
+  // PROGRAM_VARYING,     /**< machine->Inputs[]/Outputs[] */
+  // PROGRAM_LOCAL_PARAM, /**< gl_program->LocalParams[] */
+  PROGRAM_ENV_PARAM, /**< gl_program->Parameters[] */
+  // PROGRAM_STATE_VAR,   /**< gl_program->Parameters[] */
+  // PROGRAM_NAMED_PARAM, /**< gl_program->Parameters[] */
+  // PROGRAM_CONSTANT,    /**< gl_program->Parameters[] */
+  // PROGRAM_UNIFORM,     /**< gl_program->Parameters[] */
+  // PROGRAM_WRITE_ONLY,  /**< A dummy, write-only register */
+  PROGRAM_ADDRESS, /**< machine->AddressReg */
+  // PROGRAM_SAMPLER,     /**< for shader samplers, compile-time only */
+  // PROGRAM_SYSTEM_VALUE,/**< InstanceId, PrimitiveID, etc. */
+  PROGRAM_UNDEFINED, /**< Invalid/TBD value */
+  PROGRAM_FILE_MAX
 } gl_register_file;
 
 /**
@@ -74,27 +74,27 @@ typedef enum {
  * assumptions about the layout of this enum.
  */
 typedef enum {
-    VERT_RESULT_HPOS = 0,
-    VERT_RESULT_COL0 = 1,
-    VERT_RESULT_COL1 = 2,
-    VERT_RESULT_FOGC = 3,
-    VERT_RESULT_TEX0 = 4,
-    VERT_RESULT_TEX1 = 5,
-    VERT_RESULT_TEX2 = 6,
-    VERT_RESULT_TEX3 = 7,
-    VERT_RESULT_TEX4 = 8,
-    VERT_RESULT_TEX5 = 9,
-    VERT_RESULT_TEX6 = 10,
-    VERT_RESULT_TEX7 = 11,
-    VERT_RESULT_PSIZ = 12,
-    VERT_RESULT_BFC0 = 13,
-    VERT_RESULT_BFC1 = 14,
-    VERT_RESULT_EDGE = 15,
-    VERT_RESULT_CLIP_VERTEX = 16,
-    VERT_RESULT_CLIP_DIST0 = 17,
-    VERT_RESULT_CLIP_DIST1 = 18,
-    VERT_RESULT_VAR0 = 19, /**< shader varying */
-    VERT_RESULT_MAX = (VERT_RESULT_VAR0 + MAX_VARYING)
+  VERT_RESULT_HPOS = 0,
+  VERT_RESULT_COL0 = 1,
+  VERT_RESULT_COL1 = 2,
+  VERT_RESULT_FOGC = 3,
+  VERT_RESULT_TEX0 = 4,
+  VERT_RESULT_TEX1 = 5,
+  VERT_RESULT_TEX2 = 6,
+  VERT_RESULT_TEX3 = 7,
+  VERT_RESULT_TEX4 = 8,
+  VERT_RESULT_TEX5 = 9,
+  VERT_RESULT_TEX6 = 10,
+  VERT_RESULT_TEX7 = 11,
+  VERT_RESULT_PSIZ = 12,
+  VERT_RESULT_BFC0 = 13,
+  VERT_RESULT_BFC1 = 14,
+  VERT_RESULT_EDGE = 15,
+  VERT_RESULT_CLIP_VERTEX = 16,
+  VERT_RESULT_CLIP_DIST0 = 17,
+  VERT_RESULT_CLIP_DIST1 = 18,
+  VERT_RESULT_VAR0 = 19, /**< shader varying */
+  VERT_RESULT_MAX = (VERT_RESULT_VAR0 + MAX_VARYING)
 } gl_vert_result;
 
 // #include "main/glheader.h"
@@ -115,13 +115,13 @@ typedef enum {
 typedef GLuint64 GLbitfield64;
 
 /** Set a single bit */
-#define BITFIELD64_BIT(b)      ((GLbitfield64)1 << (b))
+  #define BITFIELD64_BIT(b) ((GLbitfield64) 1 << (b))
 /** Set all bits up to excluding bit b */
-#define BITFIELD64_MASK(b)      \
-   ((b) == 64 ? (~(GLbitfield64)0) : BITFIELD64_BIT(b) - 1)
+  #define BITFIELD64_MASK(b) \
+    ((b) == 64 ? (~(GLbitfield64) 0) : BITFIELD64_BIT(b) - 1)
 /** Set count bits starting from bit b  */
-#define BITFIELD64_RANGE(b, count) \
-   (BITFIELD64_MASK((b) + (count)) & ~BITFIELD64_MASK(b))
+  #define BITFIELD64_RANGE(b, count) \
+    (BITFIELD64_MASK((b) + (count)) & ~BITFIELD64_MASK(b))
 
 
 /**
@@ -143,9 +143,9 @@ struct gl_program_parameter_list;
 
 
 /** Extra draw modes beyond GL_POINTS, GL_TRIANGLE_FAN, etc */
-#define PRIM_OUTSIDE_BEGIN_END   (GL_POLYGON+1)
-#define PRIM_INSIDE_UNKNOWN_PRIM (GL_POLYGON+2)
-#define PRIM_UNKNOWN             (GL_POLYGON+3)
+  #define PRIM_OUTSIDE_BEGIN_END (GL_POLYGON + 1)
+  #define PRIM_INSIDE_UNKNOWN_PRIM (GL_POLYGON + 2)
+  #define PRIM_UNKNOWN (GL_POLYGON + 3)
 
 
 
@@ -211,60 +211,60 @@ typedef enum
  *   include the OpenGL 2.0+ GLSL generic shader attributes.
  *   These alias the generic GL_ARB_vertex_shader attributes.
  */
-#define VERT_ATTRIB_FF(i)           (VERT_ATTRIB_POS + (i))
-#define VERT_ATTRIB_FF_MAX          VERT_ATTRIB_GENERIC0
+  #define VERT_ATTRIB_FF(i) (VERT_ATTRIB_POS + (i))
+  #define VERT_ATTRIB_FF_MAX VERT_ATTRIB_GENERIC0
 
-#define VERT_ATTRIB_TEX(i)          (VERT_ATTRIB_TEX0 + (i))
-#define VERT_ATTRIB_TEX_MAX         MAX_TEXTURE_COORD_UNITS
+  #define VERT_ATTRIB_TEX(i) (VERT_ATTRIB_TEX0 + (i))
+  #define VERT_ATTRIB_TEX_MAX MAX_TEXTURE_COORD_UNITS
 
-#define VERT_ATTRIB_GENERIC_NV(i)   (VERT_ATTRIB_POS + (i))
-#define VERT_ATTRIB_GENERIC_NV_MAX  MAX_VERTEX_GENERIC_ATTRIBS
+  #define VERT_ATTRIB_GENERIC_NV(i) (VERT_ATTRIB_POS + (i))
+  #define VERT_ATTRIB_GENERIC_NV_MAX MAX_VERTEX_GENERIC_ATTRIBS
 
-#define VERT_ATTRIB_GENERIC(i)      (VERT_ATTRIB_GENERIC0 + (i))
-#define VERT_ATTRIB_GENERIC_MAX     MAX_VERTEX_GENERIC_ATTRIBS
+  #define VERT_ATTRIB_GENERIC(i) (VERT_ATTRIB_GENERIC0 + (i))
+  #define VERT_ATTRIB_GENERIC_MAX MAX_VERTEX_GENERIC_ATTRIBS
 
 /**
  * Bitflags for vertex attributes.
  * These are used in bitfields in many places.
  */
 /*@{*/
-#define VERT_BIT_POS             BITFIELD64_BIT(VERT_ATTRIB_POS)
-#define VERT_BIT_WEIGHT          BITFIELD64_BIT(VERT_ATTRIB_WEIGHT)
-#define VERT_BIT_NORMAL          BITFIELD64_BIT(VERT_ATTRIB_NORMAL)
-#define VERT_BIT_COLOR0          BITFIELD64_BIT(VERT_ATTRIB_COLOR0)
-#define VERT_BIT_COLOR1          BITFIELD64_BIT(VERT_ATTRIB_COLOR1)
-#define VERT_BIT_FOG             BITFIELD64_BIT(VERT_ATTRIB_FOG)
-#define VERT_BIT_COLOR_INDEX     BITFIELD64_BIT(VERT_ATTRIB_COLOR_INDEX)
-#define VERT_BIT_EDGEFLAG        BITFIELD64_BIT(VERT_ATTRIB_EDGEFLAG)
-#define VERT_BIT_TEX0            BITFIELD64_BIT(VERT_ATTRIB_TEX0)
-#define VERT_BIT_TEX1            BITFIELD64_BIT(VERT_ATTRIB_TEX1)
-#define VERT_BIT_TEX2            BITFIELD64_BIT(VERT_ATTRIB_TEX2)
-#define VERT_BIT_TEX3            BITFIELD64_BIT(VERT_ATTRIB_TEX3)
-#define VERT_BIT_TEX4            BITFIELD64_BIT(VERT_ATTRIB_TEX4)
-#define VERT_BIT_TEX5            BITFIELD64_BIT(VERT_ATTRIB_TEX5)
-#define VERT_BIT_TEX6            BITFIELD64_BIT(VERT_ATTRIB_TEX6)
-#define VERT_BIT_TEX7            BITFIELD64_BIT(VERT_ATTRIB_TEX7)
-#define VERT_BIT_POINT_SIZE      BITFIELD64_BIT(VERT_ATTRIB_POINT_SIZE)
-#define VERT_BIT_GENERIC0        BITFIELD64_BIT(VERT_ATTRIB_GENERIC0)
+  #define VERT_BIT_POS BITFIELD64_BIT(VERT_ATTRIB_POS)
+  #define VERT_BIT_WEIGHT BITFIELD64_BIT(VERT_ATTRIB_WEIGHT)
+  #define VERT_BIT_NORMAL BITFIELD64_BIT(VERT_ATTRIB_NORMAL)
+  #define VERT_BIT_COLOR0 BITFIELD64_BIT(VERT_ATTRIB_COLOR0)
+  #define VERT_BIT_COLOR1 BITFIELD64_BIT(VERT_ATTRIB_COLOR1)
+  #define VERT_BIT_FOG BITFIELD64_BIT(VERT_ATTRIB_FOG)
+  #define VERT_BIT_COLOR_INDEX BITFIELD64_BIT(VERT_ATTRIB_COLOR_INDEX)
+  #define VERT_BIT_EDGEFLAG BITFIELD64_BIT(VERT_ATTRIB_EDGEFLAG)
+  #define VERT_BIT_TEX0 BITFIELD64_BIT(VERT_ATTRIB_TEX0)
+  #define VERT_BIT_TEX1 BITFIELD64_BIT(VERT_ATTRIB_TEX1)
+  #define VERT_BIT_TEX2 BITFIELD64_BIT(VERT_ATTRIB_TEX2)
+  #define VERT_BIT_TEX3 BITFIELD64_BIT(VERT_ATTRIB_TEX3)
+  #define VERT_BIT_TEX4 BITFIELD64_BIT(VERT_ATTRIB_TEX4)
+  #define VERT_BIT_TEX5 BITFIELD64_BIT(VERT_ATTRIB_TEX5)
+  #define VERT_BIT_TEX6 BITFIELD64_BIT(VERT_ATTRIB_TEX6)
+  #define VERT_BIT_TEX7 BITFIELD64_BIT(VERT_ATTRIB_TEX7)
+  #define VERT_BIT_POINT_SIZE BITFIELD64_BIT(VERT_ATTRIB_POINT_SIZE)
+  #define VERT_BIT_GENERIC0 BITFIELD64_BIT(VERT_ATTRIB_GENERIC0)
 
-#define VERT_BIT(i)              BITFIELD64_BIT(i)
-#define VERT_BIT_ALL             BITFIELD64_RANGE(0, VERT_ATTRIB_MAX)
+  #define VERT_BIT(i) BITFIELD64_BIT(i)
+  #define VERT_BIT_ALL BITFIELD64_RANGE(0, VERT_ATTRIB_MAX)
 
-#define VERT_BIT_FF(i)           VERT_BIT(i)
-#define VERT_BIT_FF_ALL          BITFIELD64_RANGE(0, VERT_ATTRIB_FF_MAX)
-#define VERT_BIT_TEX(i)          VERT_BIT(VERT_ATTRIB_TEX(i))
-#define VERT_BIT_TEX_ALL         \
-   BITFIELD64_RANGE(VERT_ATTRIB_TEX(0), VERT_ATTRIB_TEX_MAX)
-#define VERT_BIT_FF_NVALIAS      \
-   BITFIELD64_RANGE(VERT_ATTRIB_POS, VERT_ATTRIB_TEX(VERT_ATTRIB_TEX_MAX))
+  #define VERT_BIT_FF(i) VERT_BIT(i)
+  #define VERT_BIT_FF_ALL BITFIELD64_RANGE(0, VERT_ATTRIB_FF_MAX)
+  #define VERT_BIT_TEX(i) VERT_BIT(VERT_ATTRIB_TEX(i))
+  #define VERT_BIT_TEX_ALL \
+    BITFIELD64_RANGE(VERT_ATTRIB_TEX(0), VERT_ATTRIB_TEX_MAX)
+  #define VERT_BIT_FF_NVALIAS \
+    BITFIELD64_RANGE(VERT_ATTRIB_POS, VERT_ATTRIB_TEX(VERT_ATTRIB_TEX_MAX))
 
-#define VERT_BIT_GENERIC_NV(i)   VERT_BIT(VERT_ATTRIB_GENERIC_NV(i))
-#define VERT_BIT_GENERIC_NV_ALL  \
-   BITFIELD64_RANGE(VERT_ATTRIB_GENERIC_NV(0), VERT_ATTRIB_GENERIC_NV_MAX)
+  #define VERT_BIT_GENERIC_NV(i) VERT_BIT(VERT_ATTRIB_GENERIC_NV(i))
+  #define VERT_BIT_GENERIC_NV_ALL \
+    BITFIELD64_RANGE(VERT_ATTRIB_GENERIC_NV(0), VERT_ATTRIB_GENERIC_NV_MAX)
 
-#define VERT_BIT_GENERIC(i)      VERT_BIT(VERT_ATTRIB_GENERIC(i))
-#define VERT_BIT_GENERIC_ALL     \
-   BITFIELD64_RANGE(VERT_ATTRIB_GENERIC(0), VERT_ATTRIB_GENERIC_MAX)
+  #define VERT_BIT_GENERIC(i) VERT_BIT(VERT_ATTRIB_GENERIC(i))
+  #define VERT_BIT_GENERIC_ALL \
+    BITFIELD64_RANGE(VERT_ATTRIB_GENERIC(0), VERT_ATTRIB_GENERIC_MAX)
 /*@}*/
 
 
@@ -299,8 +299,6 @@ typedef enum
 } gl_vert_result;
 
 
-/*********************************************/
-
 /**
  * Indexes for geometry program attributes.
  */
@@ -326,19 +324,19 @@ typedef enum
  * These are used in bitfields in many places.
  */
 /*@{*/
-#define GEOM_BIT_COLOR0      (1 << GEOM_ATTRIB_COLOR0)
-#define GEOM_BIT_COLOR1      (1 << GEOM_ATTRIB_COLOR1)
-#define GEOM_BIT_SCOLOR0     (1 << GEOM_ATTRIB_SECONDARY_COLOR0)
-#define GEOM_BIT_SCOLOR1     (1 << GEOM_ATTRIB_SECONDARY_COLOR1)
-#define GEOM_BIT_TEX_COORD   (1 << GEOM_ATTRIB_TEX_COORD)
-#define GEOM_BIT_FOG_COORD   (1 << GEOM_ATTRIB_FOG_FRAG_COORD)
-#define GEOM_BIT_POSITION    (1 << GEOM_ATTRIB_POSITION)
-#define GEOM_BIT_POINT_SIDE  (1 << GEOM_ATTRIB_POINT_SIZE)
-#define GEOM_BIT_CLIP_VERTEX (1 << GEOM_ATTRIB_CLIP_VERTEX)
-#define GEOM_BIT_PRIM_ID     (1 << GEOM_ATTRIB_PRIMITIVE_ID)
-#define GEOM_BIT_VAR0        (1 << GEOM_ATTRIB_VAR0)
+  #define GEOM_BIT_COLOR0 (1 << GEOM_ATTRIB_COLOR0)
+  #define GEOM_BIT_COLOR1 (1 << GEOM_ATTRIB_COLOR1)
+  #define GEOM_BIT_SCOLOR0 (1 << GEOM_ATTRIB_SECONDARY_COLOR0)
+  #define GEOM_BIT_SCOLOR1 (1 << GEOM_ATTRIB_SECONDARY_COLOR1)
+  #define GEOM_BIT_TEX_COORD (1 << GEOM_ATTRIB_TEX_COORD)
+  #define GEOM_BIT_FOG_COORD (1 << GEOM_ATTRIB_FOG_FRAG_COORD)
+  #define GEOM_BIT_POSITION (1 << GEOM_ATTRIB_POSITION)
+  #define GEOM_BIT_POINT_SIDE (1 << GEOM_ATTRIB_POINT_SIZE)
+  #define GEOM_BIT_CLIP_VERTEX (1 << GEOM_ATTRIB_CLIP_VERTEX)
+  #define GEOM_BIT_PRIM_ID (1 << GEOM_ATTRIB_PRIMITIVE_ID)
+  #define GEOM_BIT_VAR0 (1 << GEOM_ATTRIB_VAR0)
 
-#define GEOM_BIT_VAR(g)  (1 << (GEOM_BIT_VAR0 + (g)))
+  #define GEOM_BIT_VAR(g) (1 << (GEOM_BIT_VAR0 + (g)))
 /*@}*/
 
 
@@ -444,33 +442,26 @@ _mesa_frag_attrib_to_vert_result(gl_frag_attrib frag_attrib)
  * Bitflags for fragment program input attributes.
  */
 /*@{*/
-#define FRAG_BIT_WPOS  (1 << FRAG_ATTRIB_WPOS)
-#define FRAG_BIT_COL0  (1 << FRAG_ATTRIB_COL0)
-#define FRAG_BIT_COL1  (1 << FRAG_ATTRIB_COL1)
-#define FRAG_BIT_FOGC  (1 << FRAG_ATTRIB_FOGC)
-#define FRAG_BIT_FACE  (1 << FRAG_ATTRIB_FACE)
-#define FRAG_BIT_PNTC  (1 << FRAG_ATTRIB_PNTC)
-#define FRAG_BIT_TEX0  (1 << FRAG_ATTRIB_TEX0)
-#define FRAG_BIT_TEX1  (1 << FRAG_ATTRIB_TEX1)
-#define FRAG_BIT_TEX2  (1 << FRAG_ATTRIB_TEX2)
-#define FRAG_BIT_TEX3  (1 << FRAG_ATTRIB_TEX3)
-#define FRAG_BIT_TEX4  (1 << FRAG_ATTRIB_TEX4)
-#define FRAG_BIT_TEX5  (1 << FRAG_ATTRIB_TEX5)
-#define FRAG_BIT_TEX6  (1 << FRAG_ATTRIB_TEX6)
-#define FRAG_BIT_TEX7  (1 << FRAG_ATTRIB_TEX7)
-#define FRAG_BIT_VAR0  (1 << FRAG_ATTRIB_VAR0)
+  #define FRAG_BIT_WPOS (1 << FRAG_ATTRIB_WPOS)
+  #define FRAG_BIT_COL0 (1 << FRAG_ATTRIB_COL0)
+  #define FRAG_BIT_COL1 (1 << FRAG_ATTRIB_COL1)
+  #define FRAG_BIT_FOGC (1 << FRAG_ATTRIB_FOGC)
+  #define FRAG_BIT_FACE (1 << FRAG_ATTRIB_FACE)
+  #define FRAG_BIT_PNTC (1 << FRAG_ATTRIB_PNTC)
+  #define FRAG_BIT_TEX0 (1 << FRAG_ATTRIB_TEX0)
+  #define FRAG_BIT_TEX1 (1 << FRAG_ATTRIB_TEX1)
+  #define FRAG_BIT_TEX2 (1 << FRAG_ATTRIB_TEX2)
+  #define FRAG_BIT_TEX3 (1 << FRAG_ATTRIB_TEX3)
+  #define FRAG_BIT_TEX4 (1 << FRAG_ATTRIB_TEX4)
+  #define FRAG_BIT_TEX5 (1 << FRAG_ATTRIB_TEX5)
+  #define FRAG_BIT_TEX6 (1 << FRAG_ATTRIB_TEX6)
+  #define FRAG_BIT_TEX7 (1 << FRAG_ATTRIB_TEX7)
+  #define FRAG_BIT_VAR0 (1 << FRAG_ATTRIB_VAR0)
 
-#define FRAG_BIT_TEX(U)  (FRAG_BIT_TEX0 << (U))
-#define FRAG_BIT_VAR(V)  (FRAG_BIT_VAR0 << (V))
+  #define FRAG_BIT_TEX(U) (FRAG_BIT_TEX0 << (U))
+  #define FRAG_BIT_VAR(V) (FRAG_BIT_VAR0 << (V))
 
-#define FRAG_BITS_TEX_ANY (FRAG_BIT_TEX0|   \
-               FRAG_BIT_TEX1|   \
-               FRAG_BIT_TEX2|   \
-               FRAG_BIT_TEX3|   \
-               FRAG_BIT_TEX4|   \
-               FRAG_BIT_TEX5|   \
-               FRAG_BIT_TEX6|   \
-               FRAG_BIT_TEX7)
+  #define FRAG_BITS_TEX_ANY (FRAG_BIT_TEX0 | FRAG_BIT_TEX1 | FRAG_BIT_TEX2 | FRAG_BIT_TEX3 | FRAG_BIT_TEX4 | FRAG_BIT_TEX5 | FRAG_BIT_TEX6 | FRAG_BIT_TEX7)
 /*@}*/
 
 
@@ -525,42 +516,30 @@ typedef enum
 /**
  * Bit flags for all renderbuffers
  */
-#define BUFFER_BIT_FRONT_LEFT   (1 << BUFFER_FRONT_LEFT)
-#define BUFFER_BIT_BACK_LEFT    (1 << BUFFER_BACK_LEFT)
-#define BUFFER_BIT_FRONT_RIGHT  (1 << BUFFER_FRONT_RIGHT)
-#define BUFFER_BIT_BACK_RIGHT   (1 << BUFFER_BACK_RIGHT)
-#define BUFFER_BIT_AUX0         (1 << BUFFER_AUX0)
-#define BUFFER_BIT_AUX1         (1 << BUFFER_AUX1)
-#define BUFFER_BIT_AUX2         (1 << BUFFER_AUX2)
-#define BUFFER_BIT_AUX3         (1 << BUFFER_AUX3)
-#define BUFFER_BIT_DEPTH        (1 << BUFFER_DEPTH)
-#define BUFFER_BIT_STENCIL      (1 << BUFFER_STENCIL)
-#define BUFFER_BIT_ACCUM        (1 << BUFFER_ACCUM)
-#define BUFFER_BIT_COLOR0       (1 << BUFFER_COLOR0)
-#define BUFFER_BIT_COLOR1       (1 << BUFFER_COLOR1)
-#define BUFFER_BIT_COLOR2       (1 << BUFFER_COLOR2)
-#define BUFFER_BIT_COLOR3       (1 << BUFFER_COLOR3)
-#define BUFFER_BIT_COLOR4       (1 << BUFFER_COLOR4)
-#define BUFFER_BIT_COLOR5       (1 << BUFFER_COLOR5)
-#define BUFFER_BIT_COLOR6       (1 << BUFFER_COLOR6)
-#define BUFFER_BIT_COLOR7       (1 << BUFFER_COLOR7)
+  #define BUFFER_BIT_FRONT_LEFT (1 << BUFFER_FRONT_LEFT)
+  #define BUFFER_BIT_BACK_LEFT (1 << BUFFER_BACK_LEFT)
+  #define BUFFER_BIT_FRONT_RIGHT (1 << BUFFER_FRONT_RIGHT)
+  #define BUFFER_BIT_BACK_RIGHT (1 << BUFFER_BACK_RIGHT)
+  #define BUFFER_BIT_AUX0 (1 << BUFFER_AUX0)
+  #define BUFFER_BIT_AUX1 (1 << BUFFER_AUX1)
+  #define BUFFER_BIT_AUX2 (1 << BUFFER_AUX2)
+  #define BUFFER_BIT_AUX3 (1 << BUFFER_AUX3)
+  #define BUFFER_BIT_DEPTH (1 << BUFFER_DEPTH)
+  #define BUFFER_BIT_STENCIL (1 << BUFFER_STENCIL)
+  #define BUFFER_BIT_ACCUM (1 << BUFFER_ACCUM)
+  #define BUFFER_BIT_COLOR0 (1 << BUFFER_COLOR0)
+  #define BUFFER_BIT_COLOR1 (1 << BUFFER_COLOR1)
+  #define BUFFER_BIT_COLOR2 (1 << BUFFER_COLOR2)
+  #define BUFFER_BIT_COLOR3 (1 << BUFFER_COLOR3)
+  #define BUFFER_BIT_COLOR4 (1 << BUFFER_COLOR4)
+  #define BUFFER_BIT_COLOR5 (1 << BUFFER_COLOR5)
+  #define BUFFER_BIT_COLOR6 (1 << BUFFER_COLOR6)
+  #define BUFFER_BIT_COLOR7 (1 << BUFFER_COLOR7)
 
 /**
  * Mask of all the color buffer bits (but not accum).
  */
-#define BUFFER_BITS_COLOR  (BUFFER_BIT_FRONT_LEFT | \
-                            BUFFER_BIT_BACK_LEFT | \
-                            BUFFER_BIT_FRONT_RIGHT | \
-                            BUFFER_BIT_BACK_RIGHT | \
-                            BUFFER_BIT_AUX0 | \
-                            BUFFER_BIT_COLOR0 | \
-                            BUFFER_BIT_COLOR1 | \
-                            BUFFER_BIT_COLOR2 | \
-                            BUFFER_BIT_COLOR3 | \
-                            BUFFER_BIT_COLOR4 | \
-                            BUFFER_BIT_COLOR5 | \
-                            BUFFER_BIT_COLOR6 | \
-                            BUFFER_BIT_COLOR7)
+  #define BUFFER_BITS_COLOR (BUFFER_BIT_FRONT_LEFT | BUFFER_BIT_BACK_LEFT | BUFFER_BIT_FRONT_RIGHT | BUFFER_BIT_BACK_RIGHT | BUFFER_BIT_AUX0 | BUFFER_BIT_COLOR0 | BUFFER_BIT_COLOR1 | BUFFER_BIT_COLOR2 | BUFFER_BIT_COLOR3 | BUFFER_BIT_COLOR4 | BUFFER_BIT_COLOR5 | BUFFER_BIT_COLOR6 | BUFFER_BIT_COLOR7)
 
 
 /**
@@ -632,59 +611,49 @@ struct gl_config
  * \name Bit flags used for updating material values.
  */
 /*@{*/
-#define MAT_ATTRIB_FRONT_AMBIENT           0
-#define MAT_ATTRIB_BACK_AMBIENT            1
-#define MAT_ATTRIB_FRONT_DIFFUSE           2
-#define MAT_ATTRIB_BACK_DIFFUSE            3
-#define MAT_ATTRIB_FRONT_SPECULAR          4
-#define MAT_ATTRIB_BACK_SPECULAR           5
-#define MAT_ATTRIB_FRONT_EMISSION          6
-#define MAT_ATTRIB_BACK_EMISSION           7
-#define MAT_ATTRIB_FRONT_SHININESS         8
-#define MAT_ATTRIB_BACK_SHININESS          9
-#define MAT_ATTRIB_FRONT_INDEXES           10
-#define MAT_ATTRIB_BACK_INDEXES            11
-#define MAT_ATTRIB_MAX                     12
+  #define MAT_ATTRIB_FRONT_AMBIENT 0
+  #define MAT_ATTRIB_BACK_AMBIENT 1
+  #define MAT_ATTRIB_FRONT_DIFFUSE 2
+  #define MAT_ATTRIB_BACK_DIFFUSE 3
+  #define MAT_ATTRIB_FRONT_SPECULAR 4
+  #define MAT_ATTRIB_BACK_SPECULAR 5
+  #define MAT_ATTRIB_FRONT_EMISSION 6
+  #define MAT_ATTRIB_BACK_EMISSION 7
+  #define MAT_ATTRIB_FRONT_SHININESS 8
+  #define MAT_ATTRIB_BACK_SHININESS 9
+  #define MAT_ATTRIB_FRONT_INDEXES 10
+  #define MAT_ATTRIB_BACK_INDEXES 11
+  #define MAT_ATTRIB_MAX 12
 
-#define MAT_ATTRIB_AMBIENT(f)  (MAT_ATTRIB_FRONT_AMBIENT+(f))
-#define MAT_ATTRIB_DIFFUSE(f)  (MAT_ATTRIB_FRONT_DIFFUSE+(f))
-#define MAT_ATTRIB_SPECULAR(f) (MAT_ATTRIB_FRONT_SPECULAR+(f))
-#define MAT_ATTRIB_EMISSION(f) (MAT_ATTRIB_FRONT_EMISSION+(f))
-#define MAT_ATTRIB_SHININESS(f)(MAT_ATTRIB_FRONT_SHININESS+(f))
-#define MAT_ATTRIB_INDEXES(f)  (MAT_ATTRIB_FRONT_INDEXES+(f))
+  #define MAT_ATTRIB_AMBIENT(f) (MAT_ATTRIB_FRONT_AMBIENT + (f))
+  #define MAT_ATTRIB_DIFFUSE(f) (MAT_ATTRIB_FRONT_DIFFUSE + (f))
+  #define MAT_ATTRIB_SPECULAR(f) (MAT_ATTRIB_FRONT_SPECULAR + (f))
+  #define MAT_ATTRIB_EMISSION(f) (MAT_ATTRIB_FRONT_EMISSION + (f))
+  #define MAT_ATTRIB_SHININESS(f) (MAT_ATTRIB_FRONT_SHININESS + (f))
+  #define MAT_ATTRIB_INDEXES(f) (MAT_ATTRIB_FRONT_INDEXES + (f))
 
-#define MAT_INDEX_AMBIENT  0
-#define MAT_INDEX_DIFFUSE  1
-#define MAT_INDEX_SPECULAR 2
+  #define MAT_INDEX_AMBIENT 0
+  #define MAT_INDEX_DIFFUSE 1
+  #define MAT_INDEX_SPECULAR 2
 
-#define MAT_BIT_FRONT_AMBIENT         (1<<MAT_ATTRIB_FRONT_AMBIENT)
-#define MAT_BIT_BACK_AMBIENT          (1<<MAT_ATTRIB_BACK_AMBIENT)
-#define MAT_BIT_FRONT_DIFFUSE         (1<<MAT_ATTRIB_FRONT_DIFFUSE)
-#define MAT_BIT_BACK_DIFFUSE          (1<<MAT_ATTRIB_BACK_DIFFUSE)
-#define MAT_BIT_FRONT_SPECULAR        (1<<MAT_ATTRIB_FRONT_SPECULAR)
-#define MAT_BIT_BACK_SPECULAR         (1<<MAT_ATTRIB_BACK_SPECULAR)
-#define MAT_BIT_FRONT_EMISSION        (1<<MAT_ATTRIB_FRONT_EMISSION)
-#define MAT_BIT_BACK_EMISSION         (1<<MAT_ATTRIB_BACK_EMISSION)
-#define MAT_BIT_FRONT_SHININESS       (1<<MAT_ATTRIB_FRONT_SHININESS)
-#define MAT_BIT_BACK_SHININESS        (1<<MAT_ATTRIB_BACK_SHININESS)
-#define MAT_BIT_FRONT_INDEXES         (1<<MAT_ATTRIB_FRONT_INDEXES)
-#define MAT_BIT_BACK_INDEXES          (1<<MAT_ATTRIB_BACK_INDEXES)
+  #define MAT_BIT_FRONT_AMBIENT (1 << MAT_ATTRIB_FRONT_AMBIENT)
+  #define MAT_BIT_BACK_AMBIENT (1 << MAT_ATTRIB_BACK_AMBIENT)
+  #define MAT_BIT_FRONT_DIFFUSE (1 << MAT_ATTRIB_FRONT_DIFFUSE)
+  #define MAT_BIT_BACK_DIFFUSE (1 << MAT_ATTRIB_BACK_DIFFUSE)
+  #define MAT_BIT_FRONT_SPECULAR (1 << MAT_ATTRIB_FRONT_SPECULAR)
+  #define MAT_BIT_BACK_SPECULAR (1 << MAT_ATTRIB_BACK_SPECULAR)
+  #define MAT_BIT_FRONT_EMISSION (1 << MAT_ATTRIB_FRONT_EMISSION)
+  #define MAT_BIT_BACK_EMISSION (1 << MAT_ATTRIB_BACK_EMISSION)
+  #define MAT_BIT_FRONT_SHININESS (1 << MAT_ATTRIB_FRONT_SHININESS)
+  #define MAT_BIT_BACK_SHININESS (1 << MAT_ATTRIB_BACK_SHININESS)
+  #define MAT_BIT_FRONT_INDEXES (1 << MAT_ATTRIB_FRONT_INDEXES)
+  #define MAT_BIT_BACK_INDEXES (1 << MAT_ATTRIB_BACK_INDEXES)
 
-#define FRONT_MATERIAL_BITS (MAT_BIT_FRONT_EMISSION |   \
-                 MAT_BIT_FRONT_AMBIENT |    \
-                 MAT_BIT_FRONT_DIFFUSE |    \
-                 MAT_BIT_FRONT_SPECULAR |   \
-                 MAT_BIT_FRONT_SHININESS |  \
-                 MAT_BIT_FRONT_INDEXES)
+  #define FRONT_MATERIAL_BITS (MAT_BIT_FRONT_EMISSION | MAT_BIT_FRONT_AMBIENT | MAT_BIT_FRONT_DIFFUSE | MAT_BIT_FRONT_SPECULAR | MAT_BIT_FRONT_SHININESS | MAT_BIT_FRONT_INDEXES)
 
-#define BACK_MATERIAL_BITS  (MAT_BIT_BACK_EMISSION |    \
-                 MAT_BIT_BACK_AMBIENT |     \
-                 MAT_BIT_BACK_DIFFUSE |     \
-                 MAT_BIT_BACK_SPECULAR |    \
-                 MAT_BIT_BACK_SHININESS |   \
-                 MAT_BIT_BACK_INDEXES)
+  #define BACK_MATERIAL_BITS (MAT_BIT_BACK_EMISSION | MAT_BIT_BACK_AMBIENT | MAT_BIT_BACK_DIFFUSE | MAT_BIT_BACK_SPECULAR | MAT_BIT_BACK_SHININESS | MAT_BIT_BACK_INDEXES)
 
-#define ALL_MATERIAL_BITS   (FRONT_MATERIAL_BITS | BACK_MATERIAL_BITS)
+  #define ALL_MATERIAL_BITS (FRONT_MATERIAL_BITS | BACK_MATERIAL_BITS)
 /*@}*/
 
 
@@ -701,10 +670,10 @@ struct gl_material
  * Light state flags.
  */
 /*@{*/
-#define LIGHT_SPOT         0x1
-#define LIGHT_LOCAL_VIEWER 0x2
-#define LIGHT_POSITIONAL   0x4
-#define LIGHT_NEED_VERTICES (LIGHT_POSITIONAL|LIGHT_LOCAL_VIEWER)
+  #define LIGHT_SPOT 0x1
+  #define LIGHT_LOCAL_VIEWER 0x2
+  #define LIGHT_POSITIONAL 0x4
+  #define LIGHT_NEED_VERTICES (LIGHT_POSITIONAL | LIGHT_LOCAL_VIEWER)
 /*@}*/
 
 
@@ -1227,15 +1196,15 @@ typedef enum
  * Used for Texture.Unit[]._ReallyEnabled flags.
  */
 /*@{*/
-#define TEXTURE_BUFFER_BIT   (1 << TEXTURE_BUFFER_INDEX)
-#define TEXTURE_2D_ARRAY_BIT (1 << TEXTURE_2D_ARRAY_INDEX)
-#define TEXTURE_1D_ARRAY_BIT (1 << TEXTURE_1D_ARRAY_INDEX)
-#define TEXTURE_EXTERNAL_BIT (1 << TEXTURE_EXTERNAL_INDEX)
-#define TEXTURE_CUBE_BIT     (1 << TEXTURE_CUBE_INDEX)
-#define TEXTURE_3D_BIT       (1 << TEXTURE_3D_INDEX)
-#define TEXTURE_RECT_BIT     (1 << TEXTURE_RECT_INDEX)
-#define TEXTURE_2D_BIT       (1 << TEXTURE_2D_INDEX)
-#define TEXTURE_1D_BIT       (1 << TEXTURE_1D_INDEX)
+  #define TEXTURE_BUFFER_BIT (1 << TEXTURE_BUFFER_INDEX)
+  #define TEXTURE_2D_ARRAY_BIT (1 << TEXTURE_2D_ARRAY_INDEX)
+  #define TEXTURE_1D_ARRAY_BIT (1 << TEXTURE_1D_ARRAY_INDEX)
+  #define TEXTURE_EXTERNAL_BIT (1 << TEXTURE_EXTERNAL_INDEX)
+  #define TEXTURE_CUBE_BIT (1 << TEXTURE_CUBE_INDEX)
+  #define TEXTURE_3D_BIT (1 << TEXTURE_3D_INDEX)
+  #define TEXTURE_RECT_BIT (1 << TEXTURE_RECT_INDEX)
+  #define TEXTURE_2D_BIT (1 << TEXTURE_2D_INDEX)
+  #define TEXTURE_1D_BIT (1 << TEXTURE_1D_INDEX)
 /*@}*/
 
 
@@ -1360,7 +1329,7 @@ struct gl_texture_object
 
 
 /** Up to four combiner sources are possible with GL_NV_texture_env_combine4 */
-#define MAX_COMBINER_TERMS 4
+  #define MAX_COMBINER_TERMS 4
 
 
 /**
@@ -1387,11 +1356,11 @@ struct gl_tex_env_combine_state
  * TexGenEnabled flags.
  */
 /*@{*/
-#define S_BIT 1
-#define T_BIT 2
-#define R_BIT 4
-#define Q_BIT 8
-#define STR_BITS (S_BIT | T_BIT | R_BIT)
+  #define S_BIT 1
+  #define T_BIT 2
+  #define R_BIT 4
+  #define Q_BIT 8
+  #define STR_BITS (S_BIT | T_BIT | R_BIT)
 /*@}*/
 
 
@@ -1399,28 +1368,23 @@ struct gl_tex_env_combine_state
  * Bit flag versions of the corresponding GL_ constants.
  */
 /*@{*/
-#define TEXGEN_SPHERE_MAP        0x1
-#define TEXGEN_OBJ_LINEAR        0x2
-#define TEXGEN_EYE_LINEAR        0x4
-#define TEXGEN_REFLECTION_MAP_NV 0x8
-#define TEXGEN_NORMAL_MAP_NV     0x10
+  #define TEXGEN_SPHERE_MAP 0x1
+  #define TEXGEN_OBJ_LINEAR 0x2
+  #define TEXGEN_EYE_LINEAR 0x4
+  #define TEXGEN_REFLECTION_MAP_NV 0x8
+  #define TEXGEN_NORMAL_MAP_NV 0x10
 
-#define TEXGEN_NEED_NORMALS      (TEXGEN_SPHERE_MAP        | \
-                  TEXGEN_REFLECTION_MAP_NV | \
-                  TEXGEN_NORMAL_MAP_NV)
-#define TEXGEN_NEED_EYE_COORD    (TEXGEN_SPHERE_MAP        | \
-                  TEXGEN_REFLECTION_MAP_NV | \
-                  TEXGEN_NORMAL_MAP_NV     | \
-                  TEXGEN_EYE_LINEAR)
+  #define TEXGEN_NEED_NORMALS (TEXGEN_SPHERE_MAP | TEXGEN_REFLECTION_MAP_NV | TEXGEN_NORMAL_MAP_NV)
+  #define TEXGEN_NEED_EYE_COORD (TEXGEN_SPHERE_MAP | TEXGEN_REFLECTION_MAP_NV | TEXGEN_NORMAL_MAP_NV | TEXGEN_EYE_LINEAR)
 /*@}*/
 
 
 
 /** Tex-gen enabled for texture unit? */
-#define ENABLE_TEXGEN(unit) (1 << (unit))
+  #define ENABLE_TEXGEN(unit) (1 << (unit))
 
 /** Non-identity texture matrix for texture unit? */
-#define ENABLE_TEXMAT(unit) (1 << (unit))
+  #define ENABLE_TEXMAT(unit) (1 << (unit))
 
 
 /**
@@ -2155,8 +2119,8 @@ struct gl_fragment_program_state
 /**
  * ATI_fragment_shader runtime state
  */
-#define ATI_FS_INPUT_PRIMARY 0
-#define ATI_FS_INPUT_SECONDARY 1
+  #define ATI_FS_INPUT_PRIMARY 0
+  #define ATI_FS_INPUT_SECONDARY 1
 
 struct atifs_instruction;
 struct atifs_setupinst;
@@ -2435,15 +2399,15 @@ struct gl_shader_program
    struct gl_shader *_LinkedShaders[MESA_SHADER_TYPES];
 };
 
-#define GLSL_DUMP      0x1  /**< Dump shaders to stdout */
-#define GLSL_LOG       0x2  /**< Write shaders to files */
-#define GLSL_OPT       0x4  /**< Force optimizations (override pragmas) */
-#define GLSL_NO_OPT    0x8  /**< Force no optimizations (override pragmas) */
-#define GLSL_UNIFORMS 0x10  /**< Print glUniform calls */
-#define GLSL_NOP_VERT 0x20  /**< Force no-op vertex shaders */
-#define GLSL_NOP_FRAG 0x40  /**< Force no-op fragment shaders */
-#define GLSL_USE_PROG 0x80  /**< Log glUseProgram calls */
-#define GLSL_REPORT_ERRORS 0x100  /**< Print compilation errors */
+  #define GLSL_DUMP 0x1 /**< Dump shaders to stdout */
+  #define GLSL_LOG 0x2 /**< Write shaders to files */
+  #define GLSL_OPT 0x4 /**< Force optimizations (override pragmas) */
+  #define GLSL_NO_OPT 0x8 /**< Force no optimizations (override pragmas) */
+  #define GLSL_UNIFORMS 0x10 /**< Print glUniform calls */
+  #define GLSL_NOP_VERT 0x20 /**< Force no-op vertex shaders */
+  #define GLSL_NOP_FRAG 0x40 /**< Force no-op fragment shaders */
+  #define GLSL_USE_PROG 0x80 /**< Log glUseProgram calls */
+  #define GLSL_REPORT_ERRORS 0x100 /**< Print compilation errors */
 
 
 /**
@@ -3138,60 +3102,58 @@ struct gl_matrix_stack
  * \sa __struct gl_contextRec::ImageTransferState.
  */
 /*@{*/
-#define IMAGE_SCALE_BIAS_BIT                      0x1
-#define IMAGE_SHIFT_OFFSET_BIT                    0x2
-#define IMAGE_MAP_COLOR_BIT                       0x4
-#define IMAGE_CLAMP_BIT                           0x800
+  #define IMAGE_SCALE_BIAS_BIT 0x1
+  #define IMAGE_SHIFT_OFFSET_BIT 0x2
+  #define IMAGE_MAP_COLOR_BIT 0x4
+  #define IMAGE_CLAMP_BIT 0x800
 
 
 /** Pixel Transfer ops */
-#define IMAGE_BITS (IMAGE_SCALE_BIAS_BIT |          \
-            IMAGE_SHIFT_OFFSET_BIT |            \
-            IMAGE_MAP_COLOR_BIT)
+  #define IMAGE_BITS (IMAGE_SCALE_BIAS_BIT | IMAGE_SHIFT_OFFSET_BIT | IMAGE_MAP_COLOR_BIT)
 
 /**
  * \name Bits to indicate what state has changed.
  */
 /*@{*/
-#define _NEW_MODELVIEW         (1 << 0)   /**< gl_context::ModelView */
-#define _NEW_PROJECTION        (1 << 1)   /**< gl_context::Projection */
-#define _NEW_TEXTURE_MATRIX    (1 << 2)   /**< gl_context::TextureMatrix */
-#define _NEW_COLOR             (1 << 3)   /**< gl_context::Color */
-#define _NEW_DEPTH             (1 << 4)   /**< gl_context::Depth */
-#define _NEW_EVAL              (1 << 5)   /**< gl_context::Eval, EvalMap */
-#define _NEW_FOG               (1 << 6)   /**< gl_context::Fog */
-#define _NEW_HINT              (1 << 7)   /**< gl_context::Hint */
-#define _NEW_LIGHT             (1 << 8)   /**< gl_context::Light */
-#define _NEW_LINE              (1 << 9)   /**< gl_context::Line */
-#define _NEW_PIXEL             (1 << 10)  /**< gl_context::Pixel */
-#define _NEW_POINT             (1 << 11)  /**< gl_context::Point */
-#define _NEW_POLYGON           (1 << 12)  /**< gl_context::Polygon */
-#define _NEW_POLYGONSTIPPLE    (1 << 13)  /**< gl_context::PolygonStipple */
-#define _NEW_SCISSOR           (1 << 14)  /**< gl_context::Scissor */
-#define _NEW_STENCIL           (1 << 15)  /**< gl_context::Stencil */
-#define _NEW_TEXTURE           (1 << 16)  /**< gl_context::Texture */
-#define _NEW_TRANSFORM         (1 << 17)  /**< gl_context::Transform */
-#define _NEW_VIEWPORT          (1 << 18)  /**< gl_context::Viewport */
-#define _NEW_PACKUNPACK        (1 << 19)  /**< gl_context::Pack, Unpack */
-#define _NEW_ARRAY             (1 << 20)  /**< gl_context::Array */
-#define _NEW_RENDERMODE        (1 << 21)  /**< gl_context::RenderMode, etc */
-#define _NEW_BUFFERS           (1 << 22)  /**< gl_context::Visual, DrawBuffer, */
-#define _NEW_CURRENT_ATTRIB    (1 << 23)  /**< gl_context::Current */
-#define _NEW_MULTISAMPLE       (1 << 24)  /**< gl_context::Multisample */
-#define _NEW_TRACK_MATRIX      (1 << 25)  /**< gl_context::VertexProgram */
-#define _NEW_PROGRAM           (1 << 26)  /**< New program/shader state */
-#define _NEW_PROGRAM_CONSTANTS (1 << 27)
-#define _NEW_BUFFER_OBJECT     (1 << 28)
-#define _NEW_FRAG_CLAMP        (1 << 29)
-#define _NEW_TRANSFORM_FEEDBACK (1 << 30) /**< gl_context::TransformFeedback */
-#define _NEW_VARYING_VP_INPUTS (1 << 31) /**< gl_context::varying_vp_inputs */
-#define _NEW_ALL ~0
+  #define _NEW_MODELVIEW (1 << 0) /**< gl_context::ModelView */
+  #define _NEW_PROJECTION (1 << 1) /**< gl_context::Projection */
+  #define _NEW_TEXTURE_MATRIX (1 << 2) /**< gl_context::TextureMatrix */
+  #define _NEW_COLOR (1 << 3) /**< gl_context::Color */
+  #define _NEW_DEPTH (1 << 4) /**< gl_context::Depth */
+  #define _NEW_EVAL (1 << 5) /**< gl_context::Eval, EvalMap */
+  #define _NEW_FOG (1 << 6) /**< gl_context::Fog */
+  #define _NEW_HINT (1 << 7) /**< gl_context::Hint */
+  #define _NEW_LIGHT (1 << 8) /**< gl_context::Light */
+  #define _NEW_LINE (1 << 9) /**< gl_context::Line */
+  #define _NEW_PIXEL (1 << 10) /**< gl_context::Pixel */
+  #define _NEW_POINT (1 << 11) /**< gl_context::Point */
+  #define _NEW_POLYGON (1 << 12) /**< gl_context::Polygon */
+  #define _NEW_POLYGONSTIPPLE (1 << 13) /**< gl_context::PolygonStipple */
+  #define _NEW_SCISSOR (1 << 14) /**< gl_context::Scissor */
+  #define _NEW_STENCIL (1 << 15) /**< gl_context::Stencil */
+  #define _NEW_TEXTURE (1 << 16) /**< gl_context::Texture */
+  #define _NEW_TRANSFORM (1 << 17) /**< gl_context::Transform */
+  #define _NEW_VIEWPORT (1 << 18) /**< gl_context::Viewport */
+  #define _NEW_PACKUNPACK (1 << 19) /**< gl_context::Pack, Unpack */
+  #define _NEW_ARRAY (1 << 20) /**< gl_context::Array */
+  #define _NEW_RENDERMODE (1 << 21) /**< gl_context::RenderMode, etc */
+  #define _NEW_BUFFERS (1 << 22) /**< gl_context::Visual, DrawBuffer, */
+  #define _NEW_CURRENT_ATTRIB (1 << 23) /**< gl_context::Current */
+  #define _NEW_MULTISAMPLE (1 << 24) /**< gl_context::Multisample */
+  #define _NEW_TRACK_MATRIX (1 << 25) /**< gl_context::VertexProgram */
+  #define _NEW_PROGRAM (1 << 26) /**< New program/shader state */
+  #define _NEW_PROGRAM_CONSTANTS (1 << 27)
+  #define _NEW_BUFFER_OBJECT (1 << 28)
+  #define _NEW_FRAG_CLAMP (1 << 29)
+  #define _NEW_TRANSFORM_FEEDBACK (1 << 30) /**< gl_context::TransformFeedback */
+  #define _NEW_VARYING_VP_INPUTS (1 << 31) /**< gl_context::varying_vp_inputs */
+  #define _NEW_ALL ~0
 
 /**
  * We use _NEW_TRANSFORM for GL_RASTERIZER_DISCARD.  This #define is for
  * clarity.
  */
-#define _NEW_RASTERIZER_DISCARD _NEW_TRANSFORM
+  #define _NEW_RASTERIZER_DISCARD _NEW_TRANSFORM
 /*@}*/
 
 
@@ -3201,16 +3163,16 @@ struct gl_matrix_stack
  * Set in the __struct gl_contextRec::_TriangleCaps bitfield.
  */
 /*@{*/
-#define DD_SEPARATE_SPECULAR        (1 << 0)
-#define DD_TRI_LIGHT_TWOSIDE        (1 << 1)
-#define DD_TRI_UNFILLED             (1 << 2)
-#define DD_TRI_SMOOTH               (1 << 3)
-#define DD_TRI_STIPPLE              (1 << 4)
-#define DD_TRI_OFFSET               (1 << 5)
-#define DD_LINE_SMOOTH              (1 << 6)
-#define DD_LINE_STIPPLE             (1 << 7)
-#define DD_POINT_SMOOTH             (1 << 8)
-#define DD_POINT_ATTEN              (1 << 9)
+  #define DD_SEPARATE_SPECULAR (1 << 0)
+  #define DD_TRI_LIGHT_TWOSIDE (1 << 1)
+  #define DD_TRI_UNFILLED (1 << 2)
+  #define DD_TRI_SMOOTH (1 << 3)
+  #define DD_TRI_STIPPLE (1 << 4)
+  #define DD_TRI_OFFSET (1 << 5)
+  #define DD_LINE_SMOOTH (1 << 6)
+  #define DD_LINE_STIPPLE (1 << 7)
+  #define DD_POINT_SMOOTH (1 << 8)
+  #define DD_POINT_ATTEN (1 << 9)
 /*@}*/
 
 
@@ -3218,15 +3180,9 @@ struct gl_matrix_stack
  * Composite state flags
  */
 /*@{*/
-#define _MESA_NEW_NEED_EYE_COORDS         (_NEW_LIGHT |     \
-                                           _NEW_TEXTURE |   \
-                                           _NEW_POINT |     \
-                                           _NEW_PROGRAM |   \
-                                           _NEW_MODELVIEW)
+  #define _MESA_NEW_NEED_EYE_COORDS (_NEW_LIGHT | _NEW_TEXTURE | _NEW_POINT | _NEW_PROGRAM | _NEW_MODELVIEW)
 
-#define _MESA_NEW_SEPARATE_SPECULAR        (_NEW_LIGHT | \
-                                            _NEW_FOG | \
-                                            _NEW_PROGRAM)
+  #define _MESA_NEW_SEPARATE_SPECULAR (_NEW_LIGHT | _NEW_FOG | _NEW_PROGRAM)
 
 
 /*@}*/
@@ -3235,7 +3191,7 @@ struct gl_matrix_stack
 
 
 /* This has to be included here. */
-#include "dd.h"
+  #include "dd.h"
 
 
 /**
@@ -3244,7 +3200,7 @@ struct gl_matrix_stack
  * worthwhile adding a tnl private structure just to hold this one bit
  * of information:
  */
-#define DLIST_DANGLING_REFS     0x1
+  #define DLIST_DANGLING_REFS 0x1
 
 
 /** Opaque declaration of display list payload data type */
@@ -3624,18 +3580,18 @@ struct gl_context
    /*@}*/
 };
 
-#ifdef DEBUG
+  #ifdef DEBUG
 extern int MESA_VERBOSE;
 extern int MESA_DEBUG_FLAGS;
-#define MESA_FUNCTION __FUNCTION__
-#else
-#define MESA_VERBOSE 0
-#define MESA_DEBUG_FLAGS 0
-#define MESA_FUNCTION "a function"
-#ifndef NDEBUG
-#define NDEBUG
-#endif
-#endif
+    #define MESA_FUNCTION __FUNCTION__
+  #else
+    #define MESA_VERBOSE 0
+    #define MESA_DEBUG_FLAGS 0
+    #define MESA_FUNCTION "a function"
+    #ifndef NDEBUG
+      #define NDEBUG
+    #endif
+  #endif
 
 
 /** The MESA_VERBOSE var is a bitmask of these flags */

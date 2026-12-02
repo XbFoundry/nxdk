@@ -47,23 +47,15 @@
 #define LWIP_ERRNO_STDINCLUDE 1
 #define LWIP_COMPAT_MUTEX_ALLOWED
 
-/*
-   -----------------------------------------------
-   ---------- Platform specific locking ----------
-   -----------------------------------------------
-*/
+/* Platform specific locking */
 
 /**
  * NO_SYS==1: Provides VERY minimal functionality. Otherwise,
  * use lwIP facilities.
  */
-#define NO_SYS                          0
+#define NO_SYS 0
 
-/*
-   ------------------------------------
-   ----------- Core locking -----------
-   ------------------------------------
-*/
+/* Core locking */
 
 /**
  * LWIP_TCPIP_CORE_LOCKING
@@ -73,7 +65,7 @@
  * UNLOCK_TCPIP_CORE().
  * Your system should provide mutexes supporting priority inversion to use this.
  */
-#define LWIP_TCPIP_CORE_LOCKING         1
+#define LWIP_TCPIP_CORE_LOCKING 1
 
 /**
  * LWIP_TCPIP_CORE_LOCKING_INPUT: when LWIP_TCPIP_CORE_LOCKING is enabled,
@@ -83,7 +75,7 @@
  * ATTENTION: this does not work when tcpip_input() is called from
  * interrupt context!
  */
-#define LWIP_TCPIP_CORE_LOCKING_INPUT   0
+#define LWIP_TCPIP_CORE_LOCKING_INPUT 0
 
 /**
  * SYS_LIGHTWEIGHT_PROT==1: enable inter-task protection (and task-vs-interrupt
@@ -92,19 +84,15 @@
  * ATTENTION: This is required when using lwIP from more than one context! If
  * you disable this, you must be sure what you are doing!
  */
-#define SYS_LIGHTWEIGHT_PROT            1
+#define SYS_LIGHTWEIGHT_PROT 1
 
-/*
-   ------------------------------------
-   ---------- Memory options ----------
-   ------------------------------------
-*/
+/* Memory options */
 /**
  * MEM_LIBC_MALLOC==1: Use malloc/free/realloc provided by your C-library
  * instead of the lwip internal allocator. Can save code size if you
  * already use it.
  */
-#define MEM_LIBC_MALLOC                 0
+#define MEM_LIBC_MALLOC 0
 
 /**
  * MEM_CUSTOM_ALLOCATOR==1: Use malloc/free/realloc provided by a custom
@@ -114,8 +102,8 @@
  *  \#define MEM_CUSTOM_MALLOC my_malloc
  *  \#define MEM_CUSTOM_CALLOC my_calloc
  */
-#define MEM_CUSTOM_ALLOCATOR            1
-#define MEM_CUSTOM_FREE   nxdk_lwip_free
+#define MEM_CUSTOM_ALLOCATOR 1
+#define MEM_CUSTOM_FREE nxdk_lwip_free
 #define MEM_CUSTOM_MALLOC nxdk_lwip_malloc
 #define MEM_CUSTOM_CALLOC nxdk_lwip_calloc
 
@@ -128,70 +116,62 @@
  * ATTENTION: Currently, this uses the heap for ALL pools (also for private pools,
  * not only for internal pools defined in memp_std.h)!
  */
-#define MEMP_MEM_MALLOC                 1
+#define MEMP_MEM_MALLOC 1
 
 /**
  * MEM_ALIGNMENT: should be set to the alignment of the CPU
  *    4 byte alignment -> #define MEM_ALIGNMENT 4
  *    2 byte alignment -> #define MEM_ALIGNMENT 2
  */
-#define MEM_ALIGNMENT                   1
+#define MEM_ALIGNMENT 1
 
 /**
  * MEM_SIZE: the size of the heap memory. If the application will send
  * a lot of data that needs to be copied, this should be set high.
  */
-#define MEM_SIZE                        16000
+#define MEM_SIZE 16000
 
-/*
-   ---------------------------------
-   ---------- ARP options ----------
-   ---------------------------------
-*/
+/* ARP options */
 /**
  * LWIP_ARP==1: Enable ARP functionality.
  */
-#define LWIP_ARP                        1
+#define LWIP_ARP 1
 
-/*
-   --------------------------------
-   ---------- IP options ----------
-   --------------------------------
-*/
+/* IP options */
 /**
  * IP_FORWARD==1: Enables the ability to forward IP packets across network
  * interfaces. If you are going to run lwIP on a device with only one network
  * interface, define this to 0.
  */
-#define IP_FORWARD                      0
+#define IP_FORWARD 0
 
 /**
  * IP_OPTIONS: Defines the behavior for IP options.
  *      IP_OPTIONS==0_ALLOWED: All packets with IP options are dropped.
  *      IP_OPTIONS==1_ALLOWED: IP options are allowed (but not parsed).
  */
-#define IP_OPTIONS_ALLOWED              1
+#define IP_OPTIONS_ALLOWED 1
 
 /**
  * IP_REASSEMBLY==1: Reassemble incoming fragmented IP packets. Note that
  * this option does not affect outgoing packet sizes, which can be controlled
  * via IP_FRAG.
  */
-#define IP_REASSEMBLY                   1
+#define IP_REASSEMBLY 1
 
 /**
  * IP_FRAG==1: Fragment outgoing IP packets if their size exceeds MTU. Note
  * that this option does not affect incoming packet sizes, which can be
  * controlled via IP_REASSEMBLY.
  */
-#define IP_FRAG                         1
+#define IP_FRAG 1
 
 /**
  * IP_REASS_MAXAGE: Maximum time (in multiples of IP_TMR_INTERVAL - so seconds, normally)
  * a fragmented IP packet waits for all fragments to arrive. If not all fragments arrived
  * in this time, the whole packet is discarded.
  */
-#define IP_REASS_MAXAGE                 15
+#define IP_REASS_MAXAGE 15
 
 /**
  * IP_REASS_MAX_PBUFS: Total maximum amount of pbufs waiting to be reassembled.
@@ -199,133 +179,97 @@
  * PBUF_POOL_SIZE > IP_REASS_MAX_PBUFS so that the stack is still able to receive
  * packets even if the maximum amount of fragments is enqueued for reassembly!
  */
-#define IP_REASS_MAX_PBUFS              10
+#define IP_REASS_MAX_PBUFS 10
 
 /**
  * IP_FRAG_USES_STATIC_BUF==1: Use a static MTU-sized buffer for IP
  * fragmentation. Otherwise pbufs are allocated and reference the original
  * packet data to be fragmented.
  */
-#define IP_FRAG_USES_STATIC_BUF         0
+#define IP_FRAG_USES_STATIC_BUF 0
 
 /**
  * IP_DEFAULT_TTL: Default value for Time-To-Live used by transport layers.
  */
-#define IP_DEFAULT_TTL                  255
+#define IP_DEFAULT_TTL 255
 
-/*
-   ----------------------------------
-   ---------- ICMP options ----------
-   ----------------------------------
-*/
+/* ICMP options */
 /**
  * LWIP_ICMP==1: Enable ICMP module inside the IP stack.
  * Be careful, disable that make your product non-compliant to RFC1122
  */
-#define LWIP_ICMP                       1
+#define LWIP_ICMP 1
 
 /**
  * ICMP_TTL: Default value for Time-To-Live used by ICMP packets.
  */
-#define ICMP_TTL                       (IP_DEFAULT_TTL)
+#define ICMP_TTL (IP_DEFAULT_TTL)
 
-/*
-   ---------------------------------
-   ---------- RAW options ----------
-   ---------------------------------
-*/
+/* RAW options */
 /**
  * LWIP_RAW==1: Enable application layer to hook into the IP layer itself.
  */
-#define LWIP_RAW                        1
+#define LWIP_RAW 1
 
-/*
-   ----------------------------------
-   ---------- DHCP options ----------
-   ----------------------------------
-*/
+/* DHCP options */
 /**
  * LWIP_DHCP==1: Enable DHCP module.
  */
-#define LWIP_DHCP                       1
+#define LWIP_DHCP 1
 
-/*
-   ------------------------------------
-   ---------- AUTOIP options ----------
-   ------------------------------------
-*/
+/* AUTOIP options */
 /**
  * LWIP_AUTOIP==1: Enable AUTOIP module.
  */
-#define LWIP_AUTOIP                     1
+#define LWIP_AUTOIP 1
 
-/*
-   ----------------------------------
-   ---------- SNMP options ----------
-   ----------------------------------
-*/
+/* SNMP options */
 /**
  * LWIP_SNMP==1: Turn on SNMP module. UDP must be available for SNMP
  * transport.
  */
-#define LWIP_SNMP                       1
-#define LWIP_MIB2_CALLBACKS             0
-#define MIB2_STATS                      1
+#define LWIP_SNMP 1
+#define LWIP_MIB2_CALLBACKS 0
+#define MIB2_STATS 1
 
-/*
-   ----------------------------------
-   ---------- IGMP options ----------
-   ----------------------------------
-*/
+/* IGMP options */
 /**
  * LWIP_IGMP==1: Turn on IGMP module.
  */
-#define LWIP_IGMP                       1
+#define LWIP_IGMP 1
 
 /* Compile support for advertising and discovering services over multicast DNS. */
-#define LWIP_MDNS_RESPONDER             1
-#define LWIP_MDNS_SEARCH                1
+#define LWIP_MDNS_RESPONDER 1
+#define LWIP_MDNS_SEARCH 1
 
-/*
-   ----------------------------------
-   ---------- DNS options -----------
-   ----------------------------------
-*/
+/* DNS options */
 /**
  * LWIP_DNS==1: Turn on DNS module. UDP must be available for DNS
  * transport.
  */
-#define LWIP_DNS                        1
+#define LWIP_DNS 1
 
-/*
-   ---------------------------------
-   ---------- UDP options ----------
-   ---------------------------------
-*/
+/* UDP options */
 /**
  * LWIP_UDP==1: Turn on UDP.
  */
-#define LWIP_UDP                        1
+#define LWIP_UDP 1
 
 /**
  * LWIP_UDPLITE==1: Turn on UDP-Lite. (Requires LWIP_UDP)
  */
-#define LWIP_UDPLITE                    0
+#define LWIP_UDPLITE 0
 
 /**
  * UDP_TTL: Default Time-To-Live value.
  */
-#define UDP_TTL                         (IP_DEFAULT_TTL)
+#define UDP_TTL (IP_DEFAULT_TTL)
 
-/*
-   ---------------------------------
-   ---------- TCP options ----------
-   ---------------------------------
-*/
+/* TCP options */
 /**
  * LWIP_TCP==1: Turn on TCP.
  */
-#define LWIP_TCP                        1
+#define LWIP_TCP 1
 
 /**
  * TCP_MSS: TCP Maximum segment size. (chosen to be the maximum
@@ -338,7 +282,7 @@
  * sizes of PPPoE, IPv6 and TCP to avoid fragmenting packets when
  * those protocols are used.
  */
-#define TCP_MSS                         1432
+#define TCP_MSS 1432
 
 /**
  * TCP_WND: The size of a TCP window.  This must be at least
@@ -350,118 +294,86 @@
  * For nxdk, this is set to the largest multiple of TCP_MSS that
  * will fit into TCP's 16 bit field.
  */
-#define TCP_WND                         (45 * TCP_MSS)
-#define TCP_SND_BUF                     (TCP_WND)
+#define TCP_WND (45 * TCP_MSS)
+#define TCP_SND_BUF (TCP_WND)
 
-/*
-   ----------------------------------
-   ---------- Pbuf options ----------
-   ----------------------------------
-*/
+/* Pbuf options */
 /**
  * PBUF_LINK_HLEN: the number of bytes that should be allocated for a
  * link level header. The default is 14, the standard value for
  * Ethernet.
  */
-#define PBUF_LINK_HLEN                  16
+#define PBUF_LINK_HLEN 16
 
 /* Absorb bursts of UDP traffic before the receiving application can run. */
-#define MEMP_NUM_PBUF                   128
-#define PBUF_POOL_SIZE                  128
+#define MEMP_NUM_PBUF 128
+#define PBUF_POOL_SIZE 128
 
-/*
-   ------------------------------------------------
-   ---------- Network Interfaces options ----------
-   ------------------------------------------------
-*/
+/* Network Interfaces options */
 
 /**
  * LWIP_SINGLE_NETIF==1: use a single netif only. This is the common case for
  * small real-life targets. Some code like routing etc. can be left out.
  */
-#define LWIP_SINGLE_NETIF               1
+#define LWIP_SINGLE_NETIF 1
 
 /**
  * LWIP_NETIF_API==1: Support netif api (in netifapi.c)
  */
-#define LWIP_NETIF_API                  1
+#define LWIP_NETIF_API 1
 
 /* Reserve a per-interface slot for the mDNS responder. */
-#define LWIP_NUM_NETIF_CLIENT_DATA      1
+#define LWIP_NUM_NETIF_CLIENT_DATA 1
 
-/*
-   ------------------------------------
-   ---------- LOOPIF options ----------
-   ------------------------------------
-*/
+/* LOOPIF options */
 /**
  * LWIP_HAVE_LOOPIF==1: Support loop interface (127.0.0.1) and loopif.c
  */
-#define LWIP_HAVE_LOOPIF                0
+#define LWIP_HAVE_LOOPIF 0
 
-/*
-   ------------------------------------
-   ---------- Thread options ----------
-   ------------------------------------
-*/
+/* Thread options */
 
 /**
  * TCPIP_THREAD_STACKSIZE: The stack size used by the main tcpip thread.
  * The stack size value itself is platform-dependent, but is passed to
  * sys_thread_new() when the thread is created.
  */
-#define TCPIP_THREAD_STACKSIZE          4096
+#define TCPIP_THREAD_STACKSIZE 4096
 
 /**
  * DEFAULT_THREAD_STACKSIZE: The stack size used by any other lwIP thread.
  * The stack size value itself is platform-dependent, but is passed to
  * sys_thread_new() when the thread is created.
  */
-#define DEFAULT_THREAD_STACKSIZE        4096
+#define DEFAULT_THREAD_STACKSIZE 4096
 
 /* Keep network workers above normal-priority application threads. */
-#define TCPIP_THREAD_PRIO               2
-#define DEFAULT_THREAD_PRIO             1
+#define TCPIP_THREAD_PRIO 2
+#define DEFAULT_THREAD_PRIO 1
 
-/*
-   ----------------------------------------------
-   ---------- Sequential layer options ----------
-   ----------------------------------------------
-*/
+/* Sequential layer options */
 
 /**
  * LWIP_NETCONN==1: Enable Netconn API (require to use api_lib.c)
  */
-#define LWIP_NETCONN                    1
+#define LWIP_NETCONN 1
 
-/*
-   ------------------------------------
-   ---------- Socket options ----------
-   ------------------------------------
-*/
+/* Socket options */
 /**
  * LWIP_SOCKET==1: Enable Socket API (require to use sockets.c)
  */
-#define LWIP_SOCKET                     1
+#define LWIP_SOCKET 1
 
-#define LWIP_SO_RCVTIMEO                 1
-#define LWIP_SO_RCVBUF                   1
+#define LWIP_SO_RCVTIMEO 1
+#define LWIP_SO_RCVBUF 1
 
-/*
-   ----------------------------------------
-   ---------- Statistics options ----------
-   ----------------------------------------
-*/
+/* Statistics options */
 /**
  * LWIP_STATS==1: Enable statistics collection in lwip_stats.
  */
-#define LWIP_STATS                      1
+#define LWIP_STATS 1
 
-/*
-   ---------------------------------------
-   ---------- Hook options ---------------
-   ---------------------------------------
-*/
+/* Hook options */
 
 /**
  * LWIP_HOOK_DHCP_APPEND_OPTIONS(netif, dhcp, state, msg, msg_type, options_len_ptr):
@@ -494,59 +406,55 @@
    IP address.
 */
 #define LWIP_HOOK_DHCP_APPEND_OPTIONS(netif, dhcp, state, msg, msg_type, options_len_ptr) \
-    *options_len_ptr = dhcp_option(*options_len_ptr, msg->options, DHCP_OPTION_CLIENT_ID, 7); \
-    *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, 0x01); \
-    for (int _i = 0; _i < 6; _i++) { \
-        *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, netif->hwaddr[_i]); \
-    } \
-    \
-    *options_len_ptr = dhcp_option(*options_len_ptr, msg->options, DHCP_OPTION_US, 8); \
-    *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, 'X'); \
-    *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, 'B'); \
-    *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, 'O'); \
-    *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, 'X'); \
-    *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, ' '); \
-    *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, '1'); \
-    *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, '.'); \
-    *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, '0');
+  *options_len_ptr = dhcp_option(*options_len_ptr, msg->options, DHCP_OPTION_CLIENT_ID, 7); \
+  *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, 0x01); \
+  for (int _i = 0; _i < 6; _i++) { \
+    *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, netif->hwaddr[_i]); \
+  } \
+\
+  *options_len_ptr = dhcp_option(*options_len_ptr, msg->options, DHCP_OPTION_US, 8); \
+  *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, 'X'); \
+  *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, 'B'); \
+  *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, 'O'); \
+  *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, 'X'); \
+  *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, ' '); \
+  *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, '1'); \
+  *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, '.'); \
+  *options_len_ptr = dhcp_option_byte(*options_len_ptr, msg->options, '0');
 
-/*
-   ---------------------------------------
-   ---------- Debugging options ----------
-   ---------------------------------------
-*/
+/* Debugging options */
 
-#define TAPIF_DEBUG      LWIP_DBG_ON
-#define TUNIF_DEBUG      LWIP_DBG_OFF
-#define UNIXIF_DEBUG     LWIP_DBG_OFF
-#define DELIF_DEBUG      LWIP_DBG_OFF
-#define SIO_FIFO_DEBUG   LWIP_DBG_OFF
-#define TCPDUMP_DEBUG    LWIP_DBG_ON
-#define API_LIB_DEBUG    LWIP_DBG_ON
-#define API_MSG_DEBUG    LWIP_DBG_ON
-#define TCPIP_DEBUG      LWIP_DBG_ON
-#define NETIF_DEBUG      LWIP_DBG_ON
-#define SOCKETS_DEBUG    LWIP_DBG_ON
-#define DEMO_DEBUG       LWIP_DBG_ON
-#define IP_DEBUG         LWIP_DBG_ON
-#define IP_REASS_DEBUG   LWIP_DBG_ON
-#define RAW_DEBUG        LWIP_DBG_ON
-#define ICMP_DEBUG       LWIP_DBG_ON
-#define UDP_DEBUG        LWIP_DBG_ON
-#define TCP_DEBUG        LWIP_DBG_ON
-#define TCP_INPUT_DEBUG  LWIP_DBG_ON
+#define TAPIF_DEBUG LWIP_DBG_ON
+#define TUNIF_DEBUG LWIP_DBG_OFF
+#define UNIXIF_DEBUG LWIP_DBG_OFF
+#define DELIF_DEBUG LWIP_DBG_OFF
+#define SIO_FIFO_DEBUG LWIP_DBG_OFF
+#define TCPDUMP_DEBUG LWIP_DBG_ON
+#define API_LIB_DEBUG LWIP_DBG_ON
+#define API_MSG_DEBUG LWIP_DBG_ON
+#define TCPIP_DEBUG LWIP_DBG_ON
+#define NETIF_DEBUG LWIP_DBG_ON
+#define SOCKETS_DEBUG LWIP_DBG_ON
+#define DEMO_DEBUG LWIP_DBG_ON
+#define IP_DEBUG LWIP_DBG_ON
+#define IP_REASS_DEBUG LWIP_DBG_ON
+#define RAW_DEBUG LWIP_DBG_ON
+#define ICMP_DEBUG LWIP_DBG_ON
+#define UDP_DEBUG LWIP_DBG_ON
+#define TCP_DEBUG LWIP_DBG_ON
+#define TCP_INPUT_DEBUG LWIP_DBG_ON
 #define TCP_OUTPUT_DEBUG LWIP_DBG_ON
-#define TCP_RTO_DEBUG    LWIP_DBG_ON
-#define TCP_CWND_DEBUG   LWIP_DBG_ON
-#define TCP_WND_DEBUG    LWIP_DBG_ON
-#define TCP_FR_DEBUG     LWIP_DBG_ON
-#define TCP_QLEN_DEBUG   LWIP_DBG_ON
-#define TCP_RST_DEBUG    LWIP_DBG_ON
+#define TCP_RTO_DEBUG LWIP_DBG_ON
+#define TCP_CWND_DEBUG LWIP_DBG_ON
+#define TCP_WND_DEBUG LWIP_DBG_ON
+#define TCP_FR_DEBUG LWIP_DBG_ON
+#define TCP_QLEN_DEBUG LWIP_DBG_ON
+#define TCP_RST_DEBUG LWIP_DBG_ON
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-extern unsigned char debug_flags;
+  extern unsigned char debug_flags;
 #ifdef __cplusplus
 }
 #endif

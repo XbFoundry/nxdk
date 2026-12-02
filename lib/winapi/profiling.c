@@ -11,29 +11,26 @@
 
 static LARGE_INTEGER tsc_freq = {.QuadPart = 733333333};
 
-BOOL QueryPerformanceCounter (LARGE_INTEGER *lpPerformanceCount)
-{
-    assert(lpPerformanceCount != NULL);
+BOOL QueryPerformanceCounter(LARGE_INTEGER *lpPerformanceCount) {
+  assert(lpPerformanceCount != NULL);
 
-    lpPerformanceCount->QuadPart = __rdtsc();
-    return TRUE;
+  lpPerformanceCount->QuadPart = __rdtsc();
+  return TRUE;
 }
 
-BOOL QueryPerformanceFrequency (LARGE_INTEGER *lpFrequency)
-{
-    assert(lpFrequency != NULL);
+BOOL QueryPerformanceFrequency(LARGE_INTEGER *lpFrequency) {
+  assert(lpFrequency != NULL);
 
-    *lpFrequency = tsc_freq;
-    return TRUE;
+  *lpFrequency = tsc_freq;
+  return TRUE;
 }
 
-static uint64_t get_cpu_multiplier (void)
-{
-    // Read EBL_CR_POWERON
-    const uint64_t poweron_reg = __readmsr(0x2A);
+static uint64_t get_cpu_multiplier(void) {
+  // Read EBL_CR_POWERON
+  const uint64_t poweron_reg = __readmsr(0x2A);
 
-    // Chapter 2.22 of https://www.intel.com/content/dam/develop/external/us/en/documents/335592-sdm-vol-4.pdf
-    const uint64_t multiplier_pattern = (poweron_reg >> 22) & 0b101111;
+  // Chapter 2.22 of https://www.intel.com/content/dam/develop/external/us/en/documents/335592-sdm-vol-4.pdf
+  const uint64_t multiplier_pattern = (poweron_reg >> 22) & 0b101111;
 
     // https://web.archive.org/web/20040407043044/http://www.intel.com:80/design/mobile/datashts/29834006.pdf
     // clang-format off
@@ -63,34 +60,33 @@ static uint64_t get_cpu_multiplier (void)
         // 150: Tualatin Celeron 1500 SL6C5
         default: return 0;
     }
-    // clang-format on
+  // clang-format on
 }
 
 // Gets run by the CRT on startup
-static __cdecl VOID tsc_freq_init (VOID)
-{
-    // NB clock input frequency, in 0.001 Hz units for precision
-    const uint64_t xtal_freq_mhz = 16666666666;
+static __cdecl VOID tsc_freq_init(VOID) {
+  // NB clock input frequency, in 0.001 Hz units for precision
+  const uint64_t xtal_freq_mhz = 16666666666;
 
-    // CPU-internal clock multiplier, in 0.1 units due to non-integer values
-    const uint64_t multiplier_10x = get_cpu_multiplier();
+  // CPU-internal clock multiplier, in 0.1 units due to non-integer values
+  const uint64_t multiplier_10x = get_cpu_multiplier();
 
-    if (multiplier_10x == 0) {
-        // Could not determine clock multiplier, fall back to default TSC freq
-        return;
-    }
+  if (multiplier_10x == 0) {
+    // Could not determine clock multiplier, fall back to default TSC freq
+    return;
+  }
 
-    uint32_t fsbreg;
-    HalReadWritePCISpace(0, 0x60, 0x6C, &fsbreg, sizeof(fsbreg), FALSE);
-    const uint64_t fsb_divider = fsbreg & 0xFF;
-    const uint64_t fsb_multiplier = (fsbreg >> 8) & 0xFF;
-    if (fsb_divider == 0 || fsb_multiplier == 0) {
-        return;
-    }
-    const uint64_t fsb_freq = (xtal_freq_mhz / fsb_divider) * fsb_multiplier;
-    const uint64_t cpu_freq = fsb_freq * multiplier_10x / 10 / 1000;
+  uint32_t fsbreg;
+  HalReadWritePCISpace(0, 0x60, 0x6C, &fsbreg, sizeof(fsbreg), FALSE);
+  const uint64_t fsb_divider = fsbreg & 0xFF;
+  const uint64_t fsb_multiplier = (fsbreg >> 8) & 0xFF;
+  if (fsb_divider == 0 || fsb_multiplier == 0) {
+    return;
+  }
+  const uint64_t fsb_freq = (xtal_freq_mhz / fsb_divider) * fsb_multiplier;
+  const uint64_t cpu_freq = fsb_freq * multiplier_10x / 10 / 1000;
 
-    tsc_freq.QuadPart = cpu_freq;
+  tsc_freq.QuadPart = cpu_freq;
 }
 
 #pragma comment(linker, "/include:___tsc_freq_init_p")

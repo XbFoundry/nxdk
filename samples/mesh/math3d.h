@@ -1,4 +1,4 @@
-//port of ooPo's ps2sdk math3d library
+// port of ooPo's ps2sdk math3d library
 
 #ifndef _MATH3D_H_
 #define _MATH3D_H_
@@ -6,31 +6,31 @@
 typedef float VECTOR[4];
 typedef float MATRIX[16];
 
-//vector indices
-#define _X					0
-#define _Y					1
-#define _Z					2
-#define _W					3
+// vector indices
+#define _X 0
+#define _Y 1
+#define _Z 2
+#define _W 3
 
-//4x4 matrices indices
-#define _11					0
-#define _12					1
-#define _13					2
-#define _14					3
-#define _21					4
-#define _22					5
-#define _23					6
-#define _24					7
-#define _31					8
-#define _32					9
-#define _33					10
-#define _34					11
-#define _41					12
-#define _42					13
-#define _43					14
-#define _44					15
+// 4x4 matrices indices
+#define _11 0
+#define _12 1
+#define _13 2
+#define _14 3
+#define _21 4
+#define _22 5
+#define _23 6
+#define _24 7
+#define _31 8
+#define _32 9
+#define _33 10
+#define _34 11
+#define _41 12
+#define _42 13
+#define _43 14
+#define _44 15
 
-//vector functions
+// vector functions
 
 void vector_apply(VECTOR output, VECTOR input0, MATRIX input1);
 // Multiply a vector by a matrix, returning a vector.
@@ -53,7 +53,7 @@ void vector_normalize(VECTOR output, VECTOR input0);
 void vector_outerproduct(VECTOR output, VECTOR input0, VECTOR input1);
 // Calculate the outer product of two vectors.
 
-//matrices functions
+// matrices functions
 
 void matrix_copy(MATRIX output, MATRIX input0);
 // Copy a matrix.
@@ -79,7 +79,7 @@ void matrix_transpose(MATRIX output, MATRIX input0);
 void matrix_unit(MATRIX output);
 // Create a unit matrix.
 
-//creation functions
+// creation functions
 
 void create_local_world(MATRIX local_world, VECTOR translation, VECTOR rotation);
 // Create a local_world matrix given a translation and rotation.

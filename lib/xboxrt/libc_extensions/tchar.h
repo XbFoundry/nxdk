@@ -23,18 +23,18 @@ extern "C" {
 #endif
 
 #if defined(UNICODE) || defined(_MBCS)
-#error nxdk does not support the Unicode API
+  #error nxdk does not support the Unicode API
 #endif
 
 #define _TEOF EOF
 
 #ifndef __TCHAR_DEFINED
-#define __TCHAR_DEFINED
-typedef char _TCHAR;
-typedef int _TINT;
-typedef signed char _TSCHAR;
-typedef unsigned char _TUCHAR;
-typedef char _TXCHAR;
+  #define __TCHAR_DEFINED
+  typedef char _TCHAR;
+  typedef int _TINT;
+  typedef signed char _TSCHAR;
+  typedef unsigned char _TUCHAR;
+  typedef char _TXCHAR;
 #endif
 
 #define __T(x) x

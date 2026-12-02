@@ -6,17 +6,19 @@
 #ifndef HAL_FILEIO_H
 #define HAL_FILEIO_H
 
-#include "xboxkrnl/xboxkrnl.h"
 #include "winerror.h"
+#include "xboxkrnl/xboxkrnl.h"
+
 #include <winbase.h>
 
 #if defined(__cplusplus)
 extern "C" {
 #endif
 
-int XConvertDOSFilenameToXBOX(
+  int XConvertDOSFilenameToXBOX(
     const char *dosFilename,
-    char *xboxFilename);
+    char *xboxFilename
+  );
 
 #ifdef __cplusplus
 }

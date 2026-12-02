@@ -11,7 +11,7 @@ int stat(const char *filename, struct stat *st);
 #endif
 
 #include <stdint.h>
-typedef uint32_t mode_t;
+  typedef uint32_t mode_t;
 
 #ifdef __cplusplus
 }

@@ -6,37 +6,36 @@
 // SPDX-FileCopyrightText: 2021 Stefan Schmidt
 
 #include "Error.h"
+
 #include "Common.h"
 
 #include <string.h>
 
 // clear the current error (returns false if error was fatal)
-bool Error::ClearError()
-{
-    if(m_bFatal)
-        return false;
+bool Error::ClearError() {
+  if (m_bFatal) {
+    return false;
+  }
 
-    delete[] m_szError;
+  delete[] m_szError;
 
-    m_szError = 0;
+  m_szError = 0;
 
-    m_bFatal = false;
+  m_bFatal = false;
 
-    return true;
+  return true;
 }
 
 // protected so only derived class may set an error
-void Error::SetError(const char *x_szError, bool x_bFatal)
-{
-    if(m_szError == 0)
-    {
-        m_szError = new char[ERROR_LEN + 1];
-        m_szError[ERROR_LEN] = '\0';
-    }
+void Error::SetError(const char *x_szError, bool x_bFatal) {
+  if (m_szError == 0) {
+    m_szError = new char[ERROR_LEN + 1];
+    m_szError[ERROR_LEN] = '\0';
+  }
 
-    strncpy(m_szError, x_szError, ERROR_LEN);
+  strncpy(m_szError, x_szError, ERROR_LEN);
 
-    m_bFatal = x_bFatal;
+  m_bFatal = x_bFatal;
 
-    return;
+  return;
 }

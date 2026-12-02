@@ -39,7 +39,7 @@ void *nxdk_lwip_calloc(size_t nmemb, size_t size);
 void nxdk_lwip_free(void *ptr);
 
 #define SYS_MBOX_NULL NULL
-#define SYS_SEM_NULL  NULL
+#define SYS_SEM_NULL NULL
 
 #if LWIP_DEBUG
 extern unsigned char debug_flags;
@@ -53,21 +53,24 @@ typedef unsigned char sys_prot_t;
  * check the size for correctness with a static_assert in sys_arch.c
  */
 typedef struct {
+  struct {
     struct {
-        struct {
-            unsigned char Type;
-            unsigned char Absolute;
-            unsigned char Size;
-            unsigned char Inserted;
-            long SignalState;
-            struct {
-                void *Flink;
-                void *Blink;
-            } WaitListHead;
-        } Header;
-        long LIMIT;
-    } sem;
-    int valid;
+      unsigned char Type;
+      unsigned char Absolute;
+      unsigned char Size;
+      unsigned char Inserted;
+      long SignalState;
+
+      struct {
+        void *Flink;
+        void *Blink;
+      } WaitListHead;
+    } Header;
+
+    long LIMIT;
+  } sem;
+
+  int valid;
 } sys_sem_t;
 
 /* let sys.h use binary semaphores for mutexes */
@@ -77,11 +80,11 @@ typedef struct {
 #define SYS_MBOX_SIZE 255
 
 typedef struct {
-    volatile int first, last;
-    void *volatile msgs[SYS_MBOX_SIZE];
-    sys_sem_t read_sem;
-    sys_sem_t write_sem;
-    int valid;
+  volatile int first, last;
+  void *volatile msgs[SYS_MBOX_SIZE];
+  sys_sem_t read_sem;
+  sys_sem_t write_sem;
+  int valid;
 } sys_mbox_t;
 
 typedef void *sys_thread_t;

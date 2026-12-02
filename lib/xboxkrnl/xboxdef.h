@@ -12,7 +12,7 @@ typedef const void *LPCVOID;
 typedef void VOID, *PVOID, *LPVOID;
 typedef PVOID HANDLE, *PHANDLE;
 
-#define NtCurrentThread() ((HANDLE)-2)
+#define NtCurrentThread() ((HANDLE) - 2)
 
 typedef unsigned char BOOLEAN, *PBOOLEAN;
 
@@ -53,46 +53,46 @@ typedef __builtin_va_list VA_LIST;
 typedef ULONG_PTR DWORD_PTR;
 
 typedef struct _FLOATING_SAVE_AREA {
-    WORD ControlWord;
-    WORD StatusWord;
-    WORD TagWord;
-    WORD ErrorOpcode;
-    DWORD ErrorOffset;
-    DWORD ErrorSelector;
-    DWORD DataOffset;
-    DWORD DataSelector;
-    DWORD MXCsr;
-    DWORD Reserved2;
-    BYTE RegisterArea[128];
-    BYTE XmmRegisterArea[128];
-    BYTE Reserved4[224];
-    DWORD Cr0NpxState;
+  WORD ControlWord;
+  WORD StatusWord;
+  WORD TagWord;
+  WORD ErrorOpcode;
+  DWORD ErrorOffset;
+  DWORD ErrorSelector;
+  DWORD DataOffset;
+  DWORD DataSelector;
+  DWORD MXCsr;
+  DWORD Reserved2;
+  BYTE RegisterArea[128];
+  BYTE XmmRegisterArea[128];
+  BYTE Reserved4[224];
+  DWORD Cr0NpxState;
 } __attribute__((packed)) FLOATING_SAVE_AREA, *PFLOATING_SAVE_AREA;
 
 // ContextFlags usage
-#define CONTEXT_X86                                0x00010000  // generic x86 processor flag
-#define CONTEXT_i386                 CONTEXT_X86               // backward compatiblity
-#define CONTEXT_CONTROL             (CONTEXT_X86 | 0x00000001)
-#define CONTEXT_INTEGER             (CONTEXT_X86 | 0x00000002)
-#define CONTEXT_SEGMENTS            (CONTEXT_X86 | 0x00000004)
-#define CONTEXT_FLOATING_POINT      (CONTEXT_X86 | 0x00000008)
-#define CONTEXT_EXTENDED_REGISTERS  (CONTEXT_X86 | 0x00000020) // cpu specific extensions
+#define CONTEXT_X86 0x00010000  // generic x86 processor flag
+#define CONTEXT_i386 CONTEXT_X86  // backward compatiblity
+#define CONTEXT_CONTROL (CONTEXT_X86 | 0x00000001)
+#define CONTEXT_INTEGER (CONTEXT_X86 | 0x00000002)
+#define CONTEXT_SEGMENTS (CONTEXT_X86 | 0x00000004)
+#define CONTEXT_FLOATING_POINT (CONTEXT_X86 | 0x00000008)
+#define CONTEXT_EXTENDED_REGISTERS (CONTEXT_X86 | 0x00000020)  // cpu specific extensions
 
 typedef struct _CONTEXT {
-    DWORD ContextFlags;
-    FLOATING_SAVE_AREA FloatSave;
-    DWORD Edi;
-    DWORD Esi;
-    DWORD Ebx;
-    DWORD Edx;
-    DWORD Ecx;
-    DWORD Eax;
-    DWORD Ebp;
-    DWORD Eip;
-    DWORD SegCs;
-    DWORD EFlags;
-    DWORD Esp;
-    DWORD SegSs;
+  DWORD ContextFlags;
+  FLOATING_SAVE_AREA FloatSave;
+  DWORD Edi;
+  DWORD Esi;
+  DWORD Ebx;
+  DWORD Edx;
+  DWORD Ecx;
+  DWORD Eax;
+  DWORD Ebp;
+  DWORD Eip;
+  DWORD SegCs;
+  DWORD EFlags;
+  DWORD Esp;
+  DWORD SegSs;
 } CONTEXT, *PCONTEXT;
 
 #define EXCEPTION_NONCONTINUABLE 0x01
@@ -106,18 +106,18 @@ typedef struct _CONTEXT {
 #define EXCEPTION_MAXIMUM_PARAMETERS 15
 
 typedef struct _EXCEPTION_RECORD {
-    NTSTATUS ExceptionCode;
-    ULONG ExceptionFlags;
-    struct _EXCEPTION_RECORD *ExceptionRecord;
-    PVOID ExceptionAddress;
-    ULONG NumberParameters;
-    ULONG_PTR ExceptionInformation[EXCEPTION_MAXIMUM_PARAMETERS];
+  NTSTATUS ExceptionCode;
+  ULONG ExceptionFlags;
+  struct _EXCEPTION_RECORD *ExceptionRecord;
+  PVOID ExceptionAddress;
+  ULONG NumberParameters;
+  ULONG_PTR ExceptionInformation[EXCEPTION_MAXIMUM_PARAMETERS];
 } EXCEPTION_RECORD, *PEXCEPTION_RECORD;
 
 typedef struct _STRING {
-    USHORT Length;
-    USHORT MaximumLength;
-    PCHAR Buffer;
+  USHORT Length;
+  USHORT MaximumLength;
+  PCHAR Buffer;
 } STRING, *PSTRING;
 
 typedef STRING ANSI_STRING, *PANSI_STRING;
@@ -127,17 +127,19 @@ typedef STRING ANSI_STRING, *PANSI_STRING;
  * them directly.
  */
 typedef union _LARGE_INTEGER {
-    struct
-    {
-        ULONG LowPart; /**< The low-order 32 bits. */
-        LONG HighPart; /**< The high-order 32 bits. */
-    };
-    struct
-    {
-        ULONG LowPart; /**< The low-order 32 bits. */
-        LONG HighPart; /**< The high-order 32 bits. */
-    } u;
-    LONGLONG QuadPart; /**< A signed 64-bit integer. */
+  struct
+  {
+    ULONG LowPart; /**< The low-order 32 bits. */
+    LONG HighPart; /**< The high-order 32 bits. */
+  };
+
+  struct
+  {
+    ULONG LowPart; /**< The low-order 32 bits. */
+    LONG HighPart; /**< The high-order 32 bits. */
+  } u;
+
+  LONGLONG QuadPart; /**< A signed 64-bit integer. */
 } LARGE_INTEGER, *PLARGE_INTEGER;
 
 /**
@@ -145,17 +147,19 @@ typedef union _LARGE_INTEGER {
  * them directly.
  */
 typedef union _ULARGE_INTEGER {
-    struct
-    {
-        ULONG LowPart;                                  /**< The low-order 32 bits. */
-        ULONG HighPart; /**< The high-order 32 bits. */ /**< The high-order 32 bits. */
-    };
-    struct
-    {
-        ULONG LowPart;  /**< The low-order 32 bits. */
-        ULONG HighPart; /**< The high-order 32 bits. */
-    } u;
-    ULONGLONG QuadPart; /**< An unsigned 64-bit integer. */
+  struct
+  {
+    ULONG LowPart; /**< The low-order 32 bits. */
+    ULONG HighPart; /**< The high-order 32 bits. */ /**< The high-order 32 bits. */
+  };
+
+  struct
+  {
+    ULONG LowPart; /**< The low-order 32 bits. */
+    ULONG HighPart; /**< The high-order 32 bits. */
+  } u;
+
+  ULONGLONG QuadPart; /**< An unsigned 64-bit integer. */
 } ULARGE_INTEGER, *PULARGE_INTEGER;
 
 /**
@@ -163,29 +167,30 @@ typedef union _ULARGE_INTEGER {
  * Initialized by InitializeListHead, members shouldn't be updated manually.
  */
 typedef struct _LIST_ENTRY {
-    struct _LIST_ENTRY *Flink; /**< Points to the next entry of the list or the header if there is no next entry */
-    struct _LIST_ENTRY *Blink; /**< Points to the previous entry of the list or the header if there is no previous entry */
+  struct _LIST_ENTRY *Flink; /**< Points to the next entry of the list or the header if there is no next entry */
+  struct _LIST_ENTRY *Blink; /**< Points to the previous entry of the list or the header if there is no previous entry */
 } LIST_ENTRY, *PLIST_ENTRY;
 
 /**
  * Struct for modelling critical sections in the XBOX-kernel
  */
 typedef struct _RTL_CRITICAL_SECTION {
-    union {
-        struct {
-            UCHAR Type;
-            UCHAR Absolute;
-            UCHAR Size;
-            UCHAR Inserted;
-            LONG SignalState;
-            LIST_ENTRY WaitListHead;
-        } Event;
-        ULONG RawEvent[4];
-    } Synchronization;
+  union {
+    struct {
+      UCHAR Type;
+      UCHAR Absolute;
+      UCHAR Size;
+      UCHAR Inserted;
+      LONG SignalState;
+      LIST_ENTRY WaitListHead;
+    } Event;
 
-    LONG LockCount;
-    LONG RecursionCount;
-    PVOID OwningThread;
+    ULONG RawEvent[4];
+  } Synchronization;
+
+  LONG LockCount;
+  LONG RecursionCount;
+  PVOID OwningThread;
 } RTL_CRITICAL_SECTION, *PRTL_CRITICAL_SECTION;
 
 /* values for FileAttributes */
@@ -202,16 +207,16 @@ typedef struct _RTL_CRITICAL_SECTION {
 #define DUPLICATE_CLOSE_SOURCE 0x00000001
 
 typedef struct _XBE_SECTION_HEADER {
-    DWORD Flags;
-    DWORD VirtualAddress;
-    DWORD VirtualSize;
-    DWORD FileAddress;
-    DWORD FileSize;
-    PCSZ SectionName;
-    LONG SectionReferenceCount;
-    WORD *HeadReferenceCount;
-    WORD *TailReferenceCount;
-    BYTE CheckSum[20];
+  DWORD Flags;
+  DWORD VirtualAddress;
+  DWORD VirtualSize;
+  DWORD FileAddress;
+  DWORD FileSize;
+  PCSZ SectionName;
+  LONG SectionReferenceCount;
+  WORD *HeadReferenceCount;
+  WORD *TailReferenceCount;
+  BYTE CheckSum[20];
 } XBE_SECTION_HEADER, *PXBE_SECTION_HEADER;
 
 #endif
