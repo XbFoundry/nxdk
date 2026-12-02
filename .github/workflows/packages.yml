@@ -3,15 +3,18 @@ name: XBDK packages
 permissions: {}
 
 on:
-  pull_request:
-  push:
-    branches:
-      - master
-  workflow_dispatch:
-
-concurrency:
-  group: packages-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  workflow_call:
+    outputs:
+      ready:
+        description: Whether the package repository artifact is ready for SDK smoke tests.
+        value: ${{ jobs.build.outputs.ready }}
+    secrets:
+      GH_BOT_TOKEN:
+        required: false
+      PACMAN_SIGNING_PRIVATE_KEY:
+        required: false
+      PACMAN_SIGNING_PASSPHRASE:
+        required: false
 
 env:
   PACMAN_BUILDER_REPO: LizardByte/pacman-repo-builder
@@ -31,7 +34,7 @@ jobs:
     outputs:
       builder_tag: ${{ steps.builder-release.outputs.tag }}
       publish: ${{ steps.repository.outputs.publish }}
-      ready: ${{ steps.repository.outputs.ready }}
+      ready: ${{ steps.upload.outcome == 'success' && steps.repository.outputs.ready || '' }}
     container:
       image: archlinux/archlinux:base-devel
     steps:
@@ -142,6 +145,7 @@ jobs:
           fi
 
       - name: Upload Pacman repo
+        id: upload
         if: steps.repository.outputs.ready == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -149,166 +153,6 @@ jobs:
           path: .work/repository
           include-hidden-files: true
           if-no-files-found: error
-
-  # Smoke-test SDK setup with and without one optional package. Zlib exercises
-  # optional installation, and the xemu guest job exercises individual packages.
-  installed-sdk:
-    name: Setup ${{ matrix.setup }} (${{ matrix.runner }})
-    needs: build
-    if: needs.build.outputs.ready == 'true'
-    permissions:
-      contents: read
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: windows-latest
-            setup: with-zlib
-          - runner: macos-latest
-            setup: with-zlib
-          - runner: ubuntu-latest
-            setup: with-zlib
-          - runner: ubuntu-latest
-            setup: sdk-only
-    steps:
-      - name: Checkout the setup action and test files
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          # List top-level directories so new samples and tests are picked up
-          # automatically. This skips the bundled shader compilers under tools/.
-          sparse-checkout: |
-            scripts
-            targets
-            samples
-            tests
-
-      - name: Download Pacman repo
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: ${{ env.XBOX_ARCH }}-pacman-repository
-          path: ${{ runner.temp }}/${{ env.XBOX_ARCH }}-repository
-
-      - name: Set up XBDK
-        id: sdk
-        uses: ./
-        with:
-          install: ${{ matrix.setup == 'with-zlib' && 'zlib' || '' }}
-          repository: ${{ runner.temp }}/${{ env.XBOX_ARCH }}-repository
-          sdk-revision: ${{ github.sha }}
-          msys2-install: mingw-w64-ucrt-x86_64-gperf
-
-      - name: Verify the SDK and shell
-        shell: nxdk {0}
-        env:
-          SDK_PATH: ${{ steps.sdk.outputs.sdk-path }}
-          SDK_REVISION: ${{ steps.sdk.outputs.sdk-revision }}
-          PACKAGE_PREFIX: ${{ steps.sdk.outputs.package-prefix }}
-        run: |
-          test "$XBOX_ARCH" = xbox
-          test "$SDK_REVISION" = "$GITHUB_SHA"
-          test -f "$SDK_PATH/Makefile"
-          test -f "$PACKAGE_PREFIX/share/xbdk/build-context"
-          test ! -e "$NXDK_DIR/.git"
-          test -z "${PKG_CONFIG_PATH:-}"
-          command -v nxdk-cc
-          command -v nxdk-cxx
-
-      - name: Verify SDK-only installation
-        if: matrix.setup == 'sdk-only'
-        shell: nxdk {0}
-        run: |
-          test ! -e "$XBOX_PACKAGE_PREFIX/lib/libzlib.lib"
-          test -d "$NXDK_DIR/lib/pdclib/functions"
-          test -d "$NXDK_DIR/lib/libcxx/include"
-
-      - name: Verify additional MSYS2 package
-        if: runner.os == 'Windows'
-        shell: nxdk {0}
-        run: |
-          pacman -Q mingw-w64-ucrt-x86_64-gperf
-          gperf --version
-
-      - name: Build and inspect an Xbox ISO
-        if: matrix.setup == 'with-zlib'
-        shell: nxdk {0}
-        run: bash tests/installed-sdk/build.sh
-
-      - name: Build the CMake samples from the installed SDK
-        shell: nxdk {0}
-        env:
-          TEST_ZLIB: ${{ matrix.setup == 'with-zlib' && 'ON' || 'OFF' }}
-        run: |
-          prefix=$XBOX_PACKAGE_PREFIX
-          unset NXDK_DIR XBOX_PACKAGE_PREFIX PKG_CONFIG_PATH PKG_CONFIG_LIBDIR
-          generator='Unix Makefiles'
-          if [[ $RUNNER_OS == Linux ]]; then
-            generator=Ninja
-          fi
-          toolchain=$prefix/share/xbdk/cmake/toolchain.cmake
-          if [[ $RUNNER_OS == Windows ]]; then
-            toolchain=$(cygpath -am "$toolchain")
-          fi
-          export CMAKE_TOOLCHAIN_FILE=$toolchain
-          cmake -S tests/cmake-toolchain -B cmake-build-installed \
-            -G "$generator" --toolchain "$toolchain" \
-            -DXBDK_TEST_INSTALLED_SDK=ON -DXBDK_TEST_ZLIB="$TEST_ZLIB"
-          cmake --build cmake-build-installed --parallel 4
-          test -f cmake-build-installed/hello.xbe
-          test -f cmake-build-installed/images/hello.iso
-          ctest --test-dir cmake-build-installed --output-on-failure
-          cmake --build cmake-build-installed --target hello_iso --parallel 4
-          ctest --test-dir cmake-build-installed --output-on-failure
-          test -f cmake-build-installed/hello-c.exe
-          test -f cmake-build-installed/hello-cxx.exe
-          test -f cmake-build-installed/winmm-link.exe
-          if [[ $TEST_ZLIB == ON ]]; then
-            test -f cmake-build-installed/zlib-link.exe
-          fi
-          test ! -e "$prefix/share/xbdk/sdk/lib/libnxdk.lib"
-
-      - name: Verify standalone Pacman setup
-        if: github.event_name == 'pull_request' && matrix.setup == 'with-zlib'
-        shell: nxdk {0}
-        run: |
-          unset NXDK_DIR XBOX_PACKAGE_PREFIX PKG_CONFIG_LIBDIR
-          temp=$RUNNER_TEMP
-          if [[ $RUNNER_OS == Windows ]]; then
-            temp=$(cygpath -u "$temp")
-          fi
-          work=$(mktemp -d "$temp/standalone.XXXXXX")
-          if [[ $RUNNER_OS == Windows ]]; then
-            trap 'rm -rf -- "$work"' EXIT
-          else
-            trap 'sudo -- rm -rf -- "$work"' EXIT
-          fi
-          location=$work/installation
-          if [[ $RUNNER_OS == Windows ]]; then
-            location=$work/xbdk-package-installation-in-a-development-directory-with-a-long-name
-          fi
-          cp -- install.sh "$work/install.sh"
-          bash "$work/install.sh" --location "$location" --repository "$temp/$XBOX_ARCH-repository"
-          source "$location/activate.sh"
-          test ! -e "$location/packages/opt"
-          if xbdk-pacman -Qq xbdk zlib; then
-            echo 'Repository setup unexpectedly installed Xbox packages.'
-            exit 1
-          fi
-          xbdk-pacman -Syu --noconfirm xbdk zlib
-          xbdk-pacman -Q xbdk zlib
-          pacman --config "$location/pacman.conf" -Q xbdk zlib
-          xbdk-activate &
-          first_activation=$!
-          xbdk-activate
-          wait "$first_activation"
-          [[ $NXDK_DIR -ef $location/workspaces/"$(basename -- "$NXDK_DIR")" ]]
-          [[ $(command -v nxdk-cc) == "$NXDK_DIR/bin/nxdk-cc" ]]
-          bash tests/installed-sdk/build.sh --use-activated-sdk
-          xbdk-pacman -R --noconfirm zlib
-          test ! -e "$XBOX_PACKAGE_PREFIX/lib/libzlib.lib"
-          xbdk-pacman -Syu --noconfirm
 
   package-cmake:
     name: Build installed package CMake consumers
@@ -405,18 +249,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-
   release:
     name: Publish XBDK repository
     needs:
       - build
-      - installed-sdk
       - package-cmake
       - xemu
     if: >-
       !cancelled() &&
       needs.build.result == 'success' &&
-      needs.installed-sdk.result == 'success' &&
       needs.package-cmake.result == 'success' &&
       needs.xemu.result == 'success' &&
       needs.build.outputs.publish == 'true' &&
