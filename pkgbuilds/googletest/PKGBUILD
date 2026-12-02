@@ -76,8 +76,9 @@ package() {
     local library
     for library in "${_libraries[@]}"; do
         sed -i \
-            -e 's|^libdir=.*|libdir=${pcfiledir}/..|' \
-            -e 's|^includedir=.*|includedir=${pcfiledir}/../../include|' \
+            -e '1i prefix=${pcfiledir}/../..' \
+            -e 's|^libdir=.*|libdir=${prefix}/lib|' \
+            -e 's|^includedir=.*|includedir=${prefix}/include|' \
             -e 's|-L${libdir} -l'"$library"'|${libdir}/lib'"$library"'.lib|' \
             "$prefix/lib/pkgconfig/$library.pc"
     done

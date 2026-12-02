@@ -230,6 +230,18 @@ jobs:
           pacman -Q mingw-w64-ucrt-x86_64-gperf
           gperf --version
 
+      - name: Verify GoogleTest pkg-config prefixes
+        if: matrix.setup == 'with-zlib'
+        shell: nxdk {0}
+        run: |
+          set -e
+          package_prefix=$(cd -- "$XBOX_PACKAGE_PREFIX" && pwd -P)
+          for module in gtest gtest_main gmock gmock_main; do
+            prefix=$(pkgconf --variable=prefix "$module")
+            test -n "$prefix"
+            test "$(cd -- "$prefix" && pwd -P)" = "$package_prefix"
+          done
+
       - name: Build and inspect an Xbox ISO
         if: matrix.setup == 'with-zlib'
         shell: nxdk {0}
