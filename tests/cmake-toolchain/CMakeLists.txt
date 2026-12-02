@@ -62,6 +62,13 @@ if(XBDK_TEST_SDL)
     target_link_libraries(sdl-link PRIVATE SDL3::SDL3 SDL3_image::SDL3_image SDL3_ttf::SDL3_ttf)
 endif()
 
+option(XBDK_TEST_GTEST "Link the installed GoogleTest package using its CMake exports" OFF)
+if(XBDK_TEST_GTEST)
+    find_package(GTest CONFIG REQUIRED)
+    add_executable(gtest-link ../googletest/main.cpp)
+    target_link_libraries(gtest-link PRIVATE GTest::gmock)
+endif()
+
 if(XBDK_TEST_INSTALLED_SDK)
     set(_disc "${CMAKE_CURRENT_BINARY_DIR}/hello-disc")
     set(_payload "${CMAKE_CURRENT_BINARY_DIR}/payload.txt")
