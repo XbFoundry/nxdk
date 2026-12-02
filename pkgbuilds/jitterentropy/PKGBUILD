@@ -1,6 +1,6 @@
 pkgname=jitterentropy
 pkgver=3.8.0pre.gfbbe36ed
-pkgrel=1
+pkgrel=2
 pkgdesc='Opt-in CPU jitter entropy provider for Xbox applications'
 arch=('xbox')
 url='https://github.com/smuellerDD/jitterentropy-library'
@@ -23,11 +23,13 @@ source=(
     "jitterentropy-$_commit.tar.gz::https://github.com/smuellerDD/jitterentropy-library/archive/$_commit.tar.gz"
     'nxdk-jitterentropy.c'
     'nxdk-jitterentropy.h'
+    'JitterEntropyConfig.cmake'
 )
 sha256sums=(
     'd0b8f2617732702ea5c2be5a8bdc66b3a19a38b2d649f2f2ead95ba26f9bd79f'
     '876302b5336020e2018f9a7551afabd5e51436b7d5f439f2aa3ef88104165e3f'
     '8571582fe727ff7b291e4a67d66f7468723154703cb2f109736d33e5bad472de'
+    'bc4fe2a6babbf998ed9d0fabad7119a67d007bd1df9239e8b045f1a2ebabb4fc'
 )
 
 build() {
@@ -61,6 +63,8 @@ package() {
     install -Dm644 "$srcdir/nxdk-jitterentropy.h" "$prefix/include/nxdk/jitterentropy.h"
     install -Dm644 -t "$prefix/share/licenses/$pkgname" LICENSE LICENSE.bsd LICENSE.gplv2
     install -Dm644 "$NXDK_DIR/LICENSES/MIT.txt" "$prefix/share/licenses/$pkgname/MIT.txt"
+
+    install -Dm644 "$srcdir/JitterEntropyConfig.cmake" "$prefix/lib/cmake/JitterEntropy/JitterEntropyConfig.cmake"
 
     install -d "$prefix/lib/pkgconfig"
     cat > "$prefix/lib/pkgconfig/jitterentropy.pc" <<EOF
