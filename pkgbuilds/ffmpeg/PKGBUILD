@@ -1,6 +1,6 @@
 pkgname=ffmpeg
 pkgver=9.1
-pkgrel=2
+pkgrel=3
 pkgdesc='Multimedia decoding, demuxing, scaling, and resampling libraries'
 arch=('xbox')
 url='https://ffmpeg.org/'
@@ -26,12 +26,14 @@ source=(
     '0001-nxdk-platform.patch'
     'ffmpeg-cc.sh'
     'ffmpeg-nasm.sh'
+    'FFmpegConfig.cmake'
 )
 sha256sums=(
     '0ac7c9b9806b58eda00a528dcba316a2f33d291d949438900efa811d04b051bd'
     '4051a5cad8f73e69f01c73770215252063ff10a972f2caf25c78ce74061e5410'
     '985cd08d5a3123014ed9ef851a83efcc3c7b354ce030f7b89aafbcca4dd5b20b'
     'a49738566180fe40fc19a9addac54c2a96bc5dae3dd70ce6b14d159cd121d7a4'
+    'f41452fb8d991f2e96471a53dd071361649a5f7a7f191dd15a9095039d582276'
 )
 _libraries=(
     'avutil'
@@ -134,6 +136,8 @@ package() {
     cd "$srcdir/FFmpeg-n$pkgver"
     make DESTDIR="$pkgdir" install-libs install-headers
     install -Dm644 COPYING.LGPLv2.1 "$prefix/share/licenses/$pkgname/COPYING.LGPLv2.1"
+
+    install -Dm644 "$srcdir/FFmpegConfig.cmake" "$prefix/lib/cmake/FFmpeg/FFmpegConfig.cmake"
 
     local library
     for library in "${_libraries[@]}"; do
