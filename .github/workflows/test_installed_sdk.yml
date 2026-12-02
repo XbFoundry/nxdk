@@ -16,7 +16,7 @@ jobs:
   # Smoke-test SDK setup with and without one optional package. Zlib exercises
   # optional installation, and the xemu guest job exercises individual packages.
   installed-sdk:
-    name: Setup ${{ matrix.setup }} (${{ matrix.runner }})
+    name: Setup ${{ matrix.setup }} (${{ matrix.os || matrix.runner }})
     permissions:
       contents: read
     runs-on: ${{ matrix.runner }}
@@ -26,10 +26,13 @@ jobs:
       matrix:
         include:
           - runner: windows-latest
+            os: Windows
             setup: with-zlib
-          - runner: macos-latest
+          - runner: macos-15
+            os: macOS
             setup: with-zlib
           - runner: ubuntu-latest
+            os: Linux
             setup: with-zlib
           - runner: ubuntu-latest
             setup: sdk-only
