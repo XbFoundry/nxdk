@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-int ffs(int);
+  int ffs(int);
 
 #ifdef __cplusplus
 }

@@ -7,13 +7,13 @@ extern "C" {
 
 #include <stdint.h>
 
-typedef enum nx_net_mode_t_ {
+  typedef enum nx_net_mode_t_ {
     NX_NET_AUTO = 0,
     NX_NET_DHCP,
     NX_NET_STATIC
-} nx_net_mode_t;
+  } nx_net_mode_t;
 
-typedef struct nx_net_parameters_t_ {
+  typedef struct nx_net_parameters_t_ {
     nx_net_mode_t ipv4_mode;
     nx_net_mode_t ipv6_mode;
 
@@ -24,15 +24,15 @@ typedef struct nx_net_parameters_t_ {
     uint32_t ipv4_dns2;
     // TODO:
     // ipv6 static ip fields
-} nx_net_parameters_t;
+  } nx_net_parameters_t;
 
-/**
- * Initializes the networking subsystem.
- * @param parameters nx_net_parameters_t containing configuration data
- * @return 0 on success, negative values indicate various errors.
- */
-int nxNetInit(const nx_net_parameters_t *parameters);
-int nxNetShutdown();
+  /**
+   * Initializes the networking subsystem.
+   * @param parameters nx_net_parameters_t containing configuration data
+   * @return 0 on success, negative values indicate various errors.
+   */
+  int nxNetInit(const nx_net_parameters_t *parameters);
+  int nxNetShutdown();
 
 #ifdef __cplusplus
 }

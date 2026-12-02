@@ -12,23 +12,20 @@
 #define S_ISREG(mode) (((mode) & S_IFMT) == S_IFREG)
 
 struct stat {
-    mode_t st_mode;
-    off_t st_size;
+  mode_t st_mode;
+  off_t st_size;
 };
 
-static inline int stat(const char *path, struct stat *result)
-{
-    WIN32_FILE_ATTRIBUTE_DATA attributes;
-    if (!GetFileAttributesExA(path, GetFileExInfoStandard, &attributes)) {
-        errno = GetLastError() == ERROR_ACCESS_DENIED ? EACCES : ENOENT;
-        return -1;
-    }
-    result->st_mode = attributes.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY
-                          ? S_IFDIR
-                          : S_IFREG;
-    result->st_size =
-        ((uint64_t)attributes.nFileSizeHigh << 32) | attributes.nFileSizeLow;
-    return 0;
+static inline int stat(const char *path, struct stat *result) {
+  WIN32_FILE_ATTRIBUTE_DATA attributes;
+  if (!GetFileAttributesExA(path, GetFileExInfoStandard, &attributes)) {
+    errno = GetLastError() == ERROR_ACCESS_DENIED ? EACCES : ENOENT;
+    return -1;
+  }
+  result->st_mode = attributes.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ? S_IFDIR : S_IFREG;
+  result->st_size =
+    ((uint64_t) attributes.nFileSizeHigh << 32) | attributes.nFileSizeLow;
+  return 0;
 }
 
 #endif

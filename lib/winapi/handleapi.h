@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-BOOL CloseHandle (HANDLE hObject);
+  BOOL CloseHandle(HANDLE hObject);
 
 #ifdef __cplusplus
 }

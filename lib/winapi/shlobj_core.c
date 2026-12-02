@@ -5,7 +5,6 @@
 #include <shlobj_core.h>
 #include <windows.h>
 
-BOOL SHGetSpecialFolderPathA (HWND hwnd, LPSTR pszPath, int csidl, BOOL fCreate)
-{
-    return FALSE;
+BOOL SHGetSpecialFolderPathA(HWND hwnd, LPSTR pszPath, int csidl, BOOL fCreate) {
+  return FALSE;
 }

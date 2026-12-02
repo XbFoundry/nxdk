@@ -10,12 +10,12 @@ extern "C" {
 #endif
 
 #ifndef __cplusplus
-#include <stdbool.h>
+  #include <stdbool.h>
 #endif
 
-bool nxIsDriveMounted(char driveLetter);
-bool nxMountDrive(char driveLetter, const char *path);
-bool nxUnmountDrive(char driveLetter);
+  bool nxIsDriveMounted(char driveLetter);
+  bool nxMountDrive(char driveLetter, const char *path);
+  bool nxUnmountDrive(char driveLetter);
 
 #ifdef __cplusplus
 }

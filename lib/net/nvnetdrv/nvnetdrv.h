@@ -6,18 +6,18 @@
 #ifndef __NVNETDRV_H__
 #define __NVNETDRV_H__
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdbool.h>
 #include <xboxkrnl/xboxkrnl.h>
 
 // Must be greater than max ethernet frame size. A multiple of page size prevents page boundary crossing
 #define NVNET_RX_BUFF_LEN (PAGE_SIZE / 2)
 
 // NVNET error codes
-#define NVNET_OK      0
-#define NVNET_NO_MEM  -1
-#define NVNET_NO_MAC  -2
+#define NVNET_OK 0
+#define NVNET_NO_MEM -1
+#define NVNET_NO_MAC -2
 #define NVNET_PHY_ERR -3
 #define NVNET_SYS_ERR -4
 
@@ -25,10 +25,10 @@ typedef void (*nvnetdrv_rx_callback_t)(void *buffer, uint16_t length);
 typedef void (*nvnetdrv_tx_callback_t)(void *userdata);
 
 typedef struct _nvnetdrv_descriptor_t {
-    void *addr;
-    size_t length;
-    nvnetdrv_tx_callback_t callback;
-    void *userdata;
+  void *addr;
+  size_t length;
+  nvnetdrv_tx_callback_t callback;
+  void *userdata;
 } nvnetdrv_descriptor_t;
 
 /**

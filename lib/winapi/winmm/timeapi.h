@@ -16,9 +16,9 @@ extern "C" {
 #define TIMERR_NOERROR 0
 #define TIMERR_NOCANDO 97
 
-MMRESULT timeBeginPeriod (UINT uPeriod);
-MMRESULT timeEndPeriod (UINT uPeriod);
-DWORD timeGetTime (void);
+  MMRESULT timeBeginPeriod(UINT uPeriod);
+  MMRESULT timeEndPeriod(UINT uPeriod);
+  DWORD timeGetTime(void);
 
 #ifdef __cplusplus
 }

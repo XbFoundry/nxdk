@@ -4,6 +4,7 @@
 // SPDX-FileCopyrightText: 2022 Stefan Schmidt
 
 #include "configsector.h"
+
 #include <assert.h>
 #include <stdbool.h>
 #include <string.h>
@@ -23,12 +24,12 @@
 
 typedef struct
 {
-    DWORD header;
-    DWORD unknown1; // Always set to 1?
-    DWORD unknown2; // Always set to 1?
-    CHAR data[NXDK_CONFIG_DATA_SIZE];
-    DWORD checksum;
-    DWORD footer;
+  DWORD header;
+  DWORD unknown1;  // Always set to 1?
+  DWORD unknown2;  // Always set to 1?
+  CHAR data[NXDK_CONFIG_DATA_SIZE];
+  DWORD checksum;
+  DWORD footer;
 } __attribute__((packed)) NXDK_CONFIG_SECTOR;
 
 _Static_assert(sizeof(NXDK_CONFIG_SECTOR) == NXDK_HDD_SECTOR_SIZE, "NXDK_CONFIG_SECTOR size mismatch");
@@ -37,176 +38,166 @@ _Static_assert(sizeof(nxdk_network_config_sector_t) == NXDK_CONFIG_DATA_SIZE, "n
 #define NXDK_NETWORK_CONFIG_HEADERV2 'XBV2'
 #define NXDK_NETWORK_CONFIG_FOOTER 'XBCP'
 
-HANDLE nxOpenConfigPartition()
-{
-    ANSI_STRING str;
-    RtlInitAnsiString(&str, "\\Device\\Harddisk0\\partition0");
+HANDLE nxOpenConfigPartition() {
+  ANSI_STRING str;
+  RtlInitAnsiString(&str, "\\Device\\Harddisk0\\partition0");
 
-    OBJECT_ATTRIBUTES obj;
-    InitializeObjectAttributes(&obj, &str, OBJ_CASE_INSENSITIVE, NULL, NULL);
+  OBJECT_ATTRIBUTES obj;
+  InitializeObjectAttributes(&obj, &str, OBJ_CASE_INSENSITIVE, NULL, NULL);
 
-    HANDLE hPartition;
-    IO_STATUS_BLOCK statusBlock;
+  HANDLE hPartition;
+  IO_STATUS_BLOCK statusBlock;
 
-    NTSTATUS status = NtOpenFile(&hPartition, GENERIC_READ | GENERIC_WRITE | SYNCHRONIZE, &obj, &statusBlock, FILE_SHARE_READ | FILE_SHARE_WRITE, FILE_SYNCHRONOUS_IO_ALERT);
-    if (!NT_SUCCESS(status)) {
-        return INVALID_HANDLE_VALUE;
-    }
+  NTSTATUS status = NtOpenFile(&hPartition, GENERIC_READ | GENERIC_WRITE | SYNCHRONIZE, &obj, &statusBlock, FILE_SHARE_READ | FILE_SHARE_WRITE, FILE_SYNCHRONOUS_IO_ALERT);
+  if (!NT_SUCCESS(status)) {
+    return INVALID_HANDLE_VALUE;
+  }
 
-    return hPartition;
+  return hPartition;
 }
 
-void nxCloseConfigPartition(HANDLE hPartition)
-{
-    if (hPartition != INVALID_HANDLE_VALUE) {
-        NtClose(hPartition);
-    }
+void nxCloseConfigPartition(HANDLE hPartition) {
+  if (hPartition != INVALID_HANDLE_VALUE) {
+    NtClose(hPartition);
+  }
 }
 
-DWORD nxNetworkConfigChecksum(NXDK_CONFIG_SECTOR *sectorData, UINT size)
-{
-    DWORD *data = (DWORD *)sectorData;
+DWORD nxNetworkConfigChecksum(NXDK_CONFIG_SECTOR *sectorData, UINT size) {
+  DWORD *data = (DWORD *) sectorData;
 
-    DWORD sum = 0;
-    DWORD carry = 0;
+  DWORD sum = 0;
+  DWORD carry = 0;
 
-    for (int i = size >> 2; i; --i) {
-        carry += (*data > (*data + sum));
+  for (int i = size >> 2; i; --i) {
+    carry += (*data > (*data + sum));
 
-        sum += *data;
-        data++;
-    }
+    sum += *data;
+    data++;
+  }
 
-    return (carry > (carry + sum)) + carry + sum;
+  return (carry > (carry + sum)) + carry + sum;
 }
 
-bool nxLoadNetworkConfigSector(HANDLE hPartition, UINT sectorIndex, BYTE *buffer, UINT size)
-{
-    NXDK_CONFIG_SECTOR configSector;
+bool nxLoadNetworkConfigSector(HANDLE hPartition, UINT sectorIndex, BYTE *buffer, UINT size) {
+  NXDK_CONFIG_SECTOR configSector;
 
-    assert(hPartition != INVALID_HANDLE_VALUE);
-    if (hPartition == INVALID_HANDLE_VALUE) {
-        return false;
-    }
+  assert(hPartition != INVALID_HANDLE_VALUE);
+  if (hPartition == INVALID_HANDLE_VALUE) {
+    return false;
+  }
 
-    assert(sectorIndex < NXDK_CONFIG_SECTOR_COUNT);
-    if (sectorIndex >= NXDK_CONFIG_SECTOR_COUNT) {
-        return false;
-    }
+  assert(sectorIndex < NXDK_CONFIG_SECTOR_COUNT);
+  if (sectorIndex >= NXDK_CONFIG_SECTOR_COUNT) {
+    return false;
+  }
 
-    if (size != NXDK_CONFIG_DATA_SIZE) {
-        return false;
-    }
+  if (size != NXDK_CONFIG_DATA_SIZE) {
+    return false;
+  }
 
-    LARGE_INTEGER offset;
-    offset.QuadPart = (8 + sectorIndex) * NXDK_HDD_SECTOR_SIZE;
+  LARGE_INTEGER offset;
+  offset.QuadPart = (8 + sectorIndex) * NXDK_HDD_SECTOR_SIZE;
 
-    IO_STATUS_BLOCK statusBlock;
-    NTSTATUS status = NtReadFile(hPartition, 0, NULL, NULL, &statusBlock, &configSector, NXDK_HDD_SECTOR_SIZE, &offset);
+  IO_STATUS_BLOCK statusBlock;
+  NTSTATUS status = NtReadFile(hPartition, 0, NULL, NULL, &statusBlock, &configSector, NXDK_HDD_SECTOR_SIZE, &offset);
 
-    if (!NT_SUCCESS(status)) {
-        return false;
-    }
+  if (!NT_SUCCESS(status)) {
+    return false;
+  }
 
-    if (configSector.header != NXDK_CONFIG_SECTOR_HEADER ||
-        configSector.footer != NXDK_CONFIG_SECTOR_FOOTER ||
-        configSector.unknown1 != 1 ||
-        configSector.unknown2 != 1) {
-        return false;
-    }
+  if (configSector.header != NXDK_CONFIG_SECTOR_HEADER || configSector.footer != NXDK_CONFIG_SECTOR_FOOTER || configSector.unknown1 != 1 || configSector.unknown2 != 1) {
+    return false;
+  }
 
-    DWORD checksum = configSector.checksum;
-    configSector.checksum = 0;
-    DWORD newChecksum = ~nxNetworkConfigChecksum(&configSector, NXDK_HDD_SECTOR_SIZE);
-    if (checksum != newChecksum) {
-        return false;
-    }
-    configSector.checksum = checksum;
+  DWORD checksum = configSector.checksum;
+  configSector.checksum = 0;
+  DWORD newChecksum = ~nxNetworkConfigChecksum(&configSector, NXDK_HDD_SECTOR_SIZE);
+  if (checksum != newChecksum) {
+    return false;
+  }
+  configSector.checksum = checksum;
 
-    memcpy(buffer, configSector.data, NXDK_CONFIG_DATA_SIZE);
+  memcpy(buffer, configSector.data, NXDK_CONFIG_DATA_SIZE);
 
-    return true;
+  return true;
 }
 
-bool nxLoadNetworkConfig(nxdk_network_config_sector_t *config)
-{
-    HANDLE hPartition = nxOpenConfigPartition();
+bool nxLoadNetworkConfig(nxdk_network_config_sector_t *config) {
+  HANDLE hPartition = nxOpenConfigPartition();
 
-    assert(hPartition != INVALID_HANDLE_VALUE);
-    if (hPartition == INVALID_HANDLE_VALUE) {
-        return false;
-    }
+  assert(hPartition != INVALID_HANDLE_VALUE);
+  if (hPartition == INVALID_HANDLE_VALUE) {
+    return false;
+  }
 
-    nxLoadNetworkConfigSector(hPartition, NXDK_NETWORK_CONFIG_SECTOR, (BYTE *)config, NXDK_CONFIG_DATA_SIZE);
+  nxLoadNetworkConfigSector(hPartition, NXDK_NETWORK_CONFIG_SECTOR, (BYTE *) config, NXDK_CONFIG_DATA_SIZE);
 
-    // If the footer is invalid, config is invalid
-    if (config->footer != NXDK_NETWORK_CONFIG_FOOTER) {
-        memset(config, 0, sizeof(nxdk_network_config_sector_t));
-        config->footer = NXDK_NETWORK_CONFIG_FOOTER;
-    }
+  // If the footer is invalid, config is invalid
+  if (config->footer != NXDK_NETWORK_CONFIG_FOOTER) {
+    memset(config, 0, sizeof(nxdk_network_config_sector_t));
+    config->footer = NXDK_NETWORK_CONFIG_FOOTER;
+  }
 
-    nxCloseConfigPartition(hPartition);
+  nxCloseConfigPartition(hPartition);
 
-    return true;
+  return true;
 }
 
-bool nxSaveNetworkConfigSector(HANDLE hPartition, UINT sectorIndex, const BYTE *buffer, UINT size)
-{
-    NXDK_CONFIG_SECTOR configSector;
+bool nxSaveNetworkConfigSector(HANDLE hPartition, UINT sectorIndex, const BYTE *buffer, UINT size) {
+  NXDK_CONFIG_SECTOR configSector;
 
-    assert(hPartition != INVALID_HANDLE_VALUE);
-    if (hPartition == INVALID_HANDLE_VALUE) {
-        return false;
-    }
+  assert(hPartition != INVALID_HANDLE_VALUE);
+  if (hPartition == INVALID_HANDLE_VALUE) {
+    return false;
+  }
 
-    assert(sectorIndex < NXDK_CONFIG_SECTOR_COUNT);
-    if (sectorIndex >= NXDK_CONFIG_SECTOR_COUNT) {
-        return false;
-    }
+  assert(sectorIndex < NXDK_CONFIG_SECTOR_COUNT);
+  if (sectorIndex >= NXDK_CONFIG_SECTOR_COUNT) {
+    return false;
+  }
 
-    if (size != NXDK_CONFIG_DATA_SIZE) {
-        return false;
-    }
+  if (size != NXDK_CONFIG_DATA_SIZE) {
+    return false;
+  }
 
-    LARGE_INTEGER offset;
-    offset.QuadPart = (8 + sectorIndex) * NXDK_HDD_SECTOR_SIZE;
+  LARGE_INTEGER offset;
+  offset.QuadPart = (8 + sectorIndex) * NXDK_HDD_SECTOR_SIZE;
 
-    configSector.header = NXDK_CONFIG_SECTOR_HEADER;
-    configSector.footer = NXDK_CONFIG_SECTOR_FOOTER;
-    configSector.unknown1 = 1;
-    configSector.unknown2 = 1;
-    configSector.checksum = 0;
+  configSector.header = NXDK_CONFIG_SECTOR_HEADER;
+  configSector.footer = NXDK_CONFIG_SECTOR_FOOTER;
+  configSector.unknown1 = 1;
+  configSector.unknown2 = 1;
+  configSector.checksum = 0;
 
-    memcpy(configSector.data, buffer, NXDK_CONFIG_DATA_SIZE);
+  memcpy(configSector.data, buffer, NXDK_CONFIG_DATA_SIZE);
 
-    configSector.checksum = ~nxNetworkConfigChecksum(&configSector, NXDK_HDD_SECTOR_SIZE);
+  configSector.checksum = ~nxNetworkConfigChecksum(&configSector, NXDK_HDD_SECTOR_SIZE);
 
-    IO_STATUS_BLOCK statusBlock;
-    NTSTATUS status = NtWriteFile(hPartition, 0, NULL, NULL, &statusBlock, &configSector, NXDK_HDD_SECTOR_SIZE, &offset);
+  IO_STATUS_BLOCK statusBlock;
+  NTSTATUS status = NtWriteFile(hPartition, 0, NULL, NULL, &statusBlock, &configSector, NXDK_HDD_SECTOR_SIZE, &offset);
 
-    if (!NT_SUCCESS(status)) {
-        return false;
-    }
+  if (!NT_SUCCESS(status)) {
+    return false;
+  }
 
-    return true;
+  return true;
 }
 
-bool nxSaveNetworkConfig(const nxdk_network_config_sector_t *config)
-{
-    HANDLE hPartition = nxOpenConfigPartition();
+bool nxSaveNetworkConfig(const nxdk_network_config_sector_t *config) {
+  HANDLE hPartition = nxOpenConfigPartition();
 
-    assert(hPartition != INVALID_HANDLE_VALUE);
-    if (hPartition == INVALID_HANDLE_VALUE) {
-        return false;
-    }
+  assert(hPartition != INVALID_HANDLE_VALUE);
+  if (hPartition == INVALID_HANDLE_VALUE) {
+    return false;
+  }
 
-    nxdk_network_config_sector_t configVar;
-    memcpy(&configVar, config, sizeof(configVar));
-    configVar.headerV2 = NXDK_NETWORK_CONFIG_HEADERV2;
-    configVar.footer = NXDK_NETWORK_CONFIG_FOOTER;
-    XcHMAC(XboxHDKey, XBOX_KEY_LENGTH, (PUCHAR)&configVar.headerV2, 0x1b0, (PUCHAR)&configVar.headerV2, 4, configVar.hmac);
+  nxdk_network_config_sector_t configVar;
+  memcpy(&configVar, config, sizeof(configVar));
+  configVar.headerV2 = NXDK_NETWORK_CONFIG_HEADERV2;
+  configVar.footer = NXDK_NETWORK_CONFIG_FOOTER;
+  XcHMAC(XboxHDKey, XBOX_KEY_LENGTH, (PUCHAR) &configVar.headerV2, 0x1b0, (PUCHAR) &configVar.headerV2, 4, configVar.hmac);
 
-    bool result = nxSaveNetworkConfigSector(hPartition, 0, (const BYTE *)&configVar, sizeof(nxdk_network_config_sector_t));
-    nxCloseConfigPartition(hPartition);
-    return result;
+  bool result = nxSaveNetworkConfigSector(hPartition, 0, (const BYTE *) &configVar, sizeof(nxdk_network_config_sector_t));
+  nxCloseConfigPartition(hPartition);
+  return result;
 }

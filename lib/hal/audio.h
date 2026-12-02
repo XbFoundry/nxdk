@@ -13,21 +13,21 @@
 extern "C" {
 #endif
 
-// This is the signature for the function that the audio
-// subsystem will call back to when it has run out of data
-typedef void (*XAudioCallback)(void *pac97Device, void *data);
+  // This is the signature for the function that the audio
+  // subsystem will call back to when it has run out of data
+  typedef void (*XAudioCallback)(void *pac97Device, void *data);
 
-// buffer descriptor from AC97 specification
-typedef struct
-{
+  // buffer descriptor from AC97 specification
+  typedef struct
+  {
     unsigned int bufferStartAddress;
-    unsigned short bufferLengthInSamples; // 0=no smaples
-    unsigned short bufferControl;         // b15=1=issue IRQ on completion, b14=1=last in stream
-} AC97_DESCRIPTOR __attribute__((aligned(8)));
+    unsigned short bufferLengthInSamples;  // 0=no smaples
+    unsigned short bufferControl;  // b15=1=issue IRQ on completion, b14=1=last in stream
+  } AC97_DESCRIPTOR __attribute__((aligned(8)));
 
-// represents the current ac97 device
-typedef struct
-{
+  // represents the current ac97 device
+  typedef struct
+  {
     volatile AC97_DESCRIPTOR pcmSpdifDescriptor[32];
     volatile AC97_DESCRIPTOR pcmOutDescriptor[32];
     volatile unsigned int *mmio;
@@ -36,17 +36,17 @@ typedef struct
     void *callbackData;
     int sampleSizeInBits;
     int numChannels;
-} AC97_DEVICE __attribute__((aligned(8)));
+  } AC97_DEVICE __attribute__((aligned(8)));
 
-// The XAudio API is only supposed to be used as a backend. Using SDL3 for
-// audio playback should be preferred for applications.
-// Note that currently `sampleSizeInBits` and `numChannels` are ignored. Both
-// are provided to cope with future enhancements. Currently supported samples
-// are 16 bit, 2 channels (stereo)
-void XAudioInit(int sampleSizeInBits, int numChannels, XAudioCallback callback, void *data);
-void XAudioPlay(void);
-void XAudioPause(void);
-void XAudioProvideSamples(unsigned char *buffer, unsigned short bufferLength, int isFinal);
+  // The XAudio API is only supposed to be used as a backend. Using SDL3 for
+  // audio playback should be preferred for applications.
+  // Note that currently `sampleSizeInBits` and `numChannels` are ignored. Both
+  // are provided to cope with future enhancements. Currently supported samples
+  // are 16 bit, 2 channels (stereo)
+  void XAudioInit(int sampleSizeInBits, int numChannels, XAudioCallback callback, void *data);
+  void XAudioPlay(void);
+  void XAudioPause(void);
+  void XAudioProvideSamples(unsigned char *buffer, unsigned short bufferLength, int isFinal);
 
 #ifdef __cplusplus
 }

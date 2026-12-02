@@ -14,10 +14,10 @@ extern "C" {
 #endif
 
 #ifndef CSIDL_APPDATA
-#define CSIDL_APPDATA 0x001A
+  #define CSIDL_APPDATA 0x001A
 #endif
 
-BOOL SHGetSpecialFolderPathA (HWND hwnd, LPSTR pszPath, int csidl, BOOL fCreate);
+  BOOL SHGetSpecialFolderPathA(HWND hwnd, LPSTR pszPath, int csidl, BOOL fCreate);
 
 #ifdef __cplusplus
 }

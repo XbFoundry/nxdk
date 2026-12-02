@@ -1,35 +1,34 @@
 #include "ts1.0_inst.h"
+
 #include "nvparse_errors.h"
 #include "nvparse_externs.h"
 
 #include <cassert>
 
-Inst::Inst(int inst, float arg0, float arg1, float arg2, float arg3, float arg4, float arg5, float arg6)
-{
-    line_number = ::line_number;
-    opcode.word = inst;
-    expand = 0;
-    args[0] = arg0;
-    args[1] = arg1;
-    args[2] = arg2;
-    args[3] = arg3;
-    args[4] = arg4;
-    args[5] = arg5;
-    args[6] = arg6;
+Inst::Inst(int inst, float arg0, float arg1, float arg2, float arg3, float arg4, float arg5, float arg6) {
+  line_number = ::line_number;
+  opcode.word = inst;
+  expand = 0;
+  args[0] = arg0;
+  args[1] = arg1;
+  args[2] = arg2;
+  args[3] = arg3;
+  args[4] = arg4;
+  args[5] = arg5;
+  args[6] = arg6;
 }
 
-Inst::Inst(int inst, MappedVariablePtr arg0, float arg1, float arg2, float arg3, float arg4, float arg5, float arg6)
-{
-    line_number = ::line_number;
-    opcode.word = inst;
-    expand = arg0->expand;
-    args[0] = arg0->var;
-    args[1] = arg1;
-    args[2] = arg2;
-    args[3] = arg3;
-    args[4] = arg4;
-    args[5] = arg5;
-    args[6] = arg6;
+Inst::Inst(int inst, MappedVariablePtr arg0, float arg1, float arg2, float arg3, float arg4, float arg5, float arg6) {
+  line_number = ::line_number;
+  opcode.word = inst;
+  expand = arg0->expand;
+  args[0] = arg0->var;
+  args[1] = arg1;
+  args[2] = arg2;
+  args[3] = arg3;
+  args[4] = arg4;
+  args[5] = arg5;
+  args[6] = arg6;
 }
 
 // void Inst::Invoke(int stage)

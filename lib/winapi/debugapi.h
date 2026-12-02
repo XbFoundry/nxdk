@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-BOOL IsDebuggerPresent (VOID);
+  BOOL IsDebuggerPresent(VOID);
 
 #ifdef __cplusplus
 }

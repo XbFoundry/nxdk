@@ -4,10 +4,10 @@
 #include "nvparse_errors.h"
 #include "nvparse_externs.h"
 
-#include <string>
 #include <list>
-#include <vector>
 #include <map>
+#include <string>
+#include <vector>
 
 #define SCALE_NONE 0
 #define SCALE_BY_TWO 1
@@ -20,19 +20,17 @@
 
 namespace ps10 {
 
-struct constdef {
+  struct constdef {
     std::string reg;
     float r, g, b, a;
-};
+  };
 
-extern std::map<int, std::pair<int, int>> constToStageAndConstMap;
-// extern std::map<int, GLenum> stageToTargetMap;
-extern std::map<int, int> stageToTargetMap;
-void invoke(std::vector<constdef> *c,
-            std::list<std::vector<std::string>> *a,
-            std::list<std::vector<std::string>> *b);
+  extern std::map<int, std::pair<int, int>> constToStageAndConstMap;
+  // extern std::map<int, GLenum> stageToTargetMap;
+  extern std::map<int, int> stageToTargetMap;
+  void invoke(std::vector<constdef> *c, std::list<std::vector<std::string>> *a, std::list<std::vector<std::string>> *b);
 
-// bool init_extensions();
-}
+  // bool init_extensions();
+}  // namespace ps10
 
 #endif

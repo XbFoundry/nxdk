@@ -2,10 +2,10 @@
 #define HAL_LED_H
 
 typedef enum _XLEDColor {
-    XLED_OFF = 0x00,
-    XLED_GREEN = 0x01,
-    XLED_RED = 0x10,
-    XLED_ORANGE = 0x11
+  XLED_OFF = 0x00,
+  XLED_GREEN = 0x01,
+  XLED_RED = 0x10,
+  XLED_ORANGE = 0x11
 } XLEDColor;
 
 /*

@@ -1,6 +1,5 @@
 #include <stdio.h>
 
-int main(void)
-{
-    return puts("xbdk") < 0;
+int main(void) {
+  return puts("xbdk") < 0;
 }

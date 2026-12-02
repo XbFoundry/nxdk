@@ -30,20 +30,18 @@
 
 #include "prog_instruction.h"
 
-int parse_nv_vertex_program(const char *str,
-                            struct prog_instruction **out_instructions,
-                            unsigned int *out_num_instructions);
+int parse_nv_vertex_program(const char *str, struct prog_instruction **out_instructions, unsigned int *out_num_instructions);
 
 extern const char *
-_mesa_nv_vertex_input_register_name(unsigned int i);
+  _mesa_nv_vertex_input_register_name(unsigned int i);
 
 extern const char *
-_mesa_nv_vertex_hw_input_register_name(unsigned int i);
+  _mesa_nv_vertex_hw_input_register_name(unsigned int i);
 
 extern const char *
-_mesa_nv_vertex_output_register_name(unsigned int i);
+  _mesa_nv_vertex_output_register_name(unsigned int i);
 
 extern const char *
-_mesa_nv_vertex_hw_output_register_name(unsigned int i);
+  _mesa_nv_vertex_hw_output_register_name(unsigned int i);
 
 #endif
