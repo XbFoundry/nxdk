@@ -16,7 +16,7 @@ time_t XBOXFileTimeToUnixTime(LARGE_INTEGER xboxTime, DWORD *remainder)
     unsigned int r;     /* remainder of division */
     unsigned int carry; /* carry bit for subtraction */
     int negative;       /* whether a represents a negative value */
-    
+
     /* Copy the time values to a2/a1/a0 */
     a2 =  (unsigned int)xboxTime.u.HighPart;
     a1 = ((unsigned int)xboxTime.u.LowPart) >> 16;
@@ -25,12 +25,12 @@ time_t XBOXFileTimeToUnixTime(LARGE_INTEGER xboxTime, DWORD *remainder)
     /* Subtract the time difference */
     if (a0 >= 32768           ) a0 -=             32768        , carry = 0;
     else                        a0 += (1 << 16) - 32768        , carry = 1;
-    
+
     if (a1 >= 54590    + carry) a1 -=             54590 + carry, carry = 0;
     else                        a1 += (1 << 16) - 54590 - carry, carry = 1;
 
     a2 -= 27111902 + carry;
-    
+
     /* If a is negative, replace a by (-1-a) */
     negative = (a2 >= ((unsigned int)1) << 31);
     if (negative)
@@ -49,14 +49,14 @@ time_t XBOXFileTimeToUnixTime(LARGE_INTEGER xboxTime, DWORD *remainder)
     a1 /=       10000;
     r   =  a0 % 10000;
     a0 /=       10000;
-    
+
     a1 += (a2 % 1000) << 16;
     a2 /=       1000;
     a0 += (a1 % 1000) << 16;
     a1 /=       1000;
     r  += (a0 % 1000) * 10000;
     a0 /=       1000;
-    
+
     /* If a was negative, replace a by (-1-a) and r by (9999999 - r) */
     if (negative)
     {
@@ -80,19 +80,19 @@ int fstat(int fd, struct stat *st)
     NTSTATUS                      status;
     IO_STATUS_BLOCK               ioStatusBlock;
     FILE_NETWORK_OPEN_INFORMATION networkInfo;
-    
+
     status = NtQueryInformationFile(
-        (void*)fd, 
+        (void*)fd,
         &ioStatusBlock,
-        &networkInfo, 
-        sizeof(networkInfo), 
+        &networkInfo,
+        sizeof(networkInfo),
         FileNetworkOpenInformation);
     if (!NT_SUCCESS(status))
     {
         errno = RtlNtStatusToDosError(status);
         return -1;
     }
-        
+
     if (st)
     {
         st->st_dev = 0;   // default it to zero for now
@@ -101,12 +101,12 @@ int fstat(int fd, struct stat *st)
         st->st_nlink = 0; // default to zero
         st->st_uid = 0;   // surely we don't care, do we?
         st->st_gid = 0;   // surely we don't care, do we?
-        st->st_rdev = 0;  // dunno what this is... 
+        st->st_rdev = 0;  // dunno what this is...
         st->st_size = (unsigned int)networkInfo.EndOfFile.u.LowPart;
         st->st_atime = XBOXFileTimeToUnixTime(networkInfo.LastAccessTime, NULL);
         st->st_mtime = XBOXFileTimeToUnixTime(networkInfo.LastWriteTime, NULL);
         st->st_ctime = XBOXFileTimeToUnixTime(networkInfo.ChangeTime, NULL);
-        
+
         // stdin, stdout and stderr are all character devices
         if (fd == 0 || fd == 1 || fd == 2)
             st->st_mode = S_IFCHR;
@@ -138,7 +138,7 @@ int stat(const char *filename, struct stat *st)
         // for the directory? -- th0mas, June 9th, 2005
         memset(st, 0, sizeof(struct stat));
         st->st_mode = S_IFDIR;
-    } 
+    }
     else
     {
         return -1;
