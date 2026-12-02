@@ -1,0 +1,60 @@
+---
+name: CI
+permissions: {}
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    name: Packages
+    permissions:
+      contents: read
+    uses: ./.github/workflows/packages.yml
+    secrets:
+      GH_BOT_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
+      PACMAN_SIGNING_PRIVATE_KEY: ${{ secrets.PACMAN_SIGNING_PRIVATE_KEY }}
+      PACMAN_SIGNING_PASSPHRASE: ${{ secrets.PACMAN_SIGNING_PASSPHRASE }}
+
+  installed-sdk:
+    name: Installed SDK
+    needs: packages
+    if: ${{ !cancelled() && needs.packages.outputs.ready == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test_installed_sdk.yml
+
+  samples:
+    name: Samples
+    if: github.event_name != 'workflow_dispatch'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build_samples.yml
+
+  build-docker:
+    name: Docker
+    if: github.event_name != 'workflow_dispatch'
+    permissions:
+      contents: read
+      packages: write
+    uses: LizardByte/.github/.github/workflows/__call-docker.yml@master
+    with:
+      publish_release: 'false'
+      release_commit: ${{ github.sha }}
+      release_tag: ''
+      release_version: ''
+
+  formatting:
+    name: Formatting checks
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check_formatting.yml

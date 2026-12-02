@@ -17,7 +17,7 @@ Notable features:
 
 Build Status
 ------
-![CI Status for "Build Samples"](https://github.com/XbFoundry/xbdk/actions/workflows/build_samples.yml/badge.svg)
+![CI status](https://github.com/XbFoundry/xbdk/actions/workflows/ci.yml/badge.svg)
 
 Status
 ------

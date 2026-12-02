@@ -1,15 +1,9 @@
 ---
 name: Build Samples
+permissions: {}
 
 on:
-  pull_request:
-  push:
-    branches:
-      - master
-
-concurrency:
-  group: "${{ github.workflow }}-${{ github.ref }}"
-  cancel-in-progress: true
+  workflow_call:
 
 jobs:
   xbox-packages:
@@ -45,6 +39,8 @@ jobs:
   build:
     name: ${{ matrix.name }}
     needs: xbox-packages
+    permissions:
+      contents: read
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     defaults:
