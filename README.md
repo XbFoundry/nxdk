@@ -37,11 +37,30 @@ You will need the following tools:
 
 The [installer](#install-and-use-the-sdk) can set up the host tools. For manual setup, see the [upstream prerequisites guide](https://github.com/XboxDev/nxdk/wiki/Install-the-Prerequisites).
 
+### Run samples
+
+Open a completed pull request or push run of the
+[CI workflow](https://github.com/XbFoundry/xbdk/actions/workflows/ci.yml) and
+download either sample bundle from **Artifacts**.
+
+- **Original Xbox** — Extract `xbdk-samples.zip`. Copy the extracted files and
+  directories together to a folder on an Xbox that can run homebrew. Open the
+  top-level `default.xbe` from your dashboard.
+- **xemu** — Load `xbdk-samples.iso` as a disc and reset the emulated Xbox if it
+  is already running. [xemu disc image documentation](https://xemu.app/docs/disc-images/)
+
+Use the D-pad to select a sample and **A** to open it. To pick another sample,
+reset xemu with the disc still loaded or relaunch the bundle from your Xbox dashboard.
+
 ### Build samples
 
 [Install and activate the SDK](#install-and-use-the-sdk), then run `make` in a
 sample directory. xbdk supports automatic
 [creation of ISO files](https://github.com/XboxDev/nxdk/wiki/Create-an-XISO).
+
+To build the full bundle, install `lwip`, `libusbohci`, `sdl_image`, and `sdl_ttf`
+alongside the SDK. Activate the SDK, then run `sh samples/build-bundle.sh 4`
+from the repository root. Both files are written to `.work/samples/`.
 
 Next Steps
 ----------

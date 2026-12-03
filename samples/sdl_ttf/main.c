@@ -1,11 +1,14 @@
 #include <hal/debug.h>
 #include <hal/video.h>
+#include <nxdk/mount.h>
+#include <nxdk/path.h>
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <windows.h>
 #include <stdbool.h>
+#include <string.h>
 
 static const int SCREEN_WIDTH = 640;
 static const int SCREEN_HEIGHT = 480;
@@ -19,6 +22,19 @@ int main(void)
     SDL_Texture *texture = NULL;
 
     XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
+
+    // The disc's D: drive can point to the bundle root above this sample.
+    char asset_directory[MAX_PATH];
+    nxGetCurrentXbeNtPath(asset_directory);
+    char *xbe_name = strrchr(asset_directory, '\\');
+    if (xbe_name) {
+        xbe_name[1] = '\0';
+    }
+    if (!xbe_name || !nxMountDrive('S', asset_directory)) {
+        debugPrint("Could not mount the sample directory.\n");
+        Sleep(2000);
+        return 1;
+    }
 
     SDL_SetMainReady();
     initialized_SDL = SDL_Init(SDL_INIT_VIDEO);
@@ -52,7 +68,7 @@ int main(void)
         goto cleanup;
     }
 
-    const char *font_path = "D:\\vegur-regular.ttf";
+    const char *font_path = "S:\\vegur-regular.ttf";
     const int font_size = 96;
     font = TTF_OpenFont(font_path, font_size);
     if (font == NULL) {
@@ -122,6 +138,7 @@ cleanup:
     if (initialized_SDL) {
         SDL_Quit();
     }
+    nxUnmountDrive('S');
 
     return 0;
 }
