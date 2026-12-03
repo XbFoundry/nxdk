@@ -7,10 +7,12 @@
 
 __cdecl int automount_d_drive(void)
 {
+    // Preserve an existing D: mapping, such as the DVD drive.
     if (nxIsDriveMounted('D')) {
         return 0;
     }
 
+    // If D: is unassigned, mount the directory containing the running XBE as D:.
     bool success = nxMountCurrentXbeDirectory('D');
     assert(success);
 
