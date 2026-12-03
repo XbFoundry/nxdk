@@ -63,7 +63,7 @@ bool nxMountCurrentXbeDirectory(char driveLetter)
         return false;
     }
 
-    // Strip the XBE filename while keeping the trailing directory separator.
+    // Cut off the XBE file name by inserting a null-terminator
     filename[1] = '\0';
     return nxMountDrive(driveLetter, path);
 }
