@@ -4,8 +4,11 @@
 // SPDX-FileCopyrightText: 2020 Kosmas Raptis
 
 #include "mount.h"
+#include "path.h"
 #include <stdio.h>
+#include <string.h>
 #include <winbase.h>
+#include <winerror.h>
 #include <xboxkrnl/xboxkrnl.h>
 
 bool nxIsDriveMounted(char driveLetter)
@@ -48,6 +51,20 @@ bool nxMountDrive(char driveLetter, const char *path)
     }
 
     return true;
+}
+
+bool nxMountCurrentXbeDirectory(char driveLetter)
+{
+    char path[MAX_PATH];
+    nxGetCurrentXbeNtPath(path);
+    char *filename = strrchr(path, '\\');
+    if (!filename) {
+        SetLastError(ERROR_PATH_NOT_FOUND);
+        return false;
+    }
+
+    filename[1] = '\0';
+    return nxMountDrive(driveLetter, path);
 }
 
 bool nxUnmountDrive(char driveLetter)

@@ -1,14 +1,12 @@
 #include <hal/debug.h>
 #include <hal/video.h>
 #include <nxdk/mount.h>
-#include <nxdk/path.h>
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3_ttf/SDL_ttf.h>
 #include <windows.h>
 #include <stdbool.h>
-#include <string.h>
 
 static const int SCREEN_WIDTH = 640;
 static const int SCREEN_HEIGHT = 480;
@@ -24,13 +22,7 @@ int main(void)
     XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
 
     // The disc's D: drive can point to the bundle root above this sample.
-    char asset_directory[MAX_PATH];
-    nxGetCurrentXbeNtPath(asset_directory);
-    char *xbe_name = strrchr(asset_directory, '\\');
-    if (xbe_name) {
-        xbe_name[1] = '\0';
-    }
-    if (!xbe_name || !nxMountDrive('S', asset_directory)) {
+    if (!nxMountCurrentXbeDirectory('S')) {
         debugPrint("Could not mount the sample directory.\n");
         Sleep(2000);
         return 1;

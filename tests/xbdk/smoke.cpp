@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 #include <hal/video.h>
+#include <nxdk/mount.h>
+#include <cstdio>
 
 namespace {
 
@@ -18,6 +20,17 @@ class FramebufferReserve : public testing::Test {
 };
 
 } // namespace
+
+TEST(XbdkMount, OpensTheRunningXbeThroughTheMountedDrive)
+{
+    ASSERT_TRUE(nxMountCurrentXbeDirectory('S'));
+    std::FILE *executable = std::fopen("S:\\default.xbe", "rb");
+    EXPECT_NE(executable, nullptr);
+    if (executable) {
+        EXPECT_EQ(std::fclose(executable), 0);
+    }
+    EXPECT_TRUE(nxUnmountDrive('S'));
+}
 
 TEST_F(FramebufferReserve, RetainsCpuAllocationAcrossModeChanges)
 {
