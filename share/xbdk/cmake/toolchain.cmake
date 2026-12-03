@@ -58,6 +58,11 @@ string(CONCAT CMAKE_C_FLAGS_INIT
     "-Wno-builtin-macro-redefined -DNXDK -D__STDC__=1 -U__STDC_NO_THREADS__")
 set(CMAKE_CXX_FLAGS_INIT "${CMAKE_C_FLAGS_INIT} -fno-exceptions")
 foreach(language IN ITEMS C CXX)
+    # CMake leaves the configuration flags empty for Clang's MSVC Xbox target.
+    set(CMAKE_${language}_FLAGS_DEBUG_INIT "-g")
+    set(CMAKE_${language}_FLAGS_RELEASE_INIT "-O2")
+    set(CMAKE_${language}_FLAGS_RELWITHDEBINFO_INIT "-O2 -g")
+    set(CMAKE_${language}_FLAGS_MINSIZEREL_INIT "-Os")
     string(CONCAT CMAKE_${language}_LINK_EXECUTABLE
         "\"${CMAKE_COMMAND}\" -E env \"NXDK_LLD=${_xbdk_lld}\" "
         "\"${_xbdk_host_shell}\" \"${_xbdk_sdk}/bin/nxdk-link\" "

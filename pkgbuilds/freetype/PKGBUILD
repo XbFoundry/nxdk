@@ -1,6 +1,6 @@
 pkgname=freetype
 pkgver=2.14.3
-pkgrel=2
+pkgrel=3
 pkgdesc='Font rasterization library'
 arch=('xbox')
 url='https://freetype.org/'
@@ -33,6 +33,7 @@ build() {
         -DCMAKE_RANLIB=llvm-ranlib \
         -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
         -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_C_FLAGS_RELEASE=-O2 \
         -DBUILD_SHARED_LIBS=OFF \
         -DSKIP_INSTALL_LIBRARIES=ON \
         -DFT_DISABLE_ZLIB=ON \
