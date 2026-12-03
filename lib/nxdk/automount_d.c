@@ -12,8 +12,7 @@ __cdecl int automount_d_drive(void)
         return 0;
     }
 
-    // D: doesn't exist yet, so we create it
-    // Mount the obtained path as D:
+    // Use the directory containing the running XBE when D: is unassigned.
     bool success = nxMountCurrentXbeDirectory('D');
     assert(success);
 
