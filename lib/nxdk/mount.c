@@ -55,6 +55,7 @@ bool nxMountDrive(char driveLetter, const char *path)
 
 bool nxMountCurrentXbeDirectory(char driveLetter)
 {
+    // Get the running XBE's NT path and find the last backslash before its file name.
     char path[MAX_PATH];
     nxGetCurrentXbeNtPath(path);
     char *filename = strrchr(path, '\\');
