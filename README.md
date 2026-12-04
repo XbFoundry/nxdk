@@ -85,6 +85,13 @@ Once the chord matches, save any pending state before calling
 use `nxQuit(NX_QUIT_RESTART_XBE, NULL)`. Apps that restart themselves can wait
 for the buttons to be released on startup before enabling the shortcut.
 
+### Develop with MCP
+
+Run the [Xbox MCP developer server](samples/mcp/) to deploy and launch XBDK
+builds and inspect logs, saves, and files over your development network.
+Games can link the [cxxmcp package](pkgbuilds/cxxmcp/) to expose their own
+debugging tools while they run.
+
 Pacman Packages
 ---------------
 The package workflow uses [LizardByte's Pacman Repo Builder](https://github.com/LizardByte/pacman-repo-builder)
