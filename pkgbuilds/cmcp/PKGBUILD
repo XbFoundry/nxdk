@@ -1,0 +1,75 @@
+pkgname=cmcp
+pkgver=0.12.0
+pkgrel=1
+pkgdesc='cMCP protocol and Streamable HTTP server for the original Xbox'
+arch=('xbox')
+url='https://github.com/Simon-oid/cMCP'
+license=('MIT' 'BSD-3-Clause')
+depends=('lwip')
+makedepends=('xbdk' 'clang' 'cmake' 'lld' 'llvm' 'ninja' 'patch')
+options=('staticlibs' '!strip' '!debug' '!lto' '!buildflags')
+
+_pcre2=10.49
+source=(
+    "cmcp-$pkgver.tar.gz::https://github.com/Simon-oid/cMCP/archive/refs/tags/v$pkgver.tar.gz"
+    "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-$_pcre2/pcre2-$_pcre2.tar.gz"
+    'xbox-server.patch'
+    'xbox-threads.h'
+    'CMakeLists.txt'
+    'cMCPConfig.cmake'
+)
+sha256sums=(
+    'aa72890ba33df5d7db8fb5774cfac0a03e2a763479830e14e53f697f684ca8c0'
+    '929f0b20e62879252a15886b06c89f1edef61a363cbd5826fb041080a5e557ae'
+    '6fecff7a7e35626d8bd8e2a2d8b24489caa8106e6b874a2a12cea48c28a6e820'
+    'e0d53aca7509ff639d0a708294fb60b19128a1455bb7448f3d694f3ea59cf370'
+    'd5885397d7a84e3931fec87c8755fa4ad8325f20ed0523f6d98ed8b09237828e'
+    'e19555611257dbebf1ea2cb9adbb99521d8d9da48ea95d1f7cd111f77a0726e4'
+)
+
+prepare() {
+    cd "$srcdir/cMCP-$pkgver"
+    patch -Np1 -i "$srcdir/xbox-server.patch"
+}
+
+build() {
+    local prefix=${XBOX_PACKAGE_PREFIX:?Install the target XBDK packages first}
+    cmake -S "$srcdir" -B "$srcdir/build" -G Ninja \
+        --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMCP_SOURCE_DIR="$srcdir/cMCP-$pkgver" \
+        -DPCRE2_SOURCE_DIR="$srcdir/pcre2-$_pcre2"
+    cmake --build "$srcdir/build" --target cmcp-archive
+}
+
+check() {
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/build/cmcp-xbox.lib")
+    grep -q '^_cmcp_server_run ' <<< "$symbols"
+    grep -q '^_cmcp_transport_http_listen ' <<< "$symbols"
+    grep -q '^_pcre2_regcomp ' <<< "$symbols"
+}
+
+package() {
+    local upstream=$srcdir/cMCP-$pkgver
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    install -Dm644 "$srcdir/build/cmcp-xbox.lib" "$prefix/lib/cmcp.lib"
+    install -Dm644 -t "$prefix/include/cmcp" "$upstream"/include/cmcp{,_http_parser,_json,_schema,_server,_transport,_types}.h
+    install -Dm644 "$srcdir/cMCPConfig.cmake" "$prefix/lib/cmake/cMCP/cMCPConfig.cmake"
+    install -Dm644 "$upstream/LICENSE" "$prefix/share/licenses/$pkgname/cMCP-LICENSE"
+    install -Dm644 "$srcdir/pcre2-$_pcre2/LICENCE.md" "$prefix/share/licenses/$pkgname/PCRE2-LICENCE.md"
+
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/cmcp.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: cmcp
+Description: $pkgdesc
+Version: $pkgver
+Requires: lwip
+Libs: \${libdir}/cmcp.lib
+Cflags: -I\${includedir}/cmcp
+EOF
+}

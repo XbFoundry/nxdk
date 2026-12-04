@@ -1,0 +1,381 @@
+--- a/src/server.c
++++ b/src/server.c
+@@ -21,7 +21,11 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <time.h>
++#if defined(NXDK)
++#include <nxdk/entropy.h>
++#else
+ #include <sys/resource.h>   /* getrlimit/setrlimit — F.4 RLIMIT_AS insurance */
++#endif
+ 
+ /* ====================================================================== */
+ /* Lifecycle states                                                        */
+@@ -205,11 +209,16 @@
+ /* Draw a fresh MRTR state key from the kernel CSPRNG. A failure leaves
+  * the key empty: requestState is then refused rather than unprotected. */
+ static void load_random_state_key(cmcp_server_t *s) {
++#if defined(NXDK)
++    if (getentropy(s->state_key, sizeof s->state_key) == 0)
++        s->state_key_len = sizeof s->state_key;
++#else
+     FILE *f = fopen("/dev/urandom", "rb");
+     if (!f) return;
+     if (fread(s->state_key, 1, sizeof s->state_key, f) == sizeof s->state_key)
+         s->state_key_len = sizeof s->state_key;
+     fclose(f);
++#endif
+ }
+ 
+ cmcp_server_t *cmcp_server_new(const char *name, const char *version) {
+@@ -2419,6 +2428,7 @@
+     return CMCP_OK;
+ }
+ 
++#if !defined(NXDK)
+ int cmcp_server_run_stdio(cmcp_server_t *s) {
+     cmcp_transport_t *t = cmcp_transport_stdio_new();
+     if (!t) return CMCP_ENOMEM;
+@@ -2426,6 +2436,7 @@
+     cmcp_transport_close(t);
+     return rc;
+ }
++#endif
+ 
+ /* ====================================================================== */
+ /* Server-initiated notifications                                          */
+--- a/src/schema_regex.c
++++ b/src/schema_regex.c
+@@ -18,7 +18,11 @@
+ 
+ #include <ctype.h>
+ #include <pthread.h>
++#if defined(NXDK)
++#include <pcre2posix.h>
++#else
+ #include <regex.h>
++#endif
+ #include <stdlib.h>
+ #include <string.h>
+ 
+--- a/include/cmcp_transport.h
++++ b/include/cmcp_transport.h
+@@ -123,6 +123,7 @@
+     return NULL;
+ }
+ 
++#if !defined(NXDK)
+ /* ====================================================================== */
+ /* stdio transport (newline-delimited JSON)                                */
+ /* ====================================================================== */
+@@ -142,6 +143,7 @@
+  * ownership: close() will close both FDs. Used for spawning children
+  * (read = child's stdout, write = child's stdin) and for tests. */
+ cmcp_transport_t *cmcp_transport_stdio_new_fds(int read_fd, int write_fd);
++#endif
+ 
+ /* ====================================================================== */
+ /* Streamable HTTP transport — server side                                 */
+@@ -178,6 +180,7 @@
+ cmcp_transport_t *cmcp_transport_http_listen(const char *host,
+                                               unsigned short port);
+ 
++#if !defined(NXDK)
+ /* ====================================================================== */
+ /* Streamable HTTP transport — client side                                 */
+ /* ====================================================================== */
+@@ -213,5 +216,6 @@
+  * is not an HTTP client transport. */
+ int cmcp_transport_http_set_tool_schema(cmcp_transport_t *t, const char *tool,
+                                         const cmcp_json_t *input_schema);
+-
+ #endif
++
++#endif
+--- a/include/cmcp_server.h
++++ b/include/cmcp_server.h
+@@ -429,7 +429,9 @@
+  *
+  * Returns CMCP_ENOMEM if the transport can't be allocated; otherwise
+  * propagates the cmcp_server_run() return. */
++#if !defined(NXDK)
+ int cmcp_server_run_stdio(cmcp_server_t *s);
++#endif
+ 
+ /* ====================================================================== */
+ /* Negotiated peer state                                                   */
+--- a/src/transport_http.c
++++ b/src/transport_http.c
+@@ -44,14 +44,24 @@
+ #include "cmcp_transport.h"
+ #include "http_modern.h"
+ 
++#if defined(NXDK)
++#include <lwip/inet.h>
++#include <lwip/netdb.h>
++#include <lwip/sockets.h>
++#include <nxdk/entropy.h>
++#else
+ #include <arpa/inet.h>
+-#include <errno.h>
+ #include <fcntl.h>
+ #include <netdb.h>
+ #include <netinet/in.h>
+ #include <poll.h>
++#include <signal.h>
++#include <sys/socket.h>
++#include <sys/types.h>
++#include <unistd.h>
++#endif
++#include <errno.h>
+ #include <pthread.h>
+-#include <signal.h>
+ #include <stdatomic.h>
+ #include <stdint.h>
+ #include <stdio.h>
+@@ -62,7 +72,7 @@
+  * raise SIGPIPE in the host process: Linux takes MSG_NOSIGNAL per send,
+  * macOS takes SO_NOSIGPIPE per socket. Neither changes the process's
+  * signal disposition, which a library must leave alone. */
+-#ifdef MSG_NOSIGNAL
++#if defined(MSG_NOSIGNAL) && !defined(NXDK)
+ #define CMCP_SEND_FLAGS MSG_NOSIGNAL
+ #else
+ #define CMCP_SEND_FLAGS 0
+@@ -79,7 +89,9 @@
+ 
+ /* socket() with close-on-exec: atomic where SOCK_CLOEXEC exists. */
+ static int socket_cloexec(int family, int type, int proto) {
+-#ifdef SOCK_CLOEXEC
++#if defined(NXDK)
++    return socket(family, type, proto);
++#elif defined(SOCK_CLOEXEC)
+     return socket(family, type | SOCK_CLOEXEC, proto);
+ #else
+     int fd = socket(family, type, proto);
+@@ -89,10 +101,7 @@
+ #endif
+ }
+ #include <strings.h>
+-#include <sys/socket.h>
+-#include <sys/types.h>
+ #include <time.h>
+-#include <unistd.h>
+ 
+ /* ====================================================================== */
+ /* Constants & limits                                                       */
+@@ -410,8 +419,11 @@
+ /* 16 random hex pairs joined with hyphens, UUID-shaped without claiming
+  * to be a real RFC 4122 UUID. Reads from /dev/urandom; falls back to a
+  * time-based scramble. */
+-static void mint_session_id(char out[37]) {
++static int mint_session_id(char out[37]) {
+     unsigned char raw[16];
++#if defined(NXDK)
++    if (getentropy(raw, sizeof raw) != 0) return -1;
++#else
+     int got = 0;
+     int fd = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
+     if (fd >= 0) {
+@@ -436,6 +448,7 @@
+             raw[i] = (unsigned char)(mix >> 56);
+         }
+     }
++#endif
+     /* RFC 4122-ish version 4 marker, just so the id "looks right." */
+     raw[6] = (unsigned char)((raw[6] & 0x0F) | 0x40);
+     raw[8] = (unsigned char)((raw[8] & 0x3F) | 0x80);
+@@ -445,6 +458,7 @@
+         raw[4], raw[5], raw[6], raw[7],
+         raw[8], raw[9], raw[10], raw[11],
+         raw[12], raw[13], raw[14], raw[15]);
++    return 0;
+ }
+ 
+ /* Is the address currently bound to `fd` a loopback address? Used only
+@@ -558,6 +572,7 @@
+      * receiving live events at exactly the right point. */
+     pthread_mutex_t    sse_mu;
+     sse_conn_t        *sse_head;
++    pthread_cond_t     sse_drained;
+ 
+     /* Event ring for Last-Event-Id resumption. Per-session monotonic
+      * seq counter; the ring records the last `event_ring_capacity`
+@@ -612,6 +627,7 @@
+ /* ====================================================================== */
+ 
+ /* SIGUSR2 handler — needs to install only once per process. */
++#if !defined(NXDK)
+ static pthread_once_t   wake_init_once = PTHREAD_ONCE_INIT;
+ static void wake_handler(int s) { (void)s; }
+ static void wake_init(void) {
+@@ -622,6 +638,7 @@
+     sigemptyset(&sa.sa_mask);
+     sigaction(CMCP_HTTP_WAKE_SIGNAL, &sa, NULL);
+ }
++#endif
+ 
+ /* ---------------------------------------------------------------- */
+ /* MCP 2026-07-28 helpers: ids, slot injection, cancellation          */
+@@ -723,7 +740,9 @@
+      * holder that exits + frees `c` before the acceptor's detach call
+      * runs (TSan-correctly flagged the UAF on c->thread). Self-detach
+      * eliminates the race — we own the lifetime decision. */
++#if !defined(NXDK)
+     pthread_detach(pthread_self());
++#endif
+     long long last_keepalive = mono_ms();
+     /* Hold the connection open until either:
+      *   - the client disconnects (recv returns 0/error)
+@@ -762,6 +781,7 @@
+     sse_conn_t **pp = &c->owner->sse_head;
+     while (*pp && *pp != c) pp = &(*pp)->next;
+     if (*pp) *pp = c->next;
++    pthread_cond_signal(&c->owner->sse_drained);
+     pthread_mutex_unlock(&c->owner->sse_mu);
+     free(c->sub_id);
+     free(c);
+@@ -771,6 +791,17 @@
+ /* ====================================================================== */
+ /* Connection handling                                                      */
+ /* ====================================================================== */
++
++static int start_sse_holder(sse_conn_t *c) {
++#if defined(NXDK)
++    pthread_t thread;
++    int status = pthread_create(&thread, NULL, sse_holder_main, c);
++    if (status == 0) CloseHandle(thread);
++    return status;
++#else
++    return pthread_create(&c->thread, NULL, sse_holder_main, c);
++#endif
++}
+ 
+ /* Send a tiny error reply (text/plain) and close. */
+ static void reply_error(int fd, int status, const char *reason,
+@@ -1077,7 +1108,7 @@
+     pthread_cond_signal(&impl->read_cv);
+     pthread_mutex_unlock(&impl->slot_mu);
+ 
+-    if (pthread_create(&c->thread, NULL, sse_holder_main, c) != 0) {
++    if (start_sse_holder(c) != 0) {
+         unlink_conn(impl, c);
+         inject_cancel(impl, c->sub_id);
+         free(c->sub_id); free(c);
+@@ -1355,7 +1386,7 @@
+     impl->sse_head = c;
+     pthread_mutex_unlock(&impl->sse_mu);
+ 
+-    if (pthread_create(&c->thread, NULL, sse_holder_main, c) != 0) {
++    if (start_sse_holder(c) != 0) {
+         pthread_mutex_lock(&impl->sse_mu);
+         impl->sse_head = c->next;
+         pthread_mutex_unlock(&impl->sse_mu);
+@@ -1373,9 +1404,16 @@
+  * Header present + matches one entry of the comma-separated list →
+  * accept. Otherwise 403. Returns 1 to proceed, 0 if 403 was sent. */
+ static int check_origin(http_impl_t *impl, int fd, const http_request_t *req) {
+-    if (!impl->allowed_origins || !*impl->allowed_origins) return 1;
+     const char *origin = http_header_get(req, "Origin");
+     if (!origin) return 1;
++    if (!impl->allowed_origins || !*impl->allowed_origins) {
++#if defined(NXDK)
++        reply_error(fd, 403, "Forbidden", "Origin not in allow-list\n");
++        return 0;
++#else
++        return 1;
++#endif
++    }
+     size_t olen = strlen(origin);
+     const char *p = impl->allowed_origins;
+     while (*p) {
+@@ -1755,8 +1793,7 @@
+     pthread_mutex_lock(&impl->session_mu);
+     int needs_mint = impl->req_is_init && impl->session_id[0] == '\0';
+     if (needs_mint) {
+-        mint_session_id(impl->session_id);
+-        impl->resp_was_minted = 1;
++        impl->resp_was_minted = mint_session_id(impl->session_id) == 0;
+     }
+     pthread_mutex_unlock(&impl->session_mu);
+ 
+@@ -1819,18 +1856,10 @@
+             shutdown(c->fd, SHUT_RDWR);
+             c = c->next;
+         }
++        /* Detached holders unlink themselves before releasing the transport. */
++        while (impl->sse_head)
++            pthread_cond_wait(&impl->sse_drained, &impl->sse_mu);
+         pthread_mutex_unlock(&impl->sse_mu);
+-        /* SSE holders are detached; they'll free themselves once they
+-         * notice shutting_down. We do NOT join them — they'd race with
+-         * the impl free. Instead, spin briefly. */
+-        for (int i = 0; i < 50; i++) {
+-            pthread_mutex_lock(&impl->sse_mu);
+-            int empty = impl->sse_head == NULL;
+-            pthread_mutex_unlock(&impl->sse_mu);
+-            if (empty) break;
+-            struct timespec ts = { 0, 1000000 };  /* 1ms */
+-            nanosleep(&ts, NULL);
+-        }
+         free(impl->req_body);
+         free(impl->resp_body);
+         free(impl->abandoned_id);
+@@ -1846,6 +1875,7 @@
+         pthread_mutex_destroy(&impl->slot_mu);
+         pthread_mutex_destroy(&impl->session_mu);
+         pthread_mutex_destroy(&impl->sse_mu);
++        pthread_cond_destroy(&impl->sse_drained);
+         pthread_cond_destroy(&impl->read_cv);
+         pthread_cond_destroy(&impl->write_cv);
+         free(impl);
+@@ -1859,8 +1889,14 @@
+ 
+ cmcp_transport_t *cmcp_transport_http_listen(const char *host,
+                                               unsigned short port) {
++#if !defined(NXDK)
+     pthread_once(&wake_init_once, wake_init);
+-
++#endif
++
++    #if defined(NXDK)
++    unsigned char entropy_probe;
++    if (getentropy(&entropy_probe, sizeof entropy_probe) != 0) return NULL;
++    #endif
+     struct addrinfo hints;
+     memset(&hints, 0, sizeof hints);
+     hints.ai_family   = AF_UNSPEC;
+@@ -1912,6 +1948,7 @@
+     pthread_mutex_init(&impl->slot_mu, NULL);
+     pthread_mutex_init(&impl->session_mu, NULL);
+     pthread_mutex_init(&impl->sse_mu, NULL);
++    pthread_cond_init(&impl->sse_drained, NULL);
+     pthread_cond_init(&impl->read_cv, NULL);
+     pthread_cond_init(&impl->write_cv, NULL);
+ 
+@@ -1930,6 +1967,7 @@
+      * legitimate, supported deployment — refusing it would be the
+      * transport enforcing host policy. The warning surfaces the
+      * misconfiguration without dictating one. (Verdict: council, 2026-06-01.) */
++#if !defined(NXDK)
+     if (!impl->allowed_origins && !bound_addr_is_loopback(fd)) {
+         fprintf(stderr,
+             "cmcp_transport_http_listen: bound a non-loopback address with no "
+@@ -1938,6 +1976,8 @@
+             "CMCP_HTTP_ALLOWED_ORIGINS, or bind 127.0.0.1, or front it with a "
+             "reverse proxy.\n");
+     }
++
++#endif
+ 
+     /* Snapshot the per-connection read-budget knobs (Tier 6 axis 6.5.1).
+      * Idle: per-recv timeout — slowloris defense. Deadline: cumulative
+@@ -2013,6 +2053,7 @@
+         pthread_mutex_destroy(&impl->slot_mu);
+         pthread_mutex_destroy(&impl->session_mu);
+         pthread_mutex_destroy(&impl->sse_mu);
++        pthread_cond_destroy(&impl->sse_drained);
+         pthread_cond_destroy(&impl->read_cv);
+         pthread_cond_destroy(&impl->write_cv);
+         goto fail;
