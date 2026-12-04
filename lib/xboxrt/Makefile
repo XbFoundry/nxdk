@@ -32,6 +32,10 @@ XBOXRT_SRCS := \
 
 XBOXRT_OBJS = $(addsuffix .obj, $(basename $(XBOXRT_SRCS)))
 
+# Keep runtime code independent of the application's C++ exception mode.
+XBOXRT_NO_EXCEPTIONS_OBJS = $(patsubst %.cpp,%.obj,$(filter-out %/exception_ptr.cpp,$(filter %.cpp,$(XBOXRT_SRCS))))
+$(XBOXRT_NO_EXCEPTIONS_OBJS): private NXDK_CXXFLAGS += -fno-exceptions -fno-cxx-exceptions
+
 # This file needs to be always built with -fno-rtti because it contains the
 # type_info class. If the parameter is missing, clang will generate an invalid
 # reference from type_info to its own vftable.

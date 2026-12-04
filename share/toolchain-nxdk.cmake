@@ -44,11 +44,15 @@ set(CMAKE_C_STANDARD_INCLUDE_DIRECTORIES
 )
 
 set(CMAKE_CXX_COMPILER "${NXDK_DIR}/bin/${TOOLCHAIN_PREFIX}-cxx")
+if(NOT DEFINED XBDK_CXX_EXCEPTIONS)
+    option(XBDK_CXX_EXCEPTIONS "Enable C++ exception handling on Xbox" ON)
+endif()
 if(XBDK_CXX_EXCEPTIONS)
     set(_xbdk_libcxx "libc++-exceptions.lib")
-    string(APPEND CMAKE_CXX_FLAGS_INIT " -fexceptions -fcxx-exceptions")
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-fexceptions;-fcxx-exceptions>")
 else()
     set(_xbdk_libcxx "libc++.lib")
+    add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions;-fno-cxx-exceptions>")
 endif()
 set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_C_STANDARD_LIBRARIES} ${NXDK_DIR}/lib/${_xbdk_libcxx}")
 string(CONCAT CMAKE_CXX_LINK_EXECUTABLE

@@ -4,6 +4,12 @@
 
 # SPDX-FileCopyrightText: 2021-2024 Stefan Schmidt
 
+if [ "${NXDK_CXX_EXCEPTIONS-y}" = y ]; then
+    set -- -fexceptions -fcxx-exceptions "$@"
+else
+    set -- -fno-exceptions -fno-cxx-exceptions "$@"
+fi
+
 clang \
     -target i386-pc-win32 \
     -march=pentium3 \
@@ -22,5 +28,4 @@ clang \
     -DNXDK \
     -D__STDC__=1 \
     -U__STDC_NO_THREADS__ \
-    -fno-exceptions \
     "$@"
