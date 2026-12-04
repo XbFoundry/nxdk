@@ -18,7 +18,7 @@
 +LIBCXX_OBJS = $(LIBCXX_SRCS:.cpp=.obj)
 +LIBCXX_EH_OBJS = $(LIBCXX_SRCS:.cpp=.eh.obj)
  
-+$(LIBCXX_OBJS): private NXDK_CXXFLAGS += -fno-exceptions -fno-cxx-exceptions
++$(LIBCXX_OBJS): NXDK_CXXFLAGS += -fno-exceptions -fno-cxx-exceptions
 +
  $(NXDK_DIR)/lib/libc++.lib: $(LIBCXX_OBJS)
  
