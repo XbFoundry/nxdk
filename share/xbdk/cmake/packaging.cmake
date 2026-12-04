@@ -18,13 +18,14 @@ function(_xbdk_host_tool target make_target output)
             --unset=MAKEFLAGS --unset=MFLAGS --unset=CMAKE_TOOLCHAIN_FILE
             "PATH=${_xbdk_host_path}" ${msystem} "${_xbdk_host_make}" NXDK_DIR=. NXDK_ONLY=y "${make_target}"
         WORKING_DIRECTORY "${NXDK_DIR}"
+        DEPENDS ${ARGN}
         COMMENT "Building the XBDK host tool ${make_target}"
         VERBATIM)
     add_custom_target("${target}" DEPENDS "${output}" COMMENT "Prepare ${make_target} for XBDK packaging")
 endfunction()
 
 # Register an XBE output derived from an Xbox executable target.
-function(_xbdk_xbe_output executable title output)
+function(_xbdk_xbe_output executable title title_id output)
     if(NOT TARGET "${executable}")
         message(FATAL_ERROR "XBDK packaging requires an executable TARGET.")
     endif()
@@ -36,21 +37,30 @@ function(_xbdk_xbe_output executable title output)
         set(title "${executable}")
     endif()
 
-    _xbdk_host_tool(_xbdk_build_cxbe cxbe "${_XBDK_CXBE}")
+    file(GLOB cxbe_sources CONFIGURE_DEPENDS "${NXDK_DIR}/tools/cxbe/*.cpp"
+        "${NXDK_DIR}/tools/cxbe/*.h" "${NXDK_DIR}/tools/cxbe/*.inc" "${NXDK_DIR}/tools/cxbe/Makefile")
+    _xbdk_host_tool(_xbdk_build_cxbe cxbe "${_XBDK_CXBE}" ${cxbe_sources})
     cmake_path(GET output PARENT_PATH directory)
+    # Make needs a file dependency to notice changes to packaging arguments.
+    string(SHA256 output_key "${output}")
+    set(title_id_file "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${output_key}.title-id")
+    file(GENERATE OUTPUT "${title_id_file}" CONTENT "${title_id}\n")
     add_custom_command(OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${directory}"
         COMMAND "${CMAKE_COMMAND}" -E env "PATH=${_xbdk_host_path}" "${_XBDK_CXBE}"
-            "-OUT:${output}.tmp" "-TITLE:${title}" "$<TARGET_FILE:${executable}>"
+            "-OUT:${output}.tmp" "-TITLE:${title}" "-TITLEID:${title_id}" "$<TARGET_FILE:${executable}>"
         COMMAND "${CMAKE_COMMAND}" -E rename "${output}.tmp" "${output}"
-        DEPENDS "${executable}" "${_XBDK_CXBE}"
+        DEPENDS "${executable}" "${_XBDK_CXBE}" "${title_id_file}"
         COMMENT "Packaging ${executable} as an XBE"
         VERBATIM)
 endfunction()
 
-# Add a build target that converts an Xbox executable into an XBE.
+# Add an XBE packaging target with the given TITLE_ID in its certificate.
 function(xbdk_add_xbe name)
-    cmake_parse_arguments(PARSE_ARGV 1 xbe "ALL" "TARGET;TITLE;OUTPUT" "")
+    cmake_parse_arguments(PARSE_ARGV 1 xbe "ALL" "TARGET;TITLE;TITLE_ID;OUTPUT" "")
+    if(NOT DEFINED xbe_TITLE_ID OR xbe_TITLE_ID STREQUAL "")
+        message(FATAL_ERROR "xbdk_add_xbe(${name}) requires TITLE_ID.")
+    endif()
     if(xbe_UNPARSED_ARGUMENTS OR xbe_KEYWORDS_MISSING_VALUES)
         message(FATAL_ERROR "Invalid arguments to xbdk_add_xbe(${name}).")
     endif()
@@ -60,7 +70,7 @@ function(xbdk_add_xbe name)
     endif()
     cmake_path(ABSOLUTE_PATH output BASE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}" NORMALIZE)
 
-    _xbdk_xbe_output("${xbe_TARGET}" "${xbe_TITLE}" "${output}")
+    _xbdk_xbe_output("${xbe_TARGET}" "${xbe_TITLE}" "${xbe_TITLE_ID}" "${output}")
     set(all)
     if(xbe_ALL)
         set(all ALL)
@@ -69,9 +79,12 @@ function(xbdk_add_xbe name)
     add_dependencies("${name}" _xbdk_build_cxbe)
 endfunction()
 
-# Add a build target that packages default.xbe and staged assets into an Xbox ISO.
+# Add an ISO packaging target using TITLE_ID for the staged default.xbe.
 function(xbdk_add_iso name)
-    cmake_parse_arguments(PARSE_ARGV 1 iso "ALL" "TARGET;TITLE;OUTPUT;STAGING_DIR" "DEPENDS")
+    cmake_parse_arguments(PARSE_ARGV 1 iso "ALL" "TARGET;TITLE;TITLE_ID;OUTPUT;STAGING_DIR" "DEPENDS")
+    if(NOT DEFINED iso_TITLE_ID OR iso_TITLE_ID STREQUAL "")
+        message(FATAL_ERROR "xbdk_add_iso(${name}) requires TITLE_ID.")
+    endif()
     if(iso_UNPARSED_ARGUMENTS OR iso_KEYWORDS_MISSING_VALUES)
         message(FATAL_ERROR "Invalid arguments to xbdk_add_iso(${name}).")
     endif()
@@ -93,7 +106,7 @@ function(xbdk_add_iso name)
     # Staging targets can recreate the disc directory. Keep the launcher
     # outside it and restore the disc copy after those targets finish.
     set(xbe "${output}.xbdk-xbe")
-    _xbdk_xbe_output("${iso_TARGET}" "${iso_TITLE}" "${xbe}")
+    _xbdk_xbe_output("${iso_TARGET}" "${iso_TITLE}" "${iso_TITLE_ID}" "${xbe}")
     _xbdk_host_tool(_xbdk_build_extract_xiso extract-xiso "${_XBDK_EXTRACT_XISO}")
     cmake_path(GET output PARENT_PATH directory)
     cmake_path(GET output FILENAME filename)

@@ -9,7 +9,45 @@
 #include "Exe.h"
 #include "Xbe.h"
 
+#include <algorithm>
+#include <iterator>
+#include <stdlib.h>
 #include <string.h>
+
+namespace
+{
+constexpr uint32 officialTitleIds[] = {
+#include "official-title-ids.inc"
+};
+
+constexpr uint32 homebrewTitleIds[] = {
+#include "homebrew-title-ids.inc"
+};
+
+// Parse the certificate ID and report which catalog owns an occupied value.
+const char *ParseTitleId(const char *value, uint32 &titleId)
+{
+    if(value[0] == '\0')
+        return "TITLEID is required";
+
+    const char *digits = value;
+    if(value[0] == '0' && (value[1] == 'x' || value[1] == 'X'))
+        digits += 2;
+    if(strspn(digits, "0123456789abcdefABCDEF") != 8 || digits[8] != '\0')
+        return "TITLEID must contain eight hexadecimal digits (optionally prefixed with 0x)";
+
+    titleId = static_cast<uint32>(strtoul(digits, nullptr, 16));
+    if(titleId == 0)
+        return "TITLEID 00000000 is reserved";
+    if(std::find(std::begin(officialTitleIds), std::end(officialTitleIds), titleId) !=
+       std::end(officialTitleIds))
+        return "TITLEID is already used by an official Xbox title";
+    if(std::find(std::begin(homebrewTitleIds), std::end(homebrewTitleIds), titleId) !=
+       std::end(homebrewTitleIds))
+        return "TITLEID is already used by Xbox homebrew";
+    return nullptr;
+}
+} // namespace
 
 // program entry point
 int main(int argc, char *argv[])
@@ -19,10 +57,12 @@ int main(int argc, char *argv[])
     char szXbeFilename[OPTION_LEN + 1] = { 0 };
     char szDumpFilename[OPTION_LEN + 1] = { 0 };
     char szXbeTitle[OPTION_LEN + 1] = "Untitled";
+    char szTitleId[OPTION_LEN + 1] = { 0 };
     char szMode[OPTION_LEN + 1] = "retail";
     char szLogo[OPTION_LEN + 1] = "";
     char szDebugPath[OPTION_LEN + 1] = "";
     bool bRetail;
+    uint32 titleId = 0;
 
     const char *program = argv[0];
     const char *program_desc = "CXBE EXE to XBE (win32 to Xbox) Relinker (Version: " VERSION ")";
@@ -30,7 +70,8 @@ int main(int argc, char *argv[])
         { szExeFilename, NULL, "exefile" },         { szXbeFilename, "OUT", "filename" },
         { szDumpFilename, "DUMPINFO", "filename" }, { szXbeTitle, "TITLE", "title" },
         { szMode, "MODE", "{debug|retail}" },       { szLogo, "LOGO", "filename" },
-        { szDebugPath, "DEBUGPATH", "path" },       { NULL }
+        { szDebugPath, "DEBUGPATH", "path" },       { szTitleId, "TITLEID", "hexadecimal ID (required)" },
+        { NULL }
     };
 
     if(ParseOptions(argv, argc, options, szErrorMessage))
@@ -59,6 +100,12 @@ int main(int argc, char *argv[])
     {
         ShowUsage(program, program_desc, options);
         return 1;
+    }
+
+    if(const char *titleIdError = ParseTitleId(szTitleId, titleId))
+    {
+        snprintf(szErrorMessage, ERROR_LEN, "%s (supplied: %.32s)", titleIdError, szTitleId);
+        goto cleanup;
     }
 
     // if we don't have an Xbe filename, generate one from szExeFilename
@@ -90,7 +137,7 @@ int main(int argc, char *argv[])
             LogoPtr = &logo;
         }
 
-        Xbe *XbeFile = new Xbe(ExeFile, szXbeTitle, bRetail, LogoPtr, szDebugPath);
+        Xbe *XbeFile = new Xbe(ExeFile, szXbeTitle, titleId, bRetail, LogoPtr, szDebugPath);
 
         if(XbeFile->GetError() != 0)
         {
@@ -135,7 +182,7 @@ cleanup:
         ShowUsage(program, program_desc, options);
 
         printf("\n");
-        printf(" *  Error : %s\n", szErrorMessage);
+        fprintf(stderr, " *  Error : %s\n", szErrorMessage);
 
         return 1;
     }

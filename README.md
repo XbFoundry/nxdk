@@ -156,8 +156,11 @@ xbdk-pacman -R sdl_ttf
 Run `xbdk-activate` in each Bash session where you build for Xbox and again
 after upgrading the SDK. It prepares a writable workspace for the installed
 SDK version and sets `NXDK_DIR`. A project can include
-`$(NXDK_DIR)/Makefile` and build with `make`. ISO builds compile extract-xiso
-on the host from the SDK's pinned sources.
+`$(NXDK_DIR)/Makefile` and build with `make`. Set `XBE_TITLE_ID` in the
+project's Makefile or pass it on the command line, for example
+`make XBE_TITLE_ID=0x58424B31`. Choose your own stable eight-digit hexadecimal
+ID. Packaging rejects zero and [known title IDs](tools/cxbe/title-ids.md).
+ISO builds compile extract-xiso on the host from the SDK's pinned sources.
 
 The installer configures the public `xbox-packages` release by default.
 Use `--repository` to select a different HTTPS mirror or local snapshot,

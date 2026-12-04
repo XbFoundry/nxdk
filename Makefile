@@ -38,6 +38,7 @@ endif
 
 TARGET       = $(OUTPUT_DIR)/default.xbe
 CXBE         = $(NXDK_DIR)/tools/cxbe/cxbe
+CXBE_SOURCES = $(wildcard $(NXDK_DIR)/tools/cxbe/*.cpp $(NXDK_DIR)/tools/cxbe/*.h $(NXDK_DIR)/tools/cxbe/*.inc)
 VP20COMPILER = $(NXDK_DIR)/tools/vp20compiler/vp20compiler
 FP20COMPILER = $(NXDK_DIR)/tools/fp20compiler/fp20compiler
 EXTRACT_XISO = $(NXDK_DIR)/tools/extract-xiso/build/extract-xiso
@@ -113,9 +114,16 @@ endif
 DEPS := $(filter %.c.d, $(SRCS:.c=.c.d))
 DEPS += $(filter %.cpp.d, $(SRCS:.cpp=.cpp.d))
 
-$(OUTPUT_DIR)/default.xbe: main.exe $(OUTPUT_DIR) $(CXBE)
+# The certificate has to be rewritten when only the configured title ID changes.
+.PHONY: check-xbe-title-id
+.xbe-title-id: check-xbe-title-id
+	$(VE)if [ ! -f '$@' ] || [ "$$(cat '$@')" != "$(XBE_TITLE_ID)" ]; then \
+	    printf '%s\n' "$(XBE_TITLE_ID)" > '$@'; \
+	fi
+
+$(OUTPUT_DIR)/default.xbe: main.exe $(OUTPUT_DIR) $(CXBE) .xbe-title-id
 	@echo "[ CXBE     ] $@"
-	$(VE)$(CXBE) -OUT:$@ -TITLE:$(XBE_TITLE) $< $(QUIET)
+	$(VE)$(CXBE) -OUT:$@ -TITLE:$(XBE_TITLE) "-TITLEID:$(XBE_TITLE_ID)" $< $(QUIET)
 
 $(OUTPUT_DIR):
 	@mkdir -p $(OUTPUT_DIR);
@@ -169,7 +177,7 @@ tools: $(TOOLS)
 .PHONY: tools $(TOOLS)
 
 cxbe: $(CXBE)
-$(CXBE):
+$(CXBE): $(CXBE_SOURCES) $(NXDK_DIR)/tools/cxbe/Makefile
 	@echo "[ BUILD    ] $@"
 	$(VE)$(MAKE) -C $(NXDK_DIR)/tools/cxbe $(QUIET)
 
@@ -194,7 +202,7 @@ $(EXTRACT_XISO):
 .PHONY: clean
 clean: $(CLEANRULES)
 	$(VE)rm -f $(TARGET) \
-	           main.exe main.exe.manifest main.lib \
+	           main.exe main.exe.manifest main.lib .xbe-title-id \
 	           $(OBJS) $(SHADER_OBJS) $(DEPS) \
 	           $(GEN_XISO)
 

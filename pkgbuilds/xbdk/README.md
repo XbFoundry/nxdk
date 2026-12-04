@@ -57,14 +57,22 @@ adds static archives as link dependencies.
 Create a packaging target after defining and linking the executable:
 
 ~~~cmake
-xbdk_add_xbe(game_xbe TARGET game TITLE "Game" OUTPUT game.xbe)
-xbdk_add_iso(game_iso TARGET game TITLE "Game" OUTPUT game.iso)
+xbdk_add_xbe(game_xbe TARGET game TITLE "Game" TITLE_ID 0x58424B31 OUTPUT game.xbe)
+xbdk_add_iso(game_iso TARGET game TITLE "Game" TITLE_ID 0x58424B31 OUTPUT game.iso)
 ~~~
 
 Run `cmake --build cmake-build-xbox --target game_iso` to build the
 executable and package an ISO containing `default.xbe`. Use `ALL` to
 include a packaging target in the default build. Relative output paths
 are based on the calling directory's CMake build directory.
+
+Both helpers require a `TITLE_ID`. Use your project's own stable ID of eight
+hexadecimal digits. The optional `0x` prefix and both letter cases are accepted.
+`cxbe` rejects zero and IDs in XBDK's separate official Xbox and homebrew
+[catalogs](../../tools/cxbe/title-ids.md). The catalogs cover their documented
+sources, and homebrew releases outside those sources can still share an ID.
+The original Xbox uses this ID for the save directory. Keep the same ID across
+your project's XBE and ISO builds and subsequent releases.
 
 To add assets, set `STAGING_DIR` to the directory containing the disc's
 files. List staged asset files under `DEPENDS` to repack the ISO when they

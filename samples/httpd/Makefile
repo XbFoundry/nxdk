@@ -1,4 +1,5 @@
 XBE_TITLE = nxdk\ sample\ -\ httpd
+XBE_TITLE_ID = 0x58424405
 GEN_XISO = $(XBE_TITLE).iso
 SRCS = $(CURDIR)/main.c $(CURDIR)/httpserver.c
 NXDK_DIR ?= $(CURDIR)/../..
