@@ -31,9 +31,9 @@ static size_t BasenameOffset(const std::string &path)
     return sep_offset + 1;
 }
 
-// construct via Exe file object
-Xbe::Xbe(class Exe *x_Exe, const char *x_szTitle, bool x_bRetail, const std::vector<uint08> *logo,
-         const char *x_szDebugPath)
+// Construct the Xbox image and write the caller's title metadata into its certificate.
+Xbe::Xbe(class Exe *x_Exe, const char *x_szTitle, uint32 titleId, bool x_bRetail,
+         const std::vector<uint08> *logo, const char *x_szDebugPath)
 {
     ConstructorInit();
 
@@ -271,8 +271,7 @@ Xbe::Xbe(class Exe *x_Exe, const char *x_szTitle, bool x_bRetail, const std::vec
 
             m_Certificate.dwTimeDate = CurrentTime;
 
-            // TODO: generate in the form CX-9999
-            m_Certificate.dwTitleId = 0xFFFF0002;
+            m_Certificate.dwTitleId = titleId;
 
             // title name
             memset(m_Certificate.wszTitleName, 0, sizeof(m_Certificate.wszTitleName));

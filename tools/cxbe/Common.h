@@ -14,6 +14,7 @@ struct Option
     char *value;
     const char *key;
     const char *desc;
+    bool *provided;
 };
 
 int ParseOptions(char *argv[], int argc, const Option *options, char *szErrorMessage);

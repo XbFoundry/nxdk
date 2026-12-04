@@ -25,8 +25,8 @@ typedef struct XBE_IMAGE_IMPORT_DESCRIPTOR
 class Xbe : public Error
 {
   public:
-    // construct via Exe file object
-    Xbe(class Exe *x_Exe, const char *x_szTitle, bool x_bRetail,
+    // Construct from a PE file and the title metadata for the XBE certificate.
+    Xbe(class Exe *x_Exe, const char *x_szTitle, uint32 titleId, bool x_bRetail,
         const std::vector<uint08> *logo = nullptr, const char *x_szDebugPath = nullptr);
 
     // deconstructor
