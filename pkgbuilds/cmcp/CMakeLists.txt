@@ -20,10 +20,14 @@ set(cmcp_sources
 list(TRANSFORM cmcp_sources PREPEND "${CMCP_SOURCE_DIR}/src/")
 list(TRANSFORM cmcp_sources APPEND ".c")
 
-add_library(cmcp STATIC ${cmcp_sources})
+add_library(cmcp STATIC xbox-json-number.c ${cmcp_sources})
+target_compile_definitions(cmcp PRIVATE
+    xbox_json_read_number=cmcp_xbox_json_read_number
+    xbox_json_write_number=cmcp_xbox_json_write_number)
 target_compile_features(cmcp PRIVATE c_std_11)
 target_compile_definitions(cmcp PRIVATE PCRE2_STATIC strcasecmp=_stricmp strncasecmp=_strnicmp)
 target_include_directories(cmcp PRIVATE "${CMCP_SOURCE_DIR}/include" "${CMAKE_CURRENT_BINARY_DIR}/compat")
+target_include_directories(cmcp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${YYJSON_SOURCE_DIR}/src")
 target_link_libraries(cmcp PRIVATE lwIP::lwIP pcre2-posix-static pcre2-8-static)
 
 # Archive the private regex implementation into the installed library.

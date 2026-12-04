@@ -1,3 +1,49 @@
+--- a/src/json.c
++++ b/src/json.c
+@@ -7,6 +7,12 @@
+ #include <math.h>
+ #include <pthread.h>
+ #include "cmcp_json.h"
++#if defined(NXDK)
++#include "xbox-json-number.h"
++#define read_json_number cmcp_xbox_json_read_number
++#else
++#define read_json_number strtod
++#endif
+ 
+ /* ===========================================================================
+  * Parser DoS caps (Tier 6 axis 6.5.3)
+@@ -661,7 +667,7 @@
+ 
+     if (is_float) {
+         char *end;
+-        double d = strtod(tmp, &end);
++        double d = read_json_number(tmp, &end);
+         if (end == tmp) return NULL;
+         return cmcp_json_new_double(d);
+     } else {
+@@ -676,7 +682,7 @@
+              * double behaviour of the JS/TS reference SDK. The magnitude is
+              * preserved approximately; callers reading it as an int still
+              * see a defined CMCP_JSON_DOUBLE rather than a bogus clamp. */
+-            double d = strtod(tmp, &end);
++            double d = read_json_number(tmp, &end);
+             return cmcp_json_new_double(d);
+         }
+         return cmcp_json_new_int(i);
+@@ -938,7 +944,12 @@
+             /* JSON has no NaN/Inf — emit null per common convention. */
+             return emit_raw(e, "null", 4);
+         }
++#if defined(NXDK)
++        n = cmcp_xbox_json_write_number(v->d, tmp, sizeof tmp);
++#else
+         n = snprintf(tmp, sizeof tmp, "%.17g", v->d);
++#endif
++        if (n < 0) return -1;
+         return emit_raw(e, tmp, (size_t)n);
+     }
+     case CMCP_JSON_STRING:
 --- a/src/server.c
 +++ b/src/server.c
 @@ -21,7 +21,11 @@
@@ -59,6 +105,30 @@
  #include <stdlib.h>
  #include <string.h>
  
+--- a/src/xheader.c
++++ b/src/xheader.c
+@@ -6,6 +6,9 @@
+ #include "schema_walk.h"
+ 
+ #include <math.h>
++#if defined(NXDK)
++#include "xbox-json-number.h"
++#endif
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -114,7 +117,11 @@
+     double want = v->type == CMCP_JSON_INT ? (double)v->i : v->d;
+     if (fabs(want) > (double)SAFE_INT_MAX) return 0;
+     char *end = NULL;
++#if defined(NXDK)
++    double got = cmcp_xbox_json_read_number(text, &end);
++#else
+     double got = strtod(text, &end);
++#endif
+     return end != text && *end == '\0' && got == want;
+ }
+ 
 --- a/include/cmcp_transport.h
 +++ b/include/cmcp_transport.h
 @@ -123,6 +123,7 @@
@@ -107,7 +177,7 @@
  /* Negotiated peer state                                                   */
 --- a/src/transport_http.c
 +++ b/src/transport_http.c
-@@ -44,14 +44,24 @@
+@@ -44,14 +44,27 @@
  #include "cmcp_transport.h"
  #include "http_modern.h"
  
@@ -116,6 +186,8 @@
 +#include <lwip/netdb.h>
 +#include <lwip/sockets.h>
 +#include <nxdk/entropy.h>
++#include "xbox-json-number.h"
++#define read_config_number cmcp_xbox_json_read_number
 +#else
  #include <arpa/inet.h>
 -#include <errno.h>
@@ -127,6 +199,7 @@
 +#include <sys/socket.h>
 +#include <sys/types.h>
 +#include <unistd.h>
++#define read_config_number strtod
 +#endif
 +#include <errno.h>
  #include <pthread.h>
@@ -134,7 +207,7 @@
  #include <stdatomic.h>
  #include <stdint.h>
  #include <stdio.h>
-@@ -62,7 +72,7 @@
+@@ -62,7 +75,7 @@
   * raise SIGPIPE in the host process: Linux takes MSG_NOSIGNAL per send,
   * macOS takes SO_NOSIGPIPE per socket. Neither changes the process's
   * signal disposition, which a library must leave alone. */
@@ -143,7 +216,7 @@
  #define CMCP_SEND_FLAGS MSG_NOSIGNAL
  #else
  #define CMCP_SEND_FLAGS 0
-@@ -79,7 +89,9 @@
+@@ -79,7 +92,9 @@
  
  /* socket() with close-on-exec: atomic where SOCK_CLOEXEC exists. */
  static int socket_cloexec(int family, int type, int proto) {
@@ -154,7 +227,7 @@
      return socket(family, type | SOCK_CLOEXEC, proto);
  #else
      int fd = socket(family, type, proto);
-@@ -89,10 +101,7 @@
+@@ -89,10 +104,7 @@
  #endif
  }
  #include <strings.h>
@@ -165,7 +238,7 @@
  
  /* ====================================================================== */
  /* Constants & limits                                                       */
-@@ -410,8 +419,11 @@
+@@ -410,8 +422,11 @@
  /* 16 random hex pairs joined with hyphens, UUID-shaped without claiming
   * to be a real RFC 4122 UUID. Reads from /dev/urandom; falls back to a
   * time-based scramble. */
@@ -178,7 +251,7 @@
      int got = 0;
      int fd = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
      if (fd >= 0) {
-@@ -436,6 +448,7 @@
+@@ -436,6 +451,7 @@
              raw[i] = (unsigned char)(mix >> 56);
          }
      }
@@ -186,7 +259,7 @@
      /* RFC 4122-ish version 4 marker, just so the id "looks right." */
      raw[6] = (unsigned char)((raw[6] & 0x0F) | 0x40);
      raw[8] = (unsigned char)((raw[8] & 0x3F) | 0x80);
-@@ -445,6 +458,7 @@
+@@ -445,6 +461,7 @@
          raw[4], raw[5], raw[6], raw[7],
          raw[8], raw[9], raw[10], raw[11],
          raw[12], raw[13], raw[14], raw[15]);
@@ -194,7 +267,7 @@
  }
  
  /* Is the address currently bound to `fd` a loopback address? Used only
-@@ -558,6 +572,7 @@
+@@ -558,6 +575,7 @@
       * receiving live events at exactly the right point. */
      pthread_mutex_t    sse_mu;
      sse_conn_t        *sse_head;
@@ -202,7 +275,7 @@
  
      /* Event ring for Last-Event-Id resumption. Per-session monotonic
       * seq counter; the ring records the last `event_ring_capacity`
-@@ -612,6 +627,7 @@
+@@ -612,6 +630,7 @@
  /* ====================================================================== */
  
  /* SIGUSR2 handler — needs to install only once per process. */
@@ -210,7 +283,7 @@
  static pthread_once_t   wake_init_once = PTHREAD_ONCE_INIT;
  static void wake_handler(int s) { (void)s; }
  static void wake_init(void) {
-@@ -622,6 +638,7 @@
+@@ -622,6 +641,7 @@
      sigemptyset(&sa.sa_mask);
      sigaction(CMCP_HTTP_WAKE_SIGNAL, &sa, NULL);
  }
@@ -218,7 +291,7 @@
  
  /* ---------------------------------------------------------------- */
  /* MCP 2026-07-28 helpers: ids, slot injection, cancellation          */
-@@ -723,7 +740,9 @@
+@@ -723,7 +743,9 @@
       * holder that exits + frees `c` before the acceptor's detach call
       * runs (TSan-correctly flagged the UAF on c->thread). Self-detach
       * eliminates the race — we own the lifetime decision. */
@@ -228,7 +301,7 @@
      long long last_keepalive = mono_ms();
      /* Hold the connection open until either:
       *   - the client disconnects (recv returns 0/error)
-@@ -762,6 +781,7 @@
+@@ -762,6 +784,7 @@
      sse_conn_t **pp = &c->owner->sse_head;
      while (*pp && *pp != c) pp = &(*pp)->next;
      if (*pp) *pp = c->next;
@@ -236,7 +309,7 @@
      pthread_mutex_unlock(&c->owner->sse_mu);
      free(c->sub_id);
      free(c);
-@@ -771,6 +791,17 @@
+@@ -771,6 +794,17 @@
  /* ====================================================================== */
  /* Connection handling                                                      */
  /* ====================================================================== */
@@ -254,7 +327,7 @@
  
  /* Send a tiny error reply (text/plain) and close. */
  static void reply_error(int fd, int status, const char *reason,
-@@ -1077,7 +1108,7 @@
+@@ -1077,7 +1111,7 @@
      pthread_cond_signal(&impl->read_cv);
      pthread_mutex_unlock(&impl->slot_mu);
  
@@ -263,7 +336,7 @@
          unlink_conn(impl, c);
          inject_cancel(impl, c->sub_id);
          free(c->sub_id); free(c);
-@@ -1355,7 +1386,7 @@
+@@ -1355,7 +1389,7 @@
      impl->sse_head = c;
      pthread_mutex_unlock(&impl->sse_mu);
  
@@ -272,7 +345,7 @@
          pthread_mutex_lock(&impl->sse_mu);
          impl->sse_head = c->next;
          pthread_mutex_unlock(&impl->sse_mu);
-@@ -1373,9 +1404,16 @@
+@@ -1373,9 +1407,16 @@
   * Header present + matches one entry of the comma-separated list →
   * accept. Otherwise 403. Returns 1 to proceed, 0 if 403 was sent. */
  static int check_origin(http_impl_t *impl, int fd, const http_request_t *req) {
@@ -290,7 +363,7 @@
      size_t olen = strlen(origin);
      const char *p = impl->allowed_origins;
      while (*p) {
-@@ -1755,8 +1793,7 @@
+@@ -1755,8 +1796,7 @@
      pthread_mutex_lock(&impl->session_mu);
      int needs_mint = impl->req_is_init && impl->session_id[0] == '\0';
      if (needs_mint) {
@@ -300,7 +373,7 @@
      }
      pthread_mutex_unlock(&impl->session_mu);
  
-@@ -1819,18 +1856,10 @@
+@@ -1819,18 +1859,10 @@
              shutdown(c->fd, SHUT_RDWR);
              c = c->next;
          }
@@ -322,7 +395,7 @@
          free(impl->req_body);
          free(impl->resp_body);
          free(impl->abandoned_id);
-@@ -1846,6 +1875,7 @@
+@@ -1846,6 +1878,7 @@
          pthread_mutex_destroy(&impl->slot_mu);
          pthread_mutex_destroy(&impl->session_mu);
          pthread_mutex_destroy(&impl->sse_mu);
@@ -330,7 +403,7 @@
          pthread_cond_destroy(&impl->read_cv);
          pthread_cond_destroy(&impl->write_cv);
          free(impl);
-@@ -1859,8 +1889,14 @@
+@@ -1859,8 +1892,14 @@
  
  cmcp_transport_t *cmcp_transport_http_listen(const char *host,
                                                unsigned short port) {
@@ -346,7 +419,7 @@
      struct addrinfo hints;
      memset(&hints, 0, sizeof hints);
      hints.ai_family   = AF_UNSPEC;
-@@ -1912,6 +1948,7 @@
+@@ -1912,6 +1951,7 @@
      pthread_mutex_init(&impl->slot_mu, NULL);
      pthread_mutex_init(&impl->session_mu, NULL);
      pthread_mutex_init(&impl->sse_mu, NULL);
@@ -354,7 +427,7 @@
      pthread_cond_init(&impl->read_cv, NULL);
      pthread_cond_init(&impl->write_cv, NULL);
  
-@@ -1930,6 +1967,7 @@
+@@ -1930,6 +1970,7 @@
       * legitimate, supported deployment — refusing it would be the
       * transport enforcing host policy. The warning surfaces the
       * misconfiguration without dictating one. (Verdict: council, 2026-06-01.) */
@@ -362,7 +435,7 @@
      if (!impl->allowed_origins && !bound_addr_is_loopback(fd)) {
          fprintf(stderr,
              "cmcp_transport_http_listen: bound a non-loopback address with no "
-@@ -1938,6 +1976,8 @@
+@@ -1938,6 +1979,8 @@
              "CMCP_HTTP_ALLOWED_ORIGINS, or bind 127.0.0.1, or front it with a "
              "reverse proxy.\n");
      }
@@ -371,7 +444,23 @@
  
      /* Snapshot the per-connection read-budget knobs (Tier 6 axis 6.5.1).
       * Idle: per-recv timeout — slowloris defense. Deadline: cumulative
-@@ -2013,6 +2053,7 @@
+@@ -1964,13 +2007,13 @@
+     impl->accept_rate = HTTP_ACCEPT_RATE_DEFAULT;
+     const char *ar = getenv("CMCP_HTTP_ACCEPT_RATE");
+     if (ar && *ar) {
+-        char *end; double v = strtod(ar, &end);
++        char *end; double v = read_config_number(ar, &end);
+         if (end != ar && *end == '\0') impl->accept_rate = v;
+     }
+     impl->accept_burst = HTTP_ACCEPT_BURST_DEFAULT;
+     const char *ab = getenv("CMCP_HTTP_ACCEPT_BURST");
+     if (ab && *ab) {
+-        char *end; double v = strtod(ab, &end);
++        char *end; double v = read_config_number(ab, &end);
+         if (end != ab && *end == '\0' && v > 0.0) impl->accept_burst = v;
+     }
+     /* accept_tokens / accept_last_refill are seeded by acceptor_main()
+@@ -2013,6 +2056,7 @@
          pthread_mutex_destroy(&impl->slot_mu);
          pthread_mutex_destroy(&impl->session_mu);
          pthread_mutex_destroy(&impl->sse_mu);

@@ -8,6 +8,7 @@
 #include <xboxkrnl/xboxkrnl.h>
 
 #include <stdatomic.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* Deterministic data for the isolated guest test. */
@@ -38,6 +39,17 @@ static int echo(const cmcp_json_t *arguments, void *user_data, cmcp_handler_ctx_
 
 int main(void)
 {
+    cmcp_json_t *number = cmcp_json_parse_cstr("1.25e-2");
+    char *encoded = number ? cmcp_json_emit(number) : NULL;
+    cmcp_json_t *decoded = encoded ? cmcp_json_parse_cstr(encoded) : NULL;
+    int matches = decoded && decoded->type == CMCP_JSON_DOUBLE && decoded->d == 0.0125;
+    cmcp_json_free(decoded);
+    cmcp_json_free(number);
+    free(encoded);
+    if (!matches) {
+        DbgPrint("CMCP_SMOKE_FAILURE number conversion\n");
+        return 1;
+    }
     const nx_net_parameters_t network = {.ipv4_mode = NX_NET_DHCP};
     if (nxSetEntropySource(test_entropy) || nxNetInit(&network) || !netif_default) {
         DbgPrint("CMCP_SMOKE_FAILURE networking\n");

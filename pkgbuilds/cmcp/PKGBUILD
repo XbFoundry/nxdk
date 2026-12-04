@@ -10,20 +10,27 @@ makedepends=('xbdk' 'clang' 'cmake' 'lld' 'llvm' 'ninja' 'patch')
 options=('staticlibs' '!strip' '!debug' '!lto' '!buildflags')
 
 _pcre2=10.49
+_yyjson=0.12.0
 source=(
     "cmcp-$pkgver.tar.gz::https://github.com/Simon-oid/cMCP/archive/refs/tags/v$pkgver.tar.gz"
     "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-$_pcre2/pcre2-$_pcre2.tar.gz"
     'xbox-server.patch'
     'xbox-threads.h'
+    "yyjson-$_yyjson.tar.gz::https://github.com/ibireme/yyjson/archive/refs/tags/$_yyjson.tar.gz"
+    'xbox-json-number.c'
+    'xbox-json-number.h'
     'CMakeLists.txt'
     'cMCPConfig.cmake'
 )
 sha256sums=(
     'aa72890ba33df5d7db8fb5774cfac0a03e2a763479830e14e53f697f684ca8c0'
     '929f0b20e62879252a15886b06c89f1edef61a363cbd5826fb041080a5e557ae'
-    '6fecff7a7e35626d8bd8e2a2d8b24489caa8106e6b874a2a12cea48c28a6e820'
+    '2e435b4763937498932dac18a0792e161bc87a4c314fd24f29acf220d68deaa2'
     'e0d53aca7509ff639d0a708294fb60b19128a1455bb7448f3d694f3ea59cf370'
-    'd5885397d7a84e3931fec87c8755fa4ad8325f20ed0523f6d98ed8b09237828e'
+    'b16246f617b2a136c78d73e5e2647c6f1de1313e46678062985bdcf1f40bb75d'
+    '89a753357590150d133927e7b1a212ece52142296ff4adde69845334750f13f0'
+    'd5f15079c656d80ac7d17d61ee6c0cbcc0521a434bd6c194fa17510329b57e80'
+    'dba739efeb4b3164190338fc6372cbf365458a4d94baa0edf18ac0ab21e0a383'
     'e19555611257dbebf1ea2cb9adbb99521d8d9da48ea95d1f7cd111f77a0726e4'
 )
 
@@ -38,7 +45,8 @@ build() {
         --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMCP_SOURCE_DIR="$srcdir/cMCP-$pkgver" \
-        -DPCRE2_SOURCE_DIR="$srcdir/pcre2-$_pcre2"
+        -DPCRE2_SOURCE_DIR="$srcdir/pcre2-$_pcre2" \
+        -DYYJSON_SOURCE_DIR="$srcdir/yyjson-$_yyjson"
     cmake --build "$srcdir/build" --target cmcp-archive
 }
 
@@ -59,6 +67,7 @@ package() {
     install -Dm644 "$upstream/LICENSE" "$prefix/share/licenses/$pkgname/cMCP-LICENSE"
     install -Dm644 "$srcdir/pcre2-$_pcre2/LICENCE.md" "$prefix/share/licenses/$pkgname/PCRE2-LICENCE.md"
 
+    install -Dm644 "$srcdir/yyjson-$_yyjson/LICENSE" "$prefix/share/licenses/$pkgname/yyjson-LICENSE"
     install -d "$prefix/lib/pkgconfig"
     cat > "$prefix/lib/pkgconfig/cmcp.pc" <<EOF
 prefix=\${pcfiledir}/../..
