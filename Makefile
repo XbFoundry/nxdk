@@ -114,17 +114,20 @@ endif
 DEPS := $(filter %.c.d, $(SRCS:.c=.c.d))
 DEPS += $(filter %.cpp.d, $(SRCS:.cpp=.cpp.d))
 
+# Pass the ID literally so cxbe can validate the value supplied to Make.
+_xbdk_quoted_title_id = '$(subst ','"'"',$(XBE_TITLE_ID))'
+
 # Revalidate the title when either certificate field changes.
 .PHONY: check-xbe-title
 .xbe-title: check-xbe-title
-	$(VE)title=$$(printf '%s\n' "$(XBE_TITLE_ID)" -TITLE:$(XBE_TITLE)); \
+	$(VE)title=$$(printf '%s\n' $(_xbdk_quoted_title_id) -TITLE:$(XBE_TITLE)); \
 	if [ ! -f '$@' ] || [ "$$(cat '$@')" != "$$title" ]; then \
 	    printf '%s\n' "$$title" > '$@'; \
 	fi
 
 $(OUTPUT_DIR)/default.xbe: main.exe $(OUTPUT_DIR) $(CXBE) .xbe-title
 	@echo "[ CXBE     ] $@"
-	$(VE)$(CXBE) -OUT:$@ -TITLE:$(XBE_TITLE) "-TITLEID:$(XBE_TITLE_ID)" $< $(QUIET)
+	$(VE)$(CXBE) -OUT:$@ -TITLE:$(XBE_TITLE) $(if $(XBE_TITLE_ID),-TITLEID:$(_xbdk_quoted_title_id)) $< $(QUIET)
 
 $(OUTPUT_DIR):
 	@mkdir -p $(OUTPUT_DIR);

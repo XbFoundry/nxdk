@@ -156,12 +156,15 @@ xbdk-pacman -R sdl_ttf
 Run `xbdk-activate` in each Bash session where you build for Xbox and again
 after upgrading the SDK. It prepares a writable workspace for the installed
 SDK version and sets `NXDK_DIR`. A project can include
-`$(NXDK_DIR)/Makefile` and build with `make`. Set `XBE_TITLE_ID` in the
-project's Makefile or pass it on the command line, for example
-`make XBE_TITLE_ID=0x58424B31`. Choose your own stable eight-digit hexadecimal
+`$(NXDK_DIR)/Makefile` and build with `make`. To override the legacy
+`0xFFFF0002` default, set `XBE_TITLE_ID` in the project's Makefile or pass it
+on the command line, for example `make XBE_TITLE_ID=0x58424B31`.
+Choose your own stable eight-digit hexadecimal
 ID for a new project. Packaging rejects zero. For a [known title ID](tools/cxbe/title-ids.md),
-`XBE_TITLE` must exactly match a name recorded for that ID. Escape spaces in
-Makefile titles, for example `XBE_TITLE = Halo\ 2`. ISO builds compile
+`XBE_TITLE` must exactly match a name recorded for that ID. Please submit a
+pull request to [add your project's title ID](tools/cxbe/title-ids.md#adding-a-title-id)
+to the dictionary. Escape spaces in Makefile titles, for example
+`XBE_TITLE = Halo\ 2`. ISO builds compile
 extract-xiso on the host from the SDK's pinned sources.
 
 The installer configures the public `xbox-packages` release by default.

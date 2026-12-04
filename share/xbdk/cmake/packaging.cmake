@@ -45,22 +45,28 @@ function(_xbdk_xbe_output executable title title_id output)
     string(SHA256 output_key "${output}")
     set(title_file "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${output_key}.title")
     file(GENERATE OUTPUT "${title_file}" CONTENT "${title_id}\n${title}\n")
+    set(title_id_arg)
+    if(NOT title_id STREQUAL "")
+        string(REGEX REPLACE "^0[xX]" "" title_id_digits "${title_id}")
+        string(LENGTH "${title_id_digits}" title_id_length)
+        if(NOT title_id_length EQUAL 8 OR NOT title_id_digits MATCHES "^[0-9A-Fa-f]+$")
+            message(FATAL_ERROR "TITLE_ID must contain eight hexadecimal digits (optionally prefixed with 0x).")
+        endif()
+        set(title_id_arg "-TITLEID:${title_id}")
+    endif()
     add_custom_command(OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${directory}"
         COMMAND "${CMAKE_COMMAND}" -E env "PATH=${_xbdk_host_path}" "${_XBDK_CXBE}"
-            "-OUT:${output}.tmp" "-TITLE:${title}" "-TITLEID:${title_id}" "$<TARGET_FILE:${executable}>"
+            "-OUT:${output}.tmp" "-TITLE:${title}" ${title_id_arg} "$<TARGET_FILE:${executable}>"
         COMMAND "${CMAKE_COMMAND}" -E rename "${output}.tmp" "${output}"
         DEPENDS "${executable}" "${_XBDK_CXBE}" "${title_file}"
         COMMENT "Packaging ${executable} as an XBE"
         VERBATIM)
 endfunction()
 
-# Add an XBE packaging target with the given TITLE_ID in its certificate.
+# Add an XBE packaging target with an optional title ID in its certificate.
 function(xbdk_add_xbe name)
     cmake_parse_arguments(PARSE_ARGV 1 xbe "ALL" "TARGET;TITLE;TITLE_ID;OUTPUT" "")
-    if(NOT DEFINED xbe_TITLE_ID OR xbe_TITLE_ID STREQUAL "")
-        message(FATAL_ERROR "xbdk_add_xbe(${name}) requires TITLE_ID.")
-    endif()
     if(xbe_UNPARSED_ARGUMENTS OR xbe_KEYWORDS_MISSING_VALUES)
         message(FATAL_ERROR "Invalid arguments to xbdk_add_xbe(${name}).")
     endif()
@@ -79,12 +85,9 @@ function(xbdk_add_xbe name)
     add_dependencies("${name}" _xbdk_build_cxbe)
 endfunction()
 
-# Add an ISO packaging target using TITLE_ID for the staged default.xbe.
+# Add an ISO packaging target with an optional title ID for its staged default.xbe.
 function(xbdk_add_iso name)
     cmake_parse_arguments(PARSE_ARGV 1 iso "ALL" "TARGET;TITLE;TITLE_ID;OUTPUT;STAGING_DIR" "DEPENDS")
-    if(NOT DEFINED iso_TITLE_ID OR iso_TITLE_ID STREQUAL "")
-        message(FATAL_ERROR "xbdk_add_iso(${name}) requires TITLE_ID.")
-    endif()
     if(iso_UNPARSED_ARGUMENTS OR iso_KEYWORDS_MISSING_VALUES)
         message(FATAL_ERROR "Invalid arguments to xbdk_add_iso(${name}).")
     endif()

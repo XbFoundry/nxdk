@@ -1,6 +1,8 @@
 # Original Xbox title IDs
 
-`cxbe -TITLEID:` takes eight hexadecimal digits with an optional `0x` prefix.
+`cxbe` uses the legacy NXDK ID `0xFFFF0002` when `-TITLEID:` is omitted.
+The bundled Make samples and packaging tests share that default.
+An explicit `-TITLEID:` takes eight hexadecimal digits with an optional `0x` prefix.
 Zero is reserved. To reuse a known ID, pass an exact recorded title name with
 `-TITLE:`. This lets a new version of the same title keep its save directory.
 For a mismatched name, the error shows a recorded title and its category.
@@ -9,15 +11,17 @@ When an ID appears in both categories, the error names an official title first.
 The [title dictionary](title-ids.inc) maps each ID to one or more names, each
 classified as official or homebrew. Its official entries include retail
 games, demos, prerelease builds and Xbox system titles. Homebrew entries
-come from published executables and the bundled XBDK samples.
+come from published executables, project build definitions, and the bundled
+XBDK samples and tests. The host converter bundles the dictionary for offline
+builds. Uncataloged homebrew can still collide.
 
-Keep the dictionary sorted by ID in uppercase hex. Add additional names to
-the existing entry and put official names first. Cite the public release
-or source build definition when adding an ID. The host converter bundles
-the dictionary for offline builds. Uncataloged homebrew can still collide.
+## Adding a title ID
 
-The bundled Make samples intentionally share the ID `5842444B`. The former
-`cxbe` default, `FFFF0002`, is used by existing homebrew.
+If your project has its own title ID, please submit a pull request to add the
+ID and exact XBE title to the dictionary. Cite a public release or build
+definition that confirms the ID and title. Keep the dictionary sorted by ID
+in uppercase hexadecimal. Add any additional names to the existing entry
+and put official names first.
 
 ## Official source snapshots
 
@@ -46,5 +50,7 @@ from regions and releases are grouped under their shared ID.
   using the shipped UnleashX, Enigmah-X, NKPatcher Settings and UIX Lite executables.
 - [Repackinator](https://github.com/Team-Resurgent/Repackinator/tree/b65f771b274c75ae862639ecb9b929a2649cd434/Repackinator.Core/Resources),
   using the Hermes executables.
+- [Sunshine-client](https://github.com/SunshineStream/Sunshine-client),
+  using `53554E53` for the `Sunshine` and `Sunshine Demo` Xbox builds.
 - [nxdk](https://github.com/XboxDev/nxdk/blob/master/tools/cxbe/Xbe.cpp),
   for the original shared `cxbe` default.

@@ -66,11 +66,14 @@ executable and package an ISO containing `default.xbe`. Use `ALL` to
 include a packaging target in the default build. Relative output paths
 are based on the calling directory's CMake build directory.
 
-Both helpers require a `TITLE_ID`. Use your project's own stable ID of eight
-hexadecimal digits. The optional `0x` prefix and both letter cases are accepted.
+Both helpers use the legacy `0xFFFF0002` default when `TITLE_ID` is omitted.
+For a new project, set a stable ID of eight hexadecimal digits. The optional
+`0x` prefix and both letter cases are accepted.
 `cxbe` rejects zero. When an ID is in XBDK's [title dictionary](../../tools/cxbe/title-ids.md),
 the `TITLE` must exactly match one of the names recorded for that ID.
-Uncataloged homebrew releases can still share an ID.
+Please submit a pull request to
+[add your project's title ID](../../tools/cxbe/title-ids.md#adding-a-title-id)
+to the dictionary.
 The original Xbox uses this ID for the save directory. Keep the same ID across
 your project's XBE and ISO builds and subsequent releases.
 

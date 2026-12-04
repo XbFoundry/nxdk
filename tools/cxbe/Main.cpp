@@ -36,9 +36,6 @@ const std::unordered_map<uint32, std::vector<KnownTitle>> knownTitleIds = {
 // Validate the ID and let a recorded title keep its ID across releases.
 std::string ParseTitleId(const char *value, const char *titleName, uint32 &titleId)
 {
-    if(value[0] == '\0')
-        return "TITLEID is required";
-
     const char *digits = value;
     if(value[0] == '0' && (value[1] == 'x' || value[1] == 'X'))
         digits += 2;
@@ -77,7 +74,8 @@ int main(int argc, char *argv[])
     char szLogo[OPTION_LEN + 1] = "";
     char szDebugPath[OPTION_LEN + 1] = "";
     bool bRetail;
-    uint32 titleId = 0;
+    bool titleIdProvided = false;
+    uint32 titleId = 0xFFFF0002;
 
     const char *program = argv[0];
     const char *program_desc = "CXBE EXE to XBE (win32 to Xbox) Relinker (Version: " VERSION ")";
@@ -88,7 +86,7 @@ int main(int argc, char *argv[])
                          { szMode, "MODE", "{debug|retail}" },
                          { szLogo, "LOGO", "filename" },
                          { szDebugPath, "DEBUGPATH", "path" },
-                         { szTitleId, "TITLEID", "hexadecimal ID (required)" },
+                         { szTitleId, "TITLEID", "hexadecimal ID", &titleIdProvided },
                          { NULL } };
 
     if(ParseOptions(argv, argc, options, szErrorMessage))
@@ -113,6 +111,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    if(titleIdProvided)
     {
         const auto titleIdError = ParseTitleId(szTitleId, szXbeTitle, titleId);
         if(!titleIdError.empty())

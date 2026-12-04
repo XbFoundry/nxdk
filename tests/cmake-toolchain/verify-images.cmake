@@ -22,7 +22,7 @@ function(check_xbe_title_id xbe expected)
     endif()
 endfunction()
 
-check_xbe_title_id("${XBE}" 58424403)
+check_xbe_title_id("${XBE}" ffff0002)
 
 cmake_path(GET ISO PARENT_PATH _directory)
 cmake_path(GET ISO FILENAME _filename)
@@ -36,7 +36,7 @@ set(_unpacked "${_directory}/verified-image")
 file(MAKE_DIRECTORY "${_unpacked}")
 execute_process(COMMAND "${EXTRACT_XISO}" -x -d "${_unpacked}" "${_filename}"
     WORKING_DIRECTORY "${_directory}" OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
-check_xbe_title_id("${_unpacked}/default.xbe" 58424404)
+check_xbe_title_id("${_unpacked}/default.xbe" ffff0002)
 
 # Invalid IDs should be rejected before cxbe writes any output.
 function(check_rejected_title_id diagnostic)
@@ -48,24 +48,29 @@ function(check_rejected_title_id diagnostic)
     endif()
 endfunction()
 
-check_rejected_title_id("TITLEID is required")
+check_rejected_title_id("eight hexadecimal digits" "-TITLEID:")
 check_rejected_title_id("eight hexadecimal digits" "-TITLEID:123")
 check_rejected_title_id("eight hexadecimal digits" "-TITLEID:12345678F")
 check_rejected_title_id("eight hexadecimal digits" "-TITLEID:1234567G")
 check_rejected_title_id("00000000 is reserved" "-TITLEID:00000000")
 check_rejected_title_id("official Xbox title.*Halo 2" "-TITLEID:0X4d530064" "-TITLE:Unrelated Xbox title")
 check_rejected_title_id("Xbox homebrew" "-TITLEID:ffff0002")
-check_rejected_title_id("Xbox homebrew.*nxdk sample" "-TITLEID:5842444B" "-TITLE:Unrelated Xbox title")
+check_rejected_title_id("Xbox homebrew.*Insignia Setup" "-TITLEID:FFFF0002" "-TITLE:Unrelated Xbox title")
+check_rejected_title_id("Xbox homebrew.*Sunshine" "-TITLEID:53554E53" "-TITLE:Unrelated Xbox title")
 
-# A project can rebuild with its recorded name and title ID.
-function(check_reused_title_id title_id name)
+# An omitted ID preserves the legacy default. A known explicit ID requires a recorded name.
+function(check_written_title_id title_id name)
     set(output "${_unpacked}/reused-title.xbe")
-    execute_process(COMMAND "${CXBE}" "-OUT:${output}" "-TITLEID:${title_id}" "-TITLE:${name}" "${PE}"
+    execute_process(COMMAND "${CXBE}" "-OUT:${output}" "-TITLE:${name}" ${ARGN} "${PE}"
         OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
     check_xbe_title_id("${output}" "${title_id}")
 endfunction()
 
-check_reused_title_id(4d530064 "Halo 2")
-check_reused_title_id(ffff0002 "Celeste (CCelesteX)")
-check_reused_title_id(4d530032 "Out Run Arcade")
-check_reused_title_id(5842444b "nxdk sample - hello")
+check_written_title_id(ffff0002 "Unrelated Xbox title")
+check_written_title_id(58424403 "Uncataloged Xbox title" "-TITLEID:58424403")
+check_written_title_id(4d530064 "Halo 2" "-TITLEID:4d530064")
+check_written_title_id(ffff0002 "Celeste (CCelesteX)" "-TITLEID:ffff0002")
+check_written_title_id(4d530032 "Out Run Arcade" "-TITLEID:4d530032")
+check_written_title_id(ffff0002 "nxdk sample - hello" "-TITLEID:0xffff0002")
+check_written_title_id(53554e53 "Sunshine" "-TITLEID:53554E53")
+check_written_title_id(53554e53 "Sunshine Demo" "-TITLEID:0x53554E53")

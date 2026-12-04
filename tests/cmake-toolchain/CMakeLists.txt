@@ -66,7 +66,7 @@ if(XBDK_TEST_INSTALLED_SDK)
         COMMENT "Stage the Xbox sample disc"
         VERBATIM)
     add_subdirectory(xbe)
-    xbdk_add_iso(hello_iso ALL TARGET hello-cxx TITLE "XBDK C++ sample" TITLE_ID 0x58424404
+    xbdk_add_iso(hello_iso ALL TARGET hello-cxx TITLE "XBDK C++ sample" TITLE_ID 0xFFFF0002
         OUTPUT images/hello.iso STAGING_DIR "${_disc}" DEPENDS stage-disc "${_disc}/payload.txt")
 
     enable_testing()
