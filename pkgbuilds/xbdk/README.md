@@ -68,9 +68,9 @@ are based on the calling directory's CMake build directory.
 
 Both helpers require a `TITLE_ID`. Use your project's own stable ID of eight
 hexadecimal digits. The optional `0x` prefix and both letter cases are accepted.
-`cxbe` rejects zero and IDs in XBDK's separate official Xbox and homebrew
-[catalogs](../../tools/cxbe/title-ids.md). The catalogs cover their documented
-sources, and homebrew releases outside those sources can still share an ID.
+`cxbe` rejects zero. When an ID is in XBDK's [title dictionary](../../tools/cxbe/title-ids.md),
+the `TITLE` must exactly match one of the names recorded for that ID.
+Uncataloged homebrew releases can still share an ID.
 The original Xbox uses this ID for the save directory. Keep the same ID across
 your project's XBE and ISO builds and subsequent releases.
 

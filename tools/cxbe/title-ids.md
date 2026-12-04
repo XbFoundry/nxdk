@@ -1,36 +1,38 @@
 # Original Xbox title IDs
 
 `cxbe -TITLEID:` takes eight hexadecimal digits with an optional `0x` prefix.
-It rejects `00000000` and any match in the two catalogs. If both catalogs
-contain an ID, the diagnostic reports the official title. The old `cxbe`
-default, `FFFF0002`, is in the homebrew catalog because it has been shared
-across nxdk builds.
+Zero is reserved. To reuse a known ID, pass an exact recorded title name with
+`-TITLE:`. This lets a new version of the same title keep its save directory.
+For a mismatched name, the error shows a recorded title and its category.
+When an ID appears in both categories, the error names an official title first.
 
-- [Official title IDs](official-title-ids.inc) include known retail games,
-  demos, prerelease builds and Xbox system titles from the source snapshots below.
-- [Homebrew title IDs](homebrew-title-ids.inc) come from published XBE
-  certificates for homebrew games, ports, emulators, dashboards and tools.
+The [title dictionary](title-ids.inc) maps each ID to one or more names, each
+classified as official or homebrew. Its official entries include retail
+games, demos, prerelease builds and Xbox system titles. Homebrew entries
+come from published executables and the bundled XBDK samples.
 
-Keep each catalog sorted by ID, with one entry per ID in uppercase hex.
-When adding an ID, cite the public release or the source build definition
-that establishes it. Both catalogs are included in the host converter, so
-packaging uses the same checks offline across platforms. Homebrew has no
-exhaustive public registry. Additional releases can use IDs outside these
-snapshots, so a successful build does not establish global uniqueness.
+Keep the dictionary sorted by ID in uppercase hex. Add additional names to
+the existing entry and put official names first. Cite the public release
+or source build definition when adding an ID. The host converter bundles
+the dictionary for offline builds. Uncataloged homebrew can still collide.
+
+The bundled Make samples intentionally share the ID `5842444B`. The former
+`cxbe` default, `FFFF0002`, is used by existing homebrew.
 
 ## Official source snapshots
 
-The catalog is the union of the original Xbox IDs from these snapshots.
-Regional and version duplicates are collapsed by ID.
+The official entries are the union of these snapshots. Alternate names
+from regions and releases are grouped under their shared ID.
 
 - [MobCat's Original Xbox Title ID Database](https://github.com/MobCat/MobCats-original-xbox-game-list/blob/3095f13e170377bf5d8e00ee7b16992f68ccac23/MobCatsOGXboxTitleIDs.db),
-  using the `Title_ID` column.
+  using `Title_ID`, `Title_Name` and `Full_Name`.
 - [xemu Xbox Database](https://github.com/xemu-project/xdb/tree/d83d221eb2eea51a6d1d8b60cccff70f1056e6a4/titles),
-  using each title's two publisher bytes and 16-bit title number.
+  using the publisher bytes and title number, with names from `info.json`.
 - [Repackinator title catalog](https://github.com/Team-Resurgent/Repackinator/blob/b65f771b274c75ae862639ecb9b929a2649cd434/Repackinator.Core/Resources/RepackList.json),
-  using the `Title ID` field from the main and alternate lists.
+  using `Title ID` and `Title Name` from the main and alternate lists, with
+  `XBE Title` as the fallback name.
 - [Xbox Original GameList](https://github.com/jeltaqq/Xbox-Original-GameList/blob/554f57fdfbe576528beb994409c4246dcc905375/Xbox%20Original%20GameList.tsv),
-  using the `Title ID (Hex)` column.
+  using `Title ID (Hex)` and the listed title names.
 
 ## Homebrew source snapshots
 

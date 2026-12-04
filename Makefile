@@ -114,14 +114,15 @@ endif
 DEPS := $(filter %.c.d, $(SRCS:.c=.c.d))
 DEPS += $(filter %.cpp.d, $(SRCS:.cpp=.cpp.d))
 
-# The certificate has to be rewritten when only the configured title ID changes.
-.PHONY: check-xbe-title-id
-.xbe-title-id: check-xbe-title-id
-	$(VE)if [ ! -f '$@' ] || [ "$$(cat '$@')" != "$(XBE_TITLE_ID)" ]; then \
-	    printf '%s\n' "$(XBE_TITLE_ID)" > '$@'; \
+# Revalidate the title when either certificate field changes.
+.PHONY: check-xbe-title
+.xbe-title: check-xbe-title
+	$(VE)title=$$(printf '%s\n' "$(XBE_TITLE_ID)" -TITLE:$(XBE_TITLE)); \
+	if [ ! -f '$@' ] || [ "$$(cat '$@')" != "$$title" ]; then \
+	    printf '%s\n' "$$title" > '$@'; \
 	fi
 
-$(OUTPUT_DIR)/default.xbe: main.exe $(OUTPUT_DIR) $(CXBE) .xbe-title-id
+$(OUTPUT_DIR)/default.xbe: main.exe $(OUTPUT_DIR) $(CXBE) .xbe-title
 	@echo "[ CXBE     ] $@"
 	$(VE)$(CXBE) -OUT:$@ -TITLE:$(XBE_TITLE) "-TITLEID:$(XBE_TITLE_ID)" $< $(QUIET)
 
@@ -202,7 +203,7 @@ $(EXTRACT_XISO):
 .PHONY: clean
 clean: $(CLEANRULES)
 	$(VE)rm -f $(TARGET) \
-	           main.exe main.exe.manifest main.lib .xbe-title-id \
+	           main.exe main.exe.manifest main.lib .xbe-title \
 	           $(OBJS) $(SHADER_OBJS) $(DEPS) \
 	           $(GEN_XISO)
 

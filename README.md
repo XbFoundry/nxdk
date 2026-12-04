@@ -159,8 +159,10 @@ SDK version and sets `NXDK_DIR`. A project can include
 `$(NXDK_DIR)/Makefile` and build with `make`. Set `XBE_TITLE_ID` in the
 project's Makefile or pass it on the command line, for example
 `make XBE_TITLE_ID=0x58424B31`. Choose your own stable eight-digit hexadecimal
-ID. Packaging rejects zero and [known title IDs](tools/cxbe/title-ids.md).
-ISO builds compile extract-xiso on the host from the SDK's pinned sources.
+ID for a new project. Packaging rejects zero. For a [known title ID](tools/cxbe/title-ids.md),
+`XBE_TITLE` must exactly match a name recorded for that ID. Escape spaces in
+Makefile titles, for example `XBE_TITLE = Halo\ 2`. ISO builds compile
+extract-xiso on the host from the SDK's pinned sources.
 
 The installer configures the public `xbox-packages` release by default.
 Use `--repository` to select a different HTTPS mirror or local snapshot,

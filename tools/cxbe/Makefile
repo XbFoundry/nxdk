@@ -4,8 +4,7 @@ INCLUDES := \
 	Error.h \
 	Exe.h \
 	Xbe.h \
-	official-title-ids.inc \
-	homebrew-title-ids.inc
+	title-ids.inc
 SRCS := \
 	Main.cpp \
 	Common.cpp \

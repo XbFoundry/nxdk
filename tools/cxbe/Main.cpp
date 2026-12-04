@@ -9,23 +9,32 @@
 #include "Exe.h"
 #include "Xbe.h"
 
-#include <algorithm>
-#include <iterator>
 #include <stdlib.h>
 #include <string.h>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 namespace
 {
-constexpr uint32 officialTitleIds[] = {
-#include "official-title-ids.inc"
+enum class TitleCategory
+{
+    Official,
+    Homebrew
 };
 
-constexpr uint32 homebrewTitleIds[] = {
-#include "homebrew-title-ids.inc"
+struct KnownTitle
+{
+    const char *name;
+    TitleCategory category;
 };
 
-// Parse the certificate ID and report which catalog owns an occupied value.
-const char *ParseTitleId(const char *value, uint32 &titleId)
+const std::unordered_map<uint32, std::vector<KnownTitle>> knownTitleIds = {
+#include "title-ids.inc"
+};
+
+// Validate the ID and let a recorded title keep its ID across releases.
+std::string ParseTitleId(const char *value, const char *titleName, uint32 &titleId)
 {
     if(value[0] == '\0')
         return "TITLEID is required";
@@ -39,13 +48,19 @@ const char *ParseTitleId(const char *value, uint32 &titleId)
     titleId = static_cast<uint32>(strtoul(digits, nullptr, 16));
     if(titleId == 0)
         return "TITLEID 00000000 is reserved";
-    if(std::find(std::begin(officialTitleIds), std::end(officialTitleIds), titleId) !=
-       std::end(officialTitleIds))
-        return "TITLEID is already used by an official Xbox title";
-    if(std::find(std::begin(homebrewTitleIds), std::end(homebrewTitleIds), titleId) !=
-       std::end(homebrewTitleIds))
-        return "TITLEID is already used by Xbox homebrew";
-    return nullptr;
+    const auto found = knownTitleIds.find(titleId);
+    if(found == knownTitleIds.end())
+        return {};
+    for(const auto &title : found->second)
+    {
+        if(strcmp(title.name, titleName) == 0)
+            return {};
+    }
+
+    const auto &first = found->second.front();
+    const char *description =
+        first.category == TitleCategory::Official ? "an official Xbox title" : "Xbox homebrew";
+    return std::string("TITLEID is already used by ") + description + " (" + first.name + ")";
 }
 } // namespace
 
@@ -66,13 +81,15 @@ int main(int argc, char *argv[])
 
     const char *program = argv[0];
     const char *program_desc = "CXBE EXE to XBE (win32 to Xbox) Relinker (Version: " VERSION ")";
-    Option options[] = {
-        { szExeFilename, NULL, "exefile" },         { szXbeFilename, "OUT", "filename" },
-        { szDumpFilename, "DUMPINFO", "filename" }, { szXbeTitle, "TITLE", "title" },
-        { szMode, "MODE", "{debug|retail}" },       { szLogo, "LOGO", "filename" },
-        { szDebugPath, "DEBUGPATH", "path" },       { szTitleId, "TITLEID", "hexadecimal ID (required)" },
-        { NULL }
-    };
+    Option options[] = { { szExeFilename, NULL, "exefile" },
+                         { szXbeFilename, "OUT", "filename" },
+                         { szDumpFilename, "DUMPINFO", "filename" },
+                         { szXbeTitle, "TITLE", "title" },
+                         { szMode, "MODE", "{debug|retail}" },
+                         { szLogo, "LOGO", "filename" },
+                         { szDebugPath, "DEBUGPATH", "path" },
+                         { szTitleId, "TITLEID", "hexadecimal ID (required)" },
+                         { NULL } };
 
     if(ParseOptions(argv, argc, options, szErrorMessage))
     {
@@ -89,12 +106,6 @@ int main(int argc, char *argv[])
         goto cleanup;
     }
 
-    if(strlen(szXbeTitle) > 40)
-    {
-        printf("WARNING: Title too long, trimming\n");
-        szXbeTitle[40] = '\0';
-    }
-
     // verify we received the required parameters
     if(szExeFilename[0] == '\0')
     {
@@ -102,10 +113,20 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    if(const char *titleIdError = ParseTitleId(szTitleId, titleId))
     {
-        snprintf(szErrorMessage, ERROR_LEN, "%s (supplied: %.32s)", titleIdError, szTitleId);
-        goto cleanup;
+        const auto titleIdError = ParseTitleId(szTitleId, szXbeTitle, titleId);
+        if(!titleIdError.empty())
+        {
+            snprintf(szErrorMessage, ERROR_LEN, "%.180s (supplied: %.32s)", titleIdError.c_str(),
+                     szTitleId);
+            goto cleanup;
+        }
+    }
+
+    if(strlen(szXbeTitle) > 40)
+    {
+        printf("WARNING: Title too long, trimming\n");
+        szXbeTitle[40] = '\0';
     }
 
     // if we don't have an Xbe filename, generate one from szExeFilename

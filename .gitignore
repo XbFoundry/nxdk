@@ -12,7 +12,7 @@
 *.obj
 *.o
 *.xbe
-.xbe-title-id
+.xbe-title
 *.inl
 *.d
 *.i

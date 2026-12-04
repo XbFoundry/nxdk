@@ -43,14 +43,14 @@ function(_xbdk_xbe_output executable title title_id output)
     cmake_path(GET output PARENT_PATH directory)
     # Make needs a file dependency to notice changes to packaging arguments.
     string(SHA256 output_key "${output}")
-    set(title_id_file "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${output_key}.title-id")
-    file(GENERATE OUTPUT "${title_id_file}" CONTENT "${title_id}\n")
+    set(title_file "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${output_key}.title")
+    file(GENERATE OUTPUT "${title_file}" CONTENT "${title_id}\n${title}\n")
     add_custom_command(OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${directory}"
         COMMAND "${CMAKE_COMMAND}" -E env "PATH=${_xbdk_host_path}" "${_XBDK_CXBE}"
             "-OUT:${output}.tmp" "-TITLE:${title}" "-TITLEID:${title_id}" "$<TARGET_FILE:${executable}>"
         COMMAND "${CMAKE_COMMAND}" -E rename "${output}.tmp" "${output}"
-        DEPENDS "${executable}" "${_XBDK_CXBE}" "${title_id_file}"
+        DEPENDS "${executable}" "${_XBDK_CXBE}" "${title_file}"
         COMMENT "Packaging ${executable} as an XBE"
         VERBATIM)
 endfunction()

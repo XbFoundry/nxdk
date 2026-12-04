@@ -53,5 +53,19 @@ check_rejected_title_id("eight hexadecimal digits" "-TITLEID:123")
 check_rejected_title_id("eight hexadecimal digits" "-TITLEID:12345678F")
 check_rejected_title_id("eight hexadecimal digits" "-TITLEID:1234567G")
 check_rejected_title_id("00000000 is reserved" "-TITLEID:00000000")
-check_rejected_title_id("official Xbox title" "-TITLEID:0X4d530064")
+check_rejected_title_id("official Xbox title.*Halo 2" "-TITLEID:0X4d530064" "-TITLE:Unrelated Xbox title")
 check_rejected_title_id("Xbox homebrew" "-TITLEID:ffff0002")
+check_rejected_title_id("Xbox homebrew.*nxdk sample" "-TITLEID:5842444B" "-TITLE:Unrelated Xbox title")
+
+# A project can rebuild with its recorded name and title ID.
+function(check_reused_title_id title_id name)
+    set(output "${_unpacked}/reused-title.xbe")
+    execute_process(COMMAND "${CXBE}" "-OUT:${output}" "-TITLEID:${title_id}" "-TITLE:${name}" "${PE}"
+        OUTPUT_QUIET COMMAND_ERROR_IS_FATAL ANY)
+    check_xbe_title_id("${output}" "${title_id}")
+endfunction()
+
+check_reused_title_id(4d530064 "Halo 2")
+check_reused_title_id(ffff0002 "Celeste (CCelesteX)")
+check_reused_title_id(4d530032 "Out Run Arcade")
+check_reused_title_id(5842444b "nxdk sample - hello")
