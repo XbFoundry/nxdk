@@ -1,6 +1,6 @@
 pkgname=libjpeg-turbo
 pkgver=2.0.4
-pkgrel=2
+pkgrel=3
 pkgdesc='JPEG codec with the libjpeg API'
 arch=('xbox')
 url='https://github.com/libjpeg-turbo/libjpeg-turbo'
@@ -27,25 +27,24 @@ options=(
     '!buildflags'
 )
 
-_commit=166e34213e4f4e2363ce058a7bcc69fd03e38b76
 source=(
-    "${pkgname}-$pkgver.tar.gz::https://github.com/libjpeg-turbo/libjpeg-turbo/archive/$_commit.tar.gz"
+    "$url/releases/download/$pkgver/$pkgname-$pkgver.tar.gz"
     '0001-install-jpeg-development-component.patch'
 )
 sha256sums=(
-    'c665a4e2b316456a8d7c6545a8a4b6548cdff7bfecf085e6d1275d7db6163c3f'
+    '33dd8547efd5543639e890efbf2ef52d5a21df81faf41bb940657af916a23406'
     'abea5860d0333328551ae33f4809022c221cb93cfabe5a428a89c2c9e45c0de1'
 )
 
 prepare() {
-    cd "$srcdir/libjpeg-turbo-$_commit"
+    cd "$srcdir/libjpeg-turbo-$pkgver"
     patch -Np1 --fuzz=0 -i "$srcdir/0001-install-jpeg-development-component.patch"
 }
 
 build() {
     local prefix=${XBOX_PACKAGE_PREFIX:?Install the target XBDK packages first}
     MSYS2_ARG_CONV_EXCL='-DCMAKE_INSTALL_PREFIX=' cmake \
-        -S "$srcdir/libjpeg-turbo-$_commit" -B "$srcdir/build" -G Ninja \
+        -S "$srcdir/libjpeg-turbo-$pkgver" -B "$srcdir/build" -G Ninja \
         --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
         -DCMAKE_INSTALL_PREFIX="${XBOX_PREFIX:-/opt/xbfoundry/xbox}" \
         -DCMAKE_INSTALL_LIBDIR:PATH=lib -DCMAKE_BUILD_TYPE=Release \
@@ -65,8 +64,8 @@ package() {
     local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
     DESTDIR="$pkgdir" cmake --install "$srcdir/build" --component jpeg-development
     install -Dm644 -t "$prefix/share/licenses/$pkgname" \
-        "$srcdir/libjpeg-turbo-$_commit/LICENSE.md" \
-        "$srcdir/libjpeg-turbo-$_commit/README.ijg"
+        "$srcdir/libjpeg-turbo-$pkgver/LICENSE.md" \
+        "$srcdir/libjpeg-turbo-$pkgver/README.ijg"
     # Preserve the relocatable Xbox archive path in the upstream module.
     sed -i \
         -e 's|^prefix=.*|prefix=${pcfiledir}/../..|' \
