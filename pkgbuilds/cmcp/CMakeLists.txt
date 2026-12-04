@@ -14,13 +14,13 @@ set_target_properties(pcre2-8-static pcre2-posix-static PROPERTIES
 find_package(lwIP CONFIG REQUIRED)
 
 configure_file(xbox-threads.h compat/pthread.h COPYONLY)
-set(cmcp_sources
+set(_cmcp_sources
     json rpc schema schema_check schema_format schema_regex types era sha256 seal
     http_modern http_parser xheader server worker mrtr subscriptions uri_template transport_http)
-list(TRANSFORM cmcp_sources PREPEND "${CMCP_SOURCE_DIR}/src/")
-list(TRANSFORM cmcp_sources APPEND ".c")
+list(TRANSFORM _cmcp_sources PREPEND "${CMCP_SOURCE_DIR}/src/")
+list(TRANSFORM _cmcp_sources APPEND ".c")
 
-add_library(cmcp STATIC xbox-json-number.c ${cmcp_sources})
+add_library(cmcp STATIC xbox-json-number.c ${_cmcp_sources})
 target_compile_definitions(cmcp PRIVATE
     xbox_json_read_number=cmcp_xbox_json_read_number
     xbox_json_write_number=cmcp_xbox_json_write_number)
@@ -36,4 +36,5 @@ add_custom_target(cmcp-archive
     COMMAND "${LLVM_LIB}" "/out:${CMAKE_CURRENT_BINARY_DIR}/cmcp-xbox.lib"
         "$<TARGET_FILE:cmcp>" "$<TARGET_FILE:pcre2-posix-static>" "$<TARGET_FILE:pcre2-8-static>"
     DEPENDS cmcp pcre2-posix-static pcre2-8-static
+    COMMENT "Combining cMCP and PCRE2 for the Xbox package"
     VERBATIM)
