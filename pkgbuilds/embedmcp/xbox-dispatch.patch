@@ -1,0 +1,355 @@
+--- a/embed_mcp/cjson/cJSON.c
++++ b/embed_mcp/cjson/cJSON.c
+@@ -44,6 +44,9 @@
+ #include <limits.h>
+ #include <ctype.h>
+ #include <float.h>
++#if defined(NXDK)
++#include "xbox-json-number.h"
++#endif
+ 
+ #ifdef ENABLE_LOCALES
+ #include <locale.h>
+@@ -375,7 +378,11 @@
+         }
+     }
+ 
++#if defined(NXDK)
++    number = embedmcp_xbox_json_read_number((const char*)number_c_string, (char**)&after_end);
++#else
+     number = strtod((const char*)number_c_string, (char**)&after_end);
++#endif
+     if (number_c_string == after_end)
+     {
+         /* free the temporary buffer */
+@@ -596,7 +603,9 @@
+     size_t i = 0;
+     unsigned char number_buffer[26] = {0}; /* temporary buffer to print the number into */
+     unsigned char decimal_point = get_decimal_point();
++#if !defined(NXDK)
+     double test = 0.0;
++#endif
+ 
+     if (output_buffer == NULL)
+     {
+@@ -614,6 +623,9 @@
+     }
+     else
+     {
++#if defined(NXDK)
++        length = embedmcp_xbox_json_write_number(d, (char*)number_buffer, sizeof(number_buffer));
++#else
+         /* Try 15 decimal places of precision to avoid nonsignificant nonzero digits */
+         length = sprintf((char*)number_buffer, "%1.15g", d);
+ 
+@@ -623,6 +635,7 @@
+             /* If not, print with 17 decimal places of precision */
+             length = sprintf((char*)number_buffer, "%1.17g", d);
+         }
++#endif
+     }
+ 
+     /* sprintf failed or buffer overrun occurred */
+--- a/embed_mcp/embed_mcp.c
++++ b/embed_mcp/embed_mcp.c
+@@ -1,22 +1,30 @@
+ #include "embed_mcp.h"
+ #include "protocol/mcp_protocol.h"
++#if !defined(NXDK)
+ #include "transport/transport_interface.h"
++#endif
+ #include "tools/tool_registry.h"
+ #include "tools/tool_interface.h"
+ #include "tools/resource_registry.h"
++#if !defined(NXDK)
+ #include "application/session_manager.h"
++#endif
+ #include "hal/platform_hal.h"
+ #include "hal/hal_common.h"
+ #include "utils/logging.h"
+ #include "utils/error_codes.h"
+ #include <stdlib.h>
+ #include <string.h>
++#if !defined(NXDK)
+ #include <signal.h>
+ #include <unistd.h>
++#endif
+ 
+ // Global error message
+ static char g_error_message[512] = {0};
++#if !defined(NXDK)
+ static volatile int g_running = 1;
++#endif
+ 
+ // HAL helper functions are now in hal_common.h/c
+ 
+@@ -36,13 +44,20 @@
+     int auto_cleanup;
+ 
+     mcp_protocol_t *protocol;
++#if defined(NXDK)
++    embed_mcp_send_fn send;
++    void *send_context;
++#else
+     mcp_transport_t *transport;
++#endif
+     mcp_tool_registry_t *tool_registry;
+     mcp_resource_registry_t *resource_registry;
++#if !defined(NXDK)
+     mcp_session_manager_t *session_manager;
+     mcp_connection_t *current_connection;  // For backward compatibility
+ 
+     int running;
++#endif
+ };
+ 
+ // Parameter accessor implementation
+@@ -273,10 +288,12 @@
+ }
+ 
+ // Signal handler for graceful shutdown
++#if !defined(NXDK)
+ static void signal_handler(int sig) {
+     (void)sig;
+     g_running = 0;
+ }
++#endif
+ 
+ // Set error message
+ static void set_error(const char *message) {
+@@ -288,11 +305,15 @@
+ static int protocol_send_callback(const char *data, size_t length, void *user_data) {
+     embed_mcp_server_t *server = (embed_mcp_server_t*)user_data;
+     
++#if defined(NXDK)
++    return server && server->send ? server->send(data, length, server->send_context) : -1;
++#else
+     if (!server || !server->current_connection) {
+         return -1;
+     }
+     
+     return mcp_connection_send(server->current_connection, data, length);
++#endif
+ }
+ 
+ // Update dynamic capabilities based on registered features
+@@ -453,6 +474,7 @@
+     return NULL;
+ }
+ 
++#if !defined(NXDK)
+ // Transport callbacks
+ static void on_message_received(const char *message, size_t length,
+                                mcp_connection_t *connection, void *user_data) {
+@@ -519,6 +541,7 @@
+     (void)user_data;
+     mcp_log_error("Transport error %d: %s", error_code, error_message);
+ }
++#endif
+ 
+ // =============================================================================
+ // API Implementation
+@@ -642,6 +665,7 @@
+     // Update capabilities based on registered features
+     update_dynamic_capabilities(server);
+ 
++#if !defined(NXDK)
+     // Create session manager if enabled
+     if (server->enable_sessions) {
+         mcp_session_manager_config_t *session_config = mcp_session_manager_config_create_default();
+@@ -661,6 +685,8 @@
+         }
+     }
+ 
++#endif
++
+     // Initialize logging system
+     mcp_log_config_t *log_config = mcp_log_config_create_default();
+     if (log_config) {
+@@ -682,9 +708,11 @@
+     // Get HAL for memory deallocation
+     const mcp_platform_hal_t *hal = mcp_platform_get_hal();
+ 
++#if !defined(NXDK)
+     if (server->transport) {
+         mcp_transport_destroy(server->transport);
+     }
++#endif
+ 
+     if (server->protocol) {
+         mcp_protocol_destroy(server->protocol);
+@@ -698,9 +726,11 @@
+         mcp_resource_registry_destroy(server->resource_registry);
+     }
+ 
++#if !defined(NXDK)
+     if (server->session_manager) {
+         mcp_session_manager_destroy(server->session_manager);
+     }
++#endif
+ 
+     // Use HAL memory deallocation
+     hal_free(hal, server->name);
+@@ -729,6 +759,26 @@
+ 
+ 
+ 
++#if defined(NXDK)
++int embed_mcp_dispatch(embed_mcp_server_t *server, const char *message, size_t length,
++                       embed_mcp_send_fn send, void *context) {
++    if (!server || server->send || !message || !send || !length || length > 32768 ||
++        memchr(message, 0, length)) {
++        return -1;
++    }
++    char *request = malloc(length + 1);
++    if (!request) return -1;
++    memcpy(request, message, length);
++    request[length] = '\0';
++    server->send_context = context;
++    server->send = send;
++    int result = mcp_protocol_handle_message(server->protocol, request);
++    server->send = NULL;
++    server->send_context = NULL;
++    free(request);
++    return result;
++}
++#else
+ int embed_mcp_run(embed_mcp_server_t *server, embed_mcp_transport_t transport) {
+     if (!server) {
+         set_error("Invalid server");
+@@ -842,6 +892,7 @@
+ 
+     return result;
+ }
++#endif
+ 
+ // Helper function to create JSON Schema from parameter descriptions
+ static cJSON *create_schema_from_params(mcp_param_desc_t *params, size_t param_count) {
+--- a/embed_mcp/embed_mcp.h
++++ b/embed_mcp/embed_mcp.h
+@@ -616,6 +616,14 @@
+  * @param transport Transport type (EMBED_MCP_TRANSPORT_STDIO or EMBED_MCP_TRANSPORT_HTTP)
+  * @return 0 on success, -1 on error
+  */
++#if defined(NXDK)
++/* Process one complete JSON-RPC message. Call on one thread at a time.
++ * The response is borrowed for the duration of the callback. A notification
++ * does not invoke the callback. Return zero from the callback on success. */
++typedef int (*embed_mcp_send_fn)(const char *response, size_t length, void *context);
++int embed_mcp_dispatch(embed_mcp_server_t *server, const char *message, size_t length,
++                       embed_mcp_send_fn send, void *context);
++#else
+ int embed_mcp_run(embed_mcp_server_t *server, embed_mcp_transport_t transport);
+ 
+ /**
+@@ -640,6 +648,7 @@
+  */
+ int embed_mcp_quick_start(const char *name, const char *version, 
+                           embed_mcp_transport_t transport, int port);
++#endif
+ 
+ // =============================================================================
+ // Utility Functions
+--- a/embed_mcp/tools/tool_registry.c
++++ b/embed_mcp/tools/tool_registry.c
+@@ -89,10 +89,14 @@
+     if (!registry) return -1;
+     
+     // Register built-in tools if enabled
++    #if defined(NXDK)
++    if (registry->config.enable_builtin_tools) return -1;
++    #else
+     if (registry->config.enable_builtin_tools) {
+         int registered = mcp_builtin_tools_register_all(registry);
+         mcp_log_info("Registered %d built-in tools", registered);
+     }
++    #endif
+     
+     return 0;
+ }
+--- a/embed_mcp/protocol/message.c
++++ b/embed_mcp/protocol/message.c
+@@ -125,7 +125,7 @@
+     const mcp_platform_hal_t *hal = mcp_platform_get_hal();
+     if (!hal) return NULL;
+     
+-    cJSON *json = cJSON_Parse(json_data);
++    cJSON *json = cJSON_ParseWithOpts(json_data, NULL, true);
+     if (!json) return NULL;
+     
+     mcp_message_t *message = hal->memory.alloc(sizeof(mcp_message_t));
+--- a/embed_mcp/utils/logging.c
++++ b/embed_mcp/utils/logging.c
+@@ -58,9 +58,11 @@
+     if (g_log_config->enable_timestamps) {
+         time_t now = time(NULL);
+         struct tm *tm_info = localtime(&now);
+-        fprintf(stream, "[%04d-%02d-%02d %02d:%02d:%02d] ",
+-                tm_info->tm_year + 1900, tm_info->tm_mon + 1, tm_info->tm_mday,
+-                tm_info->tm_hour, tm_info->tm_min, tm_info->tm_sec);
++        if (tm_info) {
++            fprintf(stream, "[%04d-%02d-%02d %02d:%02d:%02d] ",
++                    tm_info->tm_year + 1900, tm_info->tm_mon + 1, tm_info->tm_mday,
++                    tm_info->tm_hour, tm_info->tm_min, tm_info->tm_sec);
++        }
+     }
+     
+     // Add color if enabled
+--- a/embed_mcp/tools/file_resource_handler.c
++++ b/embed_mcp/tools/file_resource_handler.c
+@@ -3,8 +3,12 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <stdio.h>
++#if defined(NXDK)
++#include <windows.h>
++#else
+ #include <sys/stat.h>
+ #include <unistd.h>
++#endif
+ #include <limits.h>
+ 
+ // =============================================================================
+@@ -55,7 +59,7 @@
+     printf("[DEBUG] Checking path safety: '%s'\n", path);
+ 
+     // Don't allow absolute paths outside current directory
+-    if (path[0] == '/') {
++    if (path[0] == '/' || strchr(path, ':') || strchr(path, '\\')) {
+         printf("[DEBUG] Rejected: absolute path\n");
+         return 0;
+     }
+@@ -104,6 +108,15 @@
+         return -1;
+     }
+ 
++#if defined(NXDK)
++    WIN32_FILE_ATTRIBUTE_DATA attributes;
++    if (!GetFileAttributesExA(file_path, GetFileExInfoStandard, &attributes) ||
++        (attributes.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) ||
++        attributes.nFileSizeHigh || attributes.nFileSizeLow > 1024 * 1024) {
++        return -1;
++    }
++    size_t file_size = attributes.nFileSizeLow;
++#else
+     // Check if file exists and get stats
+     struct stat file_stat;
+     if (stat(file_path, &file_stat) != 0) {
+@@ -123,6 +136,9 @@
+         return -1;
+     }
+ 
++    size_t file_size = file_stat.st_size;
++#endif
++
+     // Open and read file
+     FILE *file = fopen(file_path, "rb");
+     if (!file) {
+@@ -131,7 +147,6 @@
+     }
+ 
+     // Allocate buffer
+-    size_t file_size = file_stat.st_size;
+     void *data = malloc(file_size + 1); // +1 for null terminator for text files
+     if (!data) {
+         fclose(file);

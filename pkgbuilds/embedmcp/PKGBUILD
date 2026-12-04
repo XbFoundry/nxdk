@@ -1,0 +1,83 @@
+pkgname=embedmcp
+pkgver=0.r20260210.f6ad320
+pkgrel=1
+pkgdesc='EmbedMCP protocol and tool server for the original Xbox'
+arch=('xbox')
+url='https://github.com/AaronWander/EmbedMCP'
+license=('MIT')
+makedepends=('xbdk' 'clang' 'cmake' 'lld' 'llvm' 'ninja' 'patch')
+options=('staticlibs' '!strip' '!debug' '!lto' '!buildflags')
+
+_commit=f6ad320406268aa7ea7678b8579e9797ce5a8691
+_yyjson=0.12.0
+source=(
+    "embedmcp-$_commit.tar.gz::https://github.com/AaronWander/EmbedMCP/archive/$_commit.tar.gz"
+    'xbox-dispatch.patch'
+    'xbox-platform.c'
+    'xbox-threads.h'
+    "yyjson-$_yyjson.tar.gz::https://github.com/ibireme/yyjson/archive/refs/tags/$_yyjson.tar.gz"
+    'xbox-json-number.c'
+    'xbox-json-number.h'
+    'CMakeLists.txt'
+    'EmbedMCPConfig.cmake'
+)
+sha256sums=(
+    '146ae1858a0282372c5105fdeb1ec5e669b781a103b7006f0a2189a74e717e67'
+    '955dfadd9a3b667c3f0bae5bb5f3ebd733650db0df55ddb00bde261a429bf0df'
+    '63809567862cdb619ed7226eae4e5192a6f01d035a838e24b83a759047cb2fe8'
+    '04dc379ef53b1b2ba82d7a97c448074084fe78b7682ef638e3ac9f3ec17fe908'
+    'b16246f617b2a136c78d73e5e2647c6f1de1313e46678062985bdcf1f40bb75d'
+    '89a753357590150d133927e7b1a212ece52142296ff4adde69845334750f13f0'
+    'd5f15079c656d80ac7d17d61ee6c0cbcc0521a434bd6c194fa17510329b57e80'
+    'cdbb191a7e2f720e63c4210087e266ac22e2dd17f8e00cbc8b58562b6bd07c44'
+    '4f1b463e193151c6d3d63e1887822cb3e51e17d8410ced054d8886f3369f52c1'
+)
+
+prepare() {
+    cd "$srcdir/EmbedMCP-$_commit"
+    patch -Np1 -i "$srcdir/xbox-dispatch.patch"
+}
+
+build() {
+    local prefix=${XBOX_PACKAGE_PREFIX:?Install the target XBDK packages first}
+    cmake -S "$srcdir" -B "$srcdir/build" -G Ninja \
+        --toolchain "$prefix/share/xbdk/cmake/toolchain.cmake" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DEMBEDMCP_SOURCE_DIR="$srcdir/EmbedMCP-$_commit" \
+        -DYYJSON_SOURCE_DIR="$srcdir/yyjson-$_yyjson"
+    cmake --build "$srcdir/build"
+}
+
+check() {
+    local symbols
+    symbols=$(llvm-nm --defined-only --extern-only --format=posix "$srcdir/build/libembedmcp.lib")
+    grep -q '^_embed_mcp_create ' <<< "$symbols"
+    grep -q '^_embed_mcp_dispatch ' <<< "$symbols"
+    grep -q '^_embed_mcp_add_tool_with_schema ' <<< "$symbols"
+}
+
+package() {
+    local upstream=$srcdir/EmbedMCP-$_commit
+    local prefix=$pkgdir${XBOX_PREFIX:-/opt/xbfoundry/xbox}
+    local headers=$prefix/include/embedmcp
+    install -Dm644 "$srcdir/build/libembedmcp.lib" "$prefix/lib/embedmcp.lib"
+    install -Dm644 "$upstream/embed_mcp/embed_mcp.h" "$headers/embed_mcp.h"
+    install -Dm644 "$upstream/embed_mcp/tools/resource_interface.h" "$headers/tools/resource_interface.h"
+    install -Dm644 "$upstream/embed_mcp/cjson/cJSON.h" "$headers/cjson/cJSON.h"
+    install -Dm644 "$srcdir/EmbedMCPConfig.cmake" "$prefix/lib/cmake/EmbedMCP/EmbedMCPConfig.cmake"
+    install -Dm644 "$upstream/LICENSE" "$prefix/share/licenses/$pkgname/LICENSE"
+
+    install -Dm644 "$srcdir/yyjson-$_yyjson/LICENSE" "$prefix/share/licenses/$pkgname/yyjson-LICENSE"
+    install -d "$prefix/lib/pkgconfig"
+    cat > "$prefix/lib/pkgconfig/embedmcp.pc" <<EOF
+prefix=\${pcfiledir}/../..
+libdir=\${prefix}/lib
+includedir=\${prefix}/include
+
+Name: embedmcp
+Description: $pkgdesc
+Version: $pkgver
+Libs: \${libdir}/embedmcp.lib
+Cflags: -I\${includedir}/embedmcp
+EOF
+}
