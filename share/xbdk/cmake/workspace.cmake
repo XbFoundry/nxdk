@@ -1,11 +1,11 @@
 # Prepare one writable runtime per package context, including for compiler tests.
-function(_xbdk_prepare_workspace prefix)
+function(_xbdk_prepare_workspace prefix libcxx_build exceptions)
     if(NOT EXISTS "${prefix}/share/xbdk/build-context")
         message(FATAL_ERROR "XBDK SDK metadata is missing at ${prefix}. Install the xbdk package again.")
     endif()
 
     file(READ "${prefix}/share/xbdk/build-context" context)
-    string(SHA256 key "${prefix}\n${context}")
+    string(SHA256 key "${prefix}\n${context}${exceptions}")
     string(SUBSTRING "${key}" 0 16 key)
     set(sdk "${XBDK_BUILD_ROOT}/${key}")
     set(_xbdk_sdk "${sdk}" PARENT_SCOPE)
@@ -38,7 +38,7 @@ function(_xbdk_prepare_workspace prefix)
 
     set(runtime_ready TRUE)
     foreach(library IN ITEMS libwinapi libxboxrt libpdclib libnxdk_hal libnxdk libpbkit
-            libnxdk_automount_d libc++ winmm xboxkrnl/libxboxkrnl)
+            libnxdk_automount_d ${libcxx_build} winmm xboxkrnl/libxboxkrnl)
         if(NOT EXISTS "${sdk}/lib/${library}.lib")
             set(runtime_ready FALSE)
         endif()
@@ -50,7 +50,7 @@ function(_xbdk_prepare_workspace prefix)
         cmake_path(CONVERT "${path}" TO_NATIVE_PATH_LIST path)
         execute_process(COMMAND "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX
             --unset=XBOX_PACKAGE_PREFIX "PATH=${path}"
-            "${_xbdk_host_make}" NXDK_DIR=. NXDK_ONLY=y NXDK_PACKAGES= -j4
+            "${_xbdk_host_make}" NXDK_DIR=. NXDK_ONLY=y NXDK_PACKAGES= "NXDK_CXX_EXCEPTIONS=${exceptions}" -j4
             WORKING_DIRECTORY "${sdk}" RESULT_VARIABLE result OUTPUT_VARIABLE output_log ERROR_VARIABLE errors)
         if(NOT result STREQUAL "0")
             message(FATAL_ERROR "The XBDK runtime build failed (${result}).\n${output_log}\n${errors}")

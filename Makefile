@@ -71,6 +71,13 @@ all: $(TARGET)
 include $(NXDK_DIR)/lib/Makefile
 OBJS = $(addsuffix .obj, $(basename $(SRCS)))
 
+ifeq ($(NXDK_CXX_EXCEPTIONS),y)
+NXDK_CXX = y
+ifneq ($(filter %.cpp,$(SRCS)),)
+$(patsubst %.cpp,%.obj,$(filter %.cpp,$(SRCS))): private NXDK_CXXFLAGS += -fexceptions -fcxx-exceptions
+endif
+endif
+
 ifneq ($(NXDK_CXX),)
 include $(NXDK_DIR)/lib/libcxx/Makefile.nxdk
 endif

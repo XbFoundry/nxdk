@@ -44,7 +44,13 @@ set(CMAKE_C_STANDARD_INCLUDE_DIRECTORIES
 )
 
 set(CMAKE_CXX_COMPILER "${NXDK_DIR}/bin/${TOOLCHAIN_PREFIX}-cxx")
-set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_C_STANDARD_LIBRARIES} ${NXDK_DIR}/lib/libc++.lib")
+if(XBDK_CXX_EXCEPTIONS)
+    set(_xbdk_libcxx "libc++-exceptions.lib")
+    string(APPEND CMAKE_CXX_FLAGS_INIT " -fexceptions -fcxx-exceptions")
+else()
+    set(_xbdk_libcxx "libc++.lib")
+endif()
+set(CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_C_STANDARD_LIBRARIES} ${NXDK_DIR}/lib/${_xbdk_libcxx}")
 string(CONCAT CMAKE_CXX_LINK_EXECUTABLE
     "${NXDK_DIR}/bin/${TOOLCHAIN_PREFIX}-link <FLAGS> <CMAKE_CXX_LINK_FLAGS> <LINK_FLAGS> "
     "<OBJECTS> -out:<TARGET> <LINK_LIBRARIES>"

@@ -29,4 +29,12 @@ typedef enum _EXCEPTION_DISPOSITION {
     ExceptionCollidedUnwind = 3,
 } EXCEPTION_DISPOSITION;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+int __cdecl _xbdk_cxx_exception_filter(const EXCEPTION_RECORD *record);
+#ifdef __cplusplus
+}
+#endif
+
 #endif

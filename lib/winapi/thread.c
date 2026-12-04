@@ -4,6 +4,7 @@
 
 #include <assert.h>
 #include <errno.h>
+#include <excpt.h>
 #include <fibersapi_internal_.h>
 #include <pdclib/_PDCLIB_xbox_tss.h>
 #include <process.h>
@@ -56,7 +57,12 @@ static VOID NTAPI WinapiThreadStartup (PKSTART_ROUTINE StartRoutine, PVOID Start
     fls_register_thread();
 
     int res;
-    res = (*(LPTHREAD_START_ROUTINE)StartRoutine)(StartContext);
+    __try {
+        res = (*(LPTHREAD_START_ROUTINE)StartRoutine)(StartContext);
+    } __except (_xbdk_cxx_exception_filter(GetExceptionInformation()->ExceptionRecord)) {
+        // The filter terminates on unhandled C++ exceptions and ignores other SEH.
+        __builtin_unreachable();
+    }
     ExitThread(res);
 }
 

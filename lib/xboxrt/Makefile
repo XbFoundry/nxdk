@@ -24,7 +24,10 @@ XBOXRT_SRCS := \
 	$(NXDK_DIR)/lib/xboxrt/vcruntime/threadsafe_statics.c \
 	$(NXDK_DIR)/lib/xboxrt/vcruntime/vcruntime_exception.cpp \
 	$(NXDK_DIR)/lib/xboxrt/vcruntime/vcruntime_typeinfo.cpp \
+	$(NXDK_DIR)/lib/xboxrt/vcruntime/cxx_exception.cpp \
+	$(NXDK_DIR)/lib/xboxrt/vcruntime/cxx_frame.s \
 	$(NXDK_DIR)/lib/xboxrt/vcruntime/eh.cpp \
+	$(NXDK_DIR)/lib/xboxrt/vcruntime/exception_ptr.cpp \
 	$(NXDK_DIR)/lib/xboxrt/vcruntime/excpt.cpp
 
 XBOXRT_OBJS = $(addsuffix .obj, $(basename $(XBOXRT_SRCS)))
@@ -33,6 +36,9 @@ XBOXRT_OBJS = $(addsuffix .obj, $(basename $(XBOXRT_SRCS)))
 # type_info class. If the parameter is missing, clang will generate an invalid
 # reference from type_info to its own vftable.
 $(NXDK_DIR)/lib/xboxrt/vcruntime/vcruntime_typeinfo.obj: NXDK_CXXFLAGS += -fno-rtti
+
+# Capturing a thrown object can itself throw if its copy constructor fails.
+$(NXDK_DIR)/lib/xboxrt/vcruntime/exception_ptr.obj: NXDK_CXXFLAGS += -fexceptions -fcxx-exceptions
 
 $(NXDK_DIR)/lib/libxboxrt.lib: $(XBOXRT_OBJS)
 
