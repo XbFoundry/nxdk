@@ -36,13 +36,14 @@ bash "$root/scripts/xbdk-pacman.sh" "$work/packages" "$work/pacman.conf" \
 
 prefix=$work/packages/opt/xbfoundry/xbox
 bash "$prefix/share/xbdk/prepare-sdk.sh" "$work/sdk"
-mkdir "$work/guest" "$work/results"
+mkdir "$work/guest" "$work/exceptions" "$work/results" "$work/results/exceptions"
 mkdir -m 700 "$work/runtime"
 cp -- "$guest_source/"{Makefile,main.cpp,console-serial.c} "$work/guest/"
+cp -- "$root/tests/cxx-exceptions/"{Makefile,main.cpp,throw.cpp,seh.c} "$work/exceptions/"
 for package in "${guest_packages[@]}"; do
     cp -R -- "$root/tests/$package" "$work/guest/$package"
 done
-chown -R xbdk:xbdk "$work/"{sdk,guest,results,runtime}
+chown -R xbdk:xbdk "$work/"{sdk,guest,exceptions,results,runtime}
 package_list=${guest_packages[*]}
 if ! runuser -u xbdk -- env NXDK_DIR="$work/sdk" PATH="$work/sdk/bin:$PATH" \
     XBOX_PACKAGE_PREFIX="$prefix" \
@@ -54,13 +55,24 @@ if ! runuser -u xbdk -- env NXDK_DIR="$work/sdk" PATH="$work/sdk/bin:$PATH" \
 fi
 
 status=0
-runuser -u xbdk -- env XDG_RUNTIME_DIR="$work/runtime" xvfb-run -a python -B \
-    "$root/tests/run-xemu-tests.py" --iso "$work/guest/googletest.iso" \
-    --bios "$fixtures/bios.bin" \
-    --disk "$fixtures/xbox-hdd.qcow2" --output "$work/results" || status=$?
-for report in guest.log host.log junit.xml; do
-    if [[ -f $work/results/$report ]]; then
-        cp -- "$work/results/$report" "$output/"
-    fi
-done
+run_guest() {
+    local iso=$1 result_dir=$2 artifact_dir=$3
+    runuser -u xbdk -- env XDG_RUNTIME_DIR="$work/runtime" xvfb-run -a python -B \
+        "$root/tests/run-xemu-tests.py" --iso "$iso" \
+        --bios "$fixtures/bios.bin" --disk "$fixtures/xbox-hdd.qcow2" --output "$result_dir" || status=$?
+    for report in guest.log host.log junit.xml; do
+        if [[ -f $result_dir/$report ]]; then
+            cp -- "$result_dir/$report" "$artifact_dir/"
+        fi
+    done
+}
+
+run_guest "$work/guest/googletest.iso" "$work/results" "$output"
+mkdir -p "$output/exceptions"
+if ! runuser -u xbdk -- env NXDK_DIR="$work/sdk" PATH="$work/sdk/bin:$PATH" \
+    make -C "$work/exceptions" -j"$(nproc)" > "$output/exceptions/build.log" 2>&1; then
+    tail -80 "$output/exceptions/build.log" >&2
+    exit 1
+fi
+run_guest "$work/exceptions/cxx-exceptions.iso" "$work/results/exceptions" "$output/exceptions"
 exit "$status"

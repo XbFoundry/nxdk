@@ -19,6 +19,9 @@ AS  = nxdk-as
 CC  = nxdk-cc
 CXX = nxdk-cxx
 
+NXDK_CXX_EXCEPTIONS ?= y
+export NXDK_CXX_EXCEPTIONS
+
 ifeq ($(UNAME_S),Linux)
 ifneq ($(UNAME_M),x86_64)
 CGC          = $(NXDK_DIR)/tools/cg/linux/cgc.i386
@@ -70,6 +73,10 @@ all: $(TARGET)
 
 include $(NXDK_DIR)/lib/Makefile
 OBJS = $(addsuffix .obj, $(basename $(SRCS)))
+
+ifneq ($(filter %.cpp,$(SRCS)),)
+NXDK_CXX ?= y
+endif
 
 ifneq ($(NXDK_CXX),)
 include $(NXDK_DIR)/lib/libcxx/Makefile.nxdk

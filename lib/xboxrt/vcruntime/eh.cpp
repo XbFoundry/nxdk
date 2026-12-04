@@ -1,90 +1,49 @@
 // SPDX-License-Identifier: MIT
-
 // SPDX-FileCopyrightText: 2020 Stefan Schmidt
 
-#include <assert.h>
+#include "cxx_exception.h"
+
 #include <eh.h>
+#include <stdlib.h>
 
-void __cdecl __ExceptionPtrCreate(void *)
-{
-    assert(0);
-}
+namespace {
 
-void __cdecl __ExceptionPtrDestroy(void *)
-{
-    assert(0);
-}
+terminate_handler terminate_callback = abort;
+unexpected_handler unexpected_callback = __std_terminate;
 
-void __cdecl __ExceptionPtrCopy(void *, const void *)
-{
-    assert(0);
-}
-
-void __cdecl __ExceptionPtrAssign(void *, const void *)
-{
-    assert(0);
-}
-
-bool __cdecl __ExceptionPtrCompare(const void *, const void *)
-{
-    assert(0);
-    return false;
-}
-
-bool __cdecl __ExceptionPtrToBool(const void *)
-{
-    assert(0);
-    return false;
-}
-
-void __cdecl __ExceptionPtrSwap(void *, void *)
-{
-    assert(0);
-}
-
-void __cdecl __ExceptionPtrCurrentException(void *)
-{
-    assert(0);
-}
-
-[[noreturn]] void __cdecl __ExceptionPtrRethrow(const void *)
-{
-    assert(0);
-}
-
-void __cdecl __ExceptionPtrCopyException(void *, const void *, const void *)
-{
-    assert(0);
-}
+} // namespace
 
 extern "C" {
-terminate_handler __cdecl set_terminate(terminate_handler _NewTerminateHandler) throw()
+
+terminate_handler __cdecl set_terminate(terminate_handler handler) throw()
 {
-    assert(0);
-    return 0;
+    return __atomic_exchange_n(&terminate_callback, handler ? handler : abort, __ATOMIC_ACQ_REL);
 }
 
 terminate_handler __cdecl _get_terminate()
 {
-    assert(0);
-    return 0;
+    return __atomic_load_n(&terminate_callback, __ATOMIC_ACQUIRE);
 }
 
-unexpected_handler __cdecl set_unexpected(unexpected_handler _NewUnexpectedHandler) throw()
+unexpected_handler __cdecl set_unexpected(unexpected_handler handler) throw()
 {
-    assert(0);
-    return 0;
+    return __atomic_exchange_n(&unexpected_callback, handler ? handler : __std_terminate, __ATOMIC_ACQ_REL);
 }
 
 unexpected_handler __cdecl _get_unexpected()
 {
-    assert(0);
-    return 0;
+    return __atomic_load_n(&unexpected_callback, __ATOMIC_ACQUIRE);
 }
 
 int __cdecl __uncaught_exceptions()
 {
-    assert(0);
-    return 0;
+    return cxx_uncaught_exceptions();
+}
+
+[[noreturn]] void __cdecl __std_terminate()
+{
+    _get_terminate()();
+    abort();
+    __builtin_unreachable();
 }
 }

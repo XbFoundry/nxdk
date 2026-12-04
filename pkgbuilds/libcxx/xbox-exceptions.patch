@@ -1,0 +1,46 @@
+--- a/include/__config
++++ b/include/__config
+@@ -12,7 +12,6 @@
+ 
+ #if defined(NXDK)
+ #define _LIBCPP_NO_AUTO_LINK
+-#define _LIBCPP_NO_EXCEPTIONS
+ #define _LIBCPP_DISABLE_VISIBILITY_ANNOTATIONS
+ #define _LIBCPP_BUILDING_LIBRARY
+ #define _LIBCPP_HAS_NO_STDIN
+--- a/Makefile.nxdk
++++ b/Makefile.nxdk
+@@ -35,15 +35,30 @@
+ LIBCXX_SRCS += $(LIBCXX_DIR)/src/vector.cpp
+ LIBCXX_SRCS += $(LIBCXX_DIR)/src/support/win32/support.cpp
+ LIBCXX_SRCS += $(LIBCXX_DIR)/src/support/win32/thread_win32.cpp
+-LIBCXX_OBJS = $(addsuffix .obj, $(basename $(LIBCXX_SRCS)))
++LIBCXX_OBJS = $(LIBCXX_SRCS:.cpp=.obj)
++LIBCXX_EH_OBJS = $(LIBCXX_SRCS:.cpp=.eh.obj)
+ 
++$(LIBCXX_OBJS): NXDK_CXXFLAGS += -fno-exceptions -fno-cxx-exceptions
++
+ $(NXDK_DIR)/lib/libc++.lib: $(LIBCXX_OBJS)
+ 
++$(NXDK_DIR)/lib/libc++-exceptions.lib: $(LIBCXX_EH_OBJS)
++
++$(LIBCXX_DIR)/%.eh.obj: $(LIBCXX_DIR)/%.cpp
++	@echo "[ CXX EH   ] $@"
++	$(VE) $(CXX) $(NXDK_CXXFLAGS) $(CXXFLAGS) -fexceptions -fcxx-exceptions -MD -MP -MT '$@' -MF '$@.d' -c -o '$@' '$<'
++
++ifeq ($(NXDK_CXX_EXCEPTIONS),y)
++main.exe: $(NXDK_DIR)/lib/libc++-exceptions.lib
++-include $(addsuffix .d,$(LIBCXX_EH_OBJS))
++else
+ main.exe: $(NXDK_DIR)/lib/libc++.lib
++endif
+ 
+ CLEANRULES += clean-libcxx
+ 
+ .PHONY: clean-libcxx
+ clean-libcxx:
+-	$(VE)rm -f $(LIBCXX_OBJS) \
+-	           $(NXDK_DIR)/lib/libc++.lib
++	$(VE)rm -f $(LIBCXX_OBJS) $(LIBCXX_EH_OBJS) \
++	           $(addsuffix .d,$(LIBCXX_EH_OBJS)) \
++	           $(NXDK_DIR)/lib/libc++.lib $(NXDK_DIR)/lib/libc++-exceptions.lib

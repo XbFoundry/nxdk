@@ -82,3 +82,17 @@ files. List staged asset files under `DEPENDS` to repack the ISO when they
 change. If a target stages the assets, list it as well to order the build.
 The ISO helper places `default.xbe` in that directory. Its default staging
 directory is `<packaging-target>-disc` under the build directory.
+
+## C++ exception handling
+
+XBDK enables C++ exceptions by default. To disable them, use
+`make NXDK_CXX_EXCEPTIONS=n` or configure CMake with
+`-DXBDK_CXX_EXCEPTIONS=OFF`. Clean a Make project before switching modes.
+Both build systems select the corresponding libc++ archive from the same
+pinned SDK release.
+Set `NXDK_CXX_EXCEPTIONS=n` in the environment when invoking `nxdk-cxx`
+directly without exceptions.
+
+Build every C++ object and static library that exceptions must unwind through
+with exceptions enabled. Keep exception propagation inside those C++ boundaries
+when calling C or libraries compiled with exceptions disabled.
