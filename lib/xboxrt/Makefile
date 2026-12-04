@@ -33,8 +33,9 @@ XBOXRT_SRCS := \
 XBOXRT_OBJS = $(addsuffix .obj, $(basename $(XBOXRT_SRCS)))
 
 # Keep runtime code independent of the application's C++ exception mode.
+# Use a plain target-specific assignment for GNU Make 3.81 on macOS.
 XBOXRT_NO_EXCEPTIONS_OBJS = $(patsubst %.cpp,%.obj,$(filter-out %/exception_ptr.cpp,$(filter %.cpp,$(XBOXRT_SRCS))))
-$(XBOXRT_NO_EXCEPTIONS_OBJS): private NXDK_CXXFLAGS += -fno-exceptions -fno-cxx-exceptions
+$(XBOXRT_NO_EXCEPTIONS_OBJS): NXDK_CXXFLAGS += -fno-exceptions -fno-cxx-exceptions
 
 # This file needs to be always built with -fno-rtti because it contains the
 # type_info class. If the parameter is missing, clang will generate an invalid
