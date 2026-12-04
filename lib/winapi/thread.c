@@ -59,7 +59,8 @@ static VOID NTAPI WinapiThreadStartup (PKSTART_ROUTINE StartRoutine, PVOID Start
     int res;
     __try {
         res = (*(LPTHREAD_START_ROUTINE)StartRoutine)(StartContext);
-    } __except (_xbdk_cxx_exception_filter(GetExceptionInformation()->ExceptionRecord)) {
+    }
+    __except (_xbdk_cxx_exception_filter(GetExceptionInformation()->ExceptionRecord)) {
         // The filter terminates on unhandled C++ exceptions and ignores other SEH.
         __builtin_unreachable();
     }

@@ -79,6 +79,7 @@ struct CatchFrame {
 static_assert(offsetof(FunctionFrame, ebp) == 12, "The frame pointer must follow the x86 registration and state");
 static_assert(sizeof(FunctionInfo) == 36, "x86 function metadata has nine words");
 static_assert(sizeof(CxxCatchableType) == 28, "x86 catchable type metadata has seven words");
+static_assert(sizeof(uintptr_t) == sizeof(ULONG_PTR), "Xbox exception record parameters must hold a native pointer");
 
 thread_local CatchFrame *active_catch;
 thread_local int uncaught;
@@ -162,7 +163,9 @@ void init_catch_object(CatchFrame &frame, const CatchHandler &handler, const Cxx
         return;
     }
     void *object = frame.exception->object;
-    auto *destination = reinterpret_cast<char *>(&frame.function->ebp) + handler.object_offset;
+    // The offset identifies a compiler-allocated stack slot in the parent frame.
+    const auto parent_frame = reinterpret_cast<uintptr_t>(&frame.function->ebp);
+    auto *destination = reinterpret_cast<void *>(parent_frame + static_cast<uintptr_t>(handler.object_offset));
     if (type->flags & simple_type) {
         // Pointer conversions adjust the pointee. The throw's first type is the exact type.
         if (type->size == sizeof(void *) &&
@@ -309,11 +312,11 @@ int dispatch(EXCEPTION_RECORD *record, FunctionFrame *frame, const FunctionInfo 
     record.ExceptionFlags = EXCEPTION_NONCONTINUABLE;
     record.NumberParameters = 4;
     record.ExceptionInformation[0] = metadata_version;
-    record.ExceptionInformation[1] = reinterpret_cast<ULONG_PTR>(exception->object);
-    record.ExceptionInformation[2] = reinterpret_cast<ULONG_PTR>(exception->info);
+    record.ExceptionInformation[1] = static_cast<ULONG_PTR>(reinterpret_cast<uintptr_t>(exception->object));
+    record.ExceptionInformation[2] = static_cast<ULONG_PTR>(reinterpret_cast<uintptr_t>(exception->info));
     // The first three arguments are the x86 C++ ABI. The fourth is XBDK's
     // bookkeeping and lets nested SEH dispatches identify their own exception.
-    record.ExceptionInformation[3] = reinterpret_cast<ULONG_PTR>(exception);
+    record.ExceptionInformation[3] = static_cast<ULONG_PTR>(reinterpret_cast<uintptr_t>(exception));
     RtlRaiseException(&record);
     __std_terminate();
 }

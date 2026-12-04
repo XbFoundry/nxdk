@@ -47,7 +47,7 @@ CxxStoredException *capture(const CxxExceptionSource &source)
     const size_t size = type->size;
     // The original address and sizeof(T) are both multiples of alignof(T).
     const uintptr_t alignment_bits = reinterpret_cast<uintptr_t>(source.object) | size;
-    const size_t alignment = alignment_bits & -alignment_bits;
+    const size_t alignment = alignment_bits & (~alignment_bits + 1u);
     if (!alignment || size > SIZE_MAX - sizeof(CxxStoredException) - alignment) {
         return permanent_exception<std::bad_alloc>();
     }

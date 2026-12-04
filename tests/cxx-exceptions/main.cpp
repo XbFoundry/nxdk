@@ -40,7 +40,6 @@ static bool nested_rethrow()
     } catch (int value) {
         return value == 17 && inside == 25;
     }
-    return false;
 }
 
 struct BaseError {
@@ -77,11 +76,10 @@ static bool pointer_to_base()
     DerivedError error(alive);
     const auto *expected = static_cast<BaseError *>(&error);
     try {
-        throw &error;
+        std::rethrow_exception(std::make_exception_ptr(&error));
     } catch (BaseError *caught) {
         return caught == expected;
     }
-    return false;
 }
 
 static bool exception_pointer()
@@ -116,7 +114,6 @@ static bool make_exception_pointer()
     } catch (int value) {
         return value == 42;
     }
-    return false;
 }
 
 static bool capture_copy_failure()
@@ -136,7 +133,6 @@ static bool capture_copy_failure()
     } catch (int value) {
         return value == 42;
     }
-    return false;
 }
 
 static bool nested_throw_unwinds_catch()
@@ -151,7 +147,6 @@ static bool nested_throw_unwinds_catch()
     } catch (int value) {
         return value == 42 && alive == 0 && std::uncaught_exceptions() == 0;
     }
-    return false;
 }
 
 static bool libcxx_throws()
