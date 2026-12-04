@@ -54,7 +54,7 @@ jobs:
 
   formatting:
     name: Formatting checks
-    if: github.event_name == 'pull_request' && github.base_ref == 'master'
+    if: github.event_name == 'pull_request'
     permissions:
       contents: read
     uses: ./.github/workflows/check_formatting.yml
