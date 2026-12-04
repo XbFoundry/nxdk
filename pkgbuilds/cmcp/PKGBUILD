@@ -1,7 +1,7 @@
 pkgname=cmcp
 pkgver=0.12.0
 pkgrel=1
-pkgdesc='cMCP protocol and Streamable HTTP server for the original Xbox'
+pkgdesc='C library for the Model Context Protocol with a Streamable HTTP server'
 arch=('xbox')
 url='https://github.com/Simon-oid/cMCP'
 license=('MIT' 'BSD-3-Clause')
