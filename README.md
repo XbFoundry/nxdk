@@ -60,8 +60,8 @@ O + 1 + 2**. [xemu controls](https://xemu.app/docs/controller/)
 sample directory. xbdk supports automatic
 [creation of ISO files](https://github.com/XboxDev/nxdk/wiki/Create-an-XISO).
 
-To build all samples, install `lwip`, `libusbohci`, `sdl_image`, and `sdl_ttf`
-alongside the SDK. Activate the SDK, then run `sh samples/build.sh bundle 4`
+To build all samples, install `cxxmcp`, `jitterentropy`, `lwip`, `libusbohci`,
+`openssl`, `sdl_image`, and `sdl_ttf` alongside the SDK. Activate the SDK, then run `sh samples/build.sh bundle 4`
 from the repository root to write the ZIP and ISO to `.work/samples/`. Use
 `standalone` to build each sample in its own directory or `all` for both builds.
 
@@ -84,6 +84,13 @@ Once the chord matches, save any pending state before calling
 `nxQuit(NX_QUIT_LAUNCH_XBE, launcherPath)`. To reload the current executable,
 use `nxQuit(NX_QUIT_RESTART_XBE, NULL)`. Apps that restart themselves can wait
 for the buttons to be released on startup before enabling the shortcut.
+
+### Develop with MCP
+
+Run the [Xbox MCP developer server](samples/mcp/) to deploy and launch XBDK
+builds and inspect logs, saves, and files over your development network.
+Games can link the [cxxmcp package](pkgbuilds/cxxmcp/) to expose their own
+debugging tools while they run.
 
 Pacman Packages
 ---------------

@@ -6,11 +6,7 @@
 #include <stdbool.h>
 
 #ifdef XBDK_SAMPLE_BUNDLE
-#ifndef SDL_MAIN_HANDLED
-#define SDL_MAIN_HANDLED
-#endif
-#include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>
+#include "gamepads.h"
 #include <hal/debug.h>
 #include <handleapi.h>
 #include <nxdk/path.h>
@@ -43,56 +39,9 @@ static inline void sampleReturnToLauncher(void)
 
 static inline bool sampleQuitRequested(void)
 {
-    static bool attempted = false;
-    static bool initialized = false;
-    static SDL_Gamepad *pads[4];
-    static size_t openCount;
-    static Uint64 nextPoll;
-
-    if (!attempted) {
-        attempted = true;
-        SDL_SetMainReady();
-        bool ownsEvents = !SDL_WasInit(SDL_INIT_GAMEPAD | SDL_INIT_VIDEO);
-        initialized = SDL_WasInit(SDL_INIT_GAMEPAD) || SDL_InitSubSystem(SDL_INIT_GAMEPAD);
-        if (initialized && ownsEvents) {
-            SDL_SetGamepadEventsEnabled(false);
-            SDL_SetJoystickEventsEnabled(false);
-        }
-    }
-    Uint64 now = SDL_GetTicks();
-    if (!initialized || now < nextPoll) {
-        return false;
-    }
-    nextPoll = now + 16;
-
-    SDL_UpdateGamepads();
-    for (size_t index = 0; index < openCount;) {
-        if (SDL_GamepadConnected(pads[index])) {
-            ++index;
-        } else {
-            SDL_CloseGamepad(pads[index]);
-            pads[index] = pads[--openCount];
-        }
-    }
-
-    int count = 0;
-    SDL_JoystickID *ids = SDL_GetGamepads(&count);
-    for (int index = 0; index < count && openCount < SDL_arraysize(pads); ++index) {
-        size_t slot = 0;
-        while (slot < openCount && SDL_GetGamepadID(pads[slot]) != ids[index]) {
-            ++slot;
-        }
-        if (slot == openCount) {
-            SDL_Gamepad *pad = SDL_OpenGamepad(ids[index]);
-            if (pad) {
-                pads[openCount++] = pad;
-            }
-        }
-    }
-    SDL_free(ids);
-
-    for (size_t index = 0; index < openCount; ++index) {
-        if (nxSdlQuitChordPressed(pads[index], 0)) {
+    const SampleGamepads *gamepads = sampleGamepads();
+    for (size_t index = 0; index < gamepads->count; ++index) {
+        if (nxSdlQuitChordPressed(gamepads->pads[index], 0)) {
             return true;
         }
     }
