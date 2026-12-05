@@ -6,7 +6,6 @@ NXDK_PACKAGES = SDL3_image
 
 include $(NXDK_DIR)/Makefile
 
-TARGET += $(OUTPUT_DIR)/testimg.jpg
-$(GEN_XISO): $(OUTPUT_DIR)/testimg.jpg
-$(OUTPUT_DIR)/testimg.jpg: $(CURDIR)/testimg.jpg $(OUTPUT_DIR)
+$(OUTPUT_DIR)/default.xbe: $(OUTPUT_DIR)/testimg.jpg
+$(OUTPUT_DIR)/testimg.jpg: $(CURDIR)/testimg.jpg | $(OUTPUT_DIR)
 	$(VE)cp '$<' '$@'

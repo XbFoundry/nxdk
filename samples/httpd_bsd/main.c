@@ -3,16 +3,18 @@
 #include <hal/video.h>
 #include <hal/debug.h>
 #include <nxdk/net.h>
+#include <windows.h>
 
 #define DEBUGGING        0
 
 #include "httpserver.h"
+#include "../quit.h"
 
 extern struct netif *g_pnetif;
 
-int main(void)
+static DWORD WINAPI run_server(void *unused)
 {
-    XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
+    (void)unused;
 
 #if DEBUGGING
     asm volatile("jmp .");
@@ -21,7 +23,10 @@ int main(void)
     debug_flags = 0;
 #endif
 
-    nxNetInit(NULL);
+    if (nxNetInit(NULL) != 0) {
+        debugPrint("Could not initialize networking.\n");
+        return 1;
+    }
 
     debugPrint("\n");
     debugPrint("IP address.. %s\n", ip4addr_ntoa(netif_ip4_addr(g_pnetif)));
@@ -31,4 +36,10 @@ int main(void)
 
     http_server_bsd();
     return 0;
+}
+
+int main(void)
+{
+    XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
+    return sampleRunWithQuit(run_server);
 }

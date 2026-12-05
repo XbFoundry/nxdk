@@ -4,6 +4,7 @@
 #include "lwip/api.h"
 
 #include "httpserver.h"
+#include "../quit.h"
 
 #include <string.h>
 #include <hal/xbox.h>
@@ -65,6 +66,7 @@ http_server_netconn_serve(struct netconn *conn)
             http_server_serve_quit(conn);
             netconn_close(conn);
             netbuf_delete(inbuf);
+            sampleReturnToLauncher();
             XReboot();
         }
 

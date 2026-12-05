@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <windows.h>
+#include "../quit.h"
 
 int main(void)
 {
@@ -18,7 +19,7 @@ int main(void)
         for (auto &word : words) {
             debugPrint("%s", word.c_str());
         }
-        Sleep(2000);
+        sampleQuitDelay(2000);
     }
 
     return 0;

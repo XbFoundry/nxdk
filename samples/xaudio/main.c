@@ -13,6 +13,7 @@
  * been converted to a simple header file of raw PCM data for convenience of
  * loading. See Makefile for how to update this file. */
 #include "nxdk_wav.h"
+#include "../quit.h"
 
 volatile unsigned int callback_count;
 
@@ -83,7 +84,7 @@ int main(void)
      */
     while (1) {
         debugPrint("Number of callbacks: %d\n", callback_count);
-        Sleep(500);
+        sampleQuitDelay(500);
     }
 
     return 0;

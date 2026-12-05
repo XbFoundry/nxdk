@@ -1,5 +1,6 @@
 #include <hal/led.h>
 #include <windows.h>
+#include "../quit.h"
 
 int main(void)
 {
@@ -10,7 +11,7 @@ int main(void)
 
     // If we quit, the LED might get reset, so we loop forever
     while (1) {
-        Sleep(1000);
+        sampleQuitDelay(1000);
     }
 
     return 0;
