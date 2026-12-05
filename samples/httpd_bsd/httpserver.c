@@ -5,7 +5,6 @@
 #include <lwip/sockets.h>
 
 #include "httpserver.h"
-#include "../quit.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -111,14 +110,8 @@ void http_server_bsd(void)
 
     // main loop
     for (;;) {
-        struct timeval *timeout = NULL;
-#ifdef XBDK_SAMPLE_BUNDLE
-        struct timeval quitPoll = {0, 16000};
-        timeout = &quitPoll;
-        sampleQuitPoll();
-#endif
         read_fds = master; // copy it
-        if (select(fdmax + 1, &read_fds, NULL, NULL, timeout) == -1) {
+        if (select(fdmax + 1, &read_fds, NULL, NULL, NULL) == -1) {
             debugPrint("Error: select\n");
             exit(4);
         }

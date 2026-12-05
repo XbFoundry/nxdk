@@ -11,8 +11,11 @@
 #endif
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <hal/debug.h>
+#include <handleapi.h>
 #include <nxdk/path.h>
 #include <nxdk/quit_sdl.h>
+#include <processthreadsapi.h>
 #include <string.h>
 #include <windef.h>
 
@@ -111,11 +114,26 @@ static inline void sampleQuitDelay(unsigned int milliseconds)
         milliseconds -= interval;
     }
 }
+
+// Keep polling the controller while a demo is blocked in network setup or I/O.
+static inline int sampleRunWithQuit(LPTHREAD_START_ROUTINE run)
+{
+    HANDLE worker = CreateThread(NULL, 0, run, NULL, 0, NULL);
+    if (worker) {
+        CloseHandle(worker);
+    } else {
+        debugPrint("Could not start the sample thread.\n");
+    }
+    while (true) {
+        sampleQuitDelay(16);
+    }
+}
 #else
 static inline void sampleReturnToLauncher(void) {}
 static inline bool sampleQuitRequested(void) { return false; }
 static inline void sampleQuitPoll(void) {}
 #define sampleQuitDelay Sleep
+#define sampleRunWithQuit(run) ((int)(run)(NULL))
 #endif
 
 #endif
