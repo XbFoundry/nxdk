@@ -14,6 +14,7 @@
 #include <xboxkrnl/xboxkrnl.h>
 #include <hal/debug.h>
 #include <windows.h>
+#include "../quit.h"
 
 static uint32_t *alloc_vertices;
 static uint32_t num_vertices;
@@ -79,6 +80,7 @@ int main(void)
     frames_total = frames = fps = 0;
 
     while (1) {
+        sampleQuitPoll();
         pb_wait_for_vbl();
         pb_reset();
         pb_target_back_buffer();

@@ -7,6 +7,7 @@
 #define DEBUGGING        0
 
 #include "httpserver.h"
+#include "../quit.h"
 
 extern struct netif *g_pnetif;
 
@@ -23,7 +24,9 @@ int main(void)
     debugPrint("\n");
 
     http_server_netconn_init();
-    while (1)
+    while (1) {
+        sampleQuitPoll();
         NtYieldExecution();
+    }
     return 0;
 }

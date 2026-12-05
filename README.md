@@ -49,8 +49,10 @@ download either sample bundle from **Artifacts**.
 - **xemu** — Load `xbdk-samples.iso` as a disc and reset the emulated Xbox if it
   is already running. [xemu disc image documentation](https://xemu.app/docs/disc-images/)
 
-Use the D-pad to select a sample and **A** to open it. To pick another sample,
-reset xemu with the disc still loaded or relaunch the bundle from your Xbox dashboard.
+Use the D-pad to select a sample and **A** to open it. Press **Start + Back
+(Select) + LT + RT + White + Black** together on one controller to return to the
+launcher. With xemu's default keyboard mapping, use **Enter + Backspace + W +
+O + 1 + 2**. [xemu controls](https://xemu.app/docs/controller/)
 
 ### Build samples
 
@@ -65,7 +67,23 @@ from the repository root to write the ZIP and ISO to `.work/samples/`. Use
 
 Next Steps
 ----------
-Copy a sample directory to get started. Activate the SDK in your Bash session, then run `make` in the project directory.
+Copy a sample directory and the shared `samples/quit.h` to get started,
+keeping the header one level above the sample. Activate the SDK in your Bash
+session, then run `make` in the sample directory.
+
+### Add a quit shortcut to an app
+
+Include `<nxdk/quit.h>` and call `nxQuitChordPressed(pressed, 0)` with the
+`NX_QUIT_BUTTON_*` bits from one controller. Pass your own combination of bits
+as the second argument to override the default chord. SDL3 apps can include
+`<nxdk/quit_sdl.h>` and call `nxSdlQuitChordPressed(gamepad, 0)` on an open
+gamepad after pumping events.
+
+Once the chord matches, save any pending state before calling
+`nxQuit(NX_QUIT_REBOOT, NULL)`. To return to a launcher, use
+`nxQuit(NX_QUIT_LAUNCH_XBE, launcherPath)`. To reload the current executable,
+use `nxQuit(NX_QUIT_RESTART_XBE, NULL)`. Apps that restart themselves can wait
+for the buttons to be released on startup before enabling the shortcut.
 
 Pacman Packages
 ---------------

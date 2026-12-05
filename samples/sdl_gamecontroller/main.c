@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <pbkit/pbkit.h>
 #include <stdbool.h>
+#include "../quit.h"
 
 int main(void)
 {
@@ -55,6 +56,9 @@ int main(void)
             }
         }
 
+        if (sampleQuitRequested()) {
+            break;
+        }
         SDL_UpdateGamepads();
         if (pad == NULL) {
             pb_print("Press start on a controller to test\n");
@@ -106,6 +110,7 @@ int main(void)
         while (pb_finished())
             ;
     }
+    goto cleanup;
 
 wait_then_cleanup:
     Sleep(5000);
@@ -121,5 +126,6 @@ cleanup:
         SDL_Quit();
     }
 
+    sampleReturnToLauncher();
     return 0;
 }

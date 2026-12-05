@@ -16,6 +16,7 @@
 #include <xboxkrnl/xboxkrnl.h>
 #include <hal/debug.h>
 #include "math3d.h"
+#include "../quit.h"
 
 static uint32_t *alloc_vertices;
 static uint32_t num_vertices;
@@ -113,6 +114,7 @@ int main(void)
     matrix_multiply(m_proj, m_proj, (float *)m_viewport);
 
     while (1) {
+        sampleQuitPoll();
         pb_wait_for_vbl();
         pb_reset();
         pb_target_back_buffer();

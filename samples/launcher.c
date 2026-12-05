@@ -29,6 +29,8 @@ static void draw_menu(int selected, const char *error)
     debugPrint("XBDK Samples");
     debugMoveCursor(40, 65);
     debugPrint("D-pad: Choose a sample    A: Launch");
+    debugMoveCursor(40, 82);
+    debugPrint("Start + Back + LT + RT + White + Black: Return from a sample");
 
     int first = selected / SAMPLES_PER_PAGE * SAMPLES_PER_PAGE;
     for (int row = 0; row < SAMPLES_PER_PAGE && first + row < SAMPLE_COUNT; ++row) {

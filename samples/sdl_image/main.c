@@ -6,6 +6,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3_image/SDL_image.h>
+#include "../quit.h"
 
 static const int SCREEN_WIDTH = 640;
 static const int SCREEN_HEIGHT = 480;
@@ -47,7 +48,7 @@ int main(void)
     }
 
     bool running = true;
-    while (running) {
+    while (running && !sampleQuitRequested()) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
@@ -69,5 +70,6 @@ cleanup:
     }
     SDL_Quit();
     nxUnmountDrive('S');
+    sampleReturnToLauncher();
     return result;
 }

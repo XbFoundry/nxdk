@@ -1,6 +1,7 @@
 #include <hal/debug.h>
 #include <hal/video.h>
 #include <windows.h>
+#include "../quit.h"
 
 int main(void)
 {
@@ -8,7 +9,7 @@ int main(void)
 
     while (1) {
         debugPrint("Hello nxdk!\n");
-        Sleep(2000);
+        sampleQuitDelay(2000);
     }
 
     return 0;

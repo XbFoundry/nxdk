@@ -2,6 +2,7 @@
 #include <hal/video.h>
 #include <nxdk/mount.h>
 #include <windows.h>
+#include "../quit.h"
 
 int main(void)
 {
@@ -59,7 +60,7 @@ int main(void)
     debugPrint("\ndone");
 
     while (1) {
-        Sleep(2000);
+        sampleQuitDelay(2000);
     }
 
     return 0;

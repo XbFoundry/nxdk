@@ -7,6 +7,7 @@
 #include <SDL3_ttf/SDL_ttf.h>
 #include <windows.h>
 #include <stdbool.h>
+#include "../quit.h"
 
 static const int SCREEN_WIDTH = 640;
 static const int SCREEN_HEIGHT = 480;
@@ -95,7 +96,7 @@ int main(void)
 
     /* Main render loop */
     bool running = true;
-    while (running) {
+    while (running && !sampleQuitRequested()) {
         /* Check for events */
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
@@ -131,6 +132,7 @@ cleanup:
         SDL_Quit();
     }
     nxUnmountDrive('S');
+    sampleReturnToLauncher();
 
     return 0;
 }

@@ -4,6 +4,7 @@
 #include <hal/video.h>
 #include <hal/debug.h>
 #include <windows.h>
+#include "../quit.h"
 
 static void draw_title(const char *title)
 {
@@ -51,7 +52,7 @@ int main(void)
             entries[i].blue = i;
         }
         XVideoSetGammaRamp(0, entries, 256);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Gamma correction (Simplified 2.2)");
         for (int i = 0; i < 256; i++) {
@@ -64,7 +65,7 @@ int main(void)
             entries[i].blue = 0xFF * f;
         }
         XVideoSetGammaRamp(0, entries, 256);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Gamma correction (Accurate sRGB)");
         for (int i = 0; i < 256; i++) {
@@ -80,7 +81,7 @@ int main(void)
             entries[i].blue = 0xFF * f;
         }
         XVideoSetGammaRamp(0, entries, 256);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Tonemap (Reinhard) + Gamma correction (Simplified 2.2)");
         for (int i = 0; i < 256; i++) {
@@ -95,7 +96,7 @@ int main(void)
             entries[i].blue = 0xFF * f;
         }
         XVideoSetGammaRamp(0, entries, 256);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Tonemap (Filmic) + Gamma correction (Simplified 2.2)");
         for (int i = 0; i < 256; i++) {
@@ -113,7 +114,7 @@ int main(void)
             entries[i].blue = 0xFF * f;
         }
         XVideoSetGammaRamp(0, entries, 256);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Inverse");
         for (int i = 0; i < 256; i++) {
@@ -122,7 +123,7 @@ int main(void)
             entries[i].blue = 0xFF - i;
         }
         XVideoSetGammaRamp(0, entries, 256);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Red only");
         for (int i = 0; i < 256; i++) {
@@ -131,7 +132,7 @@ int main(void)
             entries[i].blue = 0;
         }
         XVideoSetGammaRamp(0, entries, 256);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Green only");
         for (int i = 0; i < 256; i++) {
@@ -140,7 +141,7 @@ int main(void)
             entries[i].blue = 0;
         }
         XVideoSetGammaRamp(0, entries, 256);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Blue only");
         for (int i = 0; i < 256; i++) {
@@ -149,7 +150,7 @@ int main(void)
             entries[i].blue = i;
         }
         XVideoSetGammaRamp(0, entries, 256);
-        Sleep(1000);
+        sampleQuitDelay(1000);
     }
 
     /* Unreachable */

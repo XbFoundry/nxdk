@@ -46,7 +46,8 @@ stage_sample() {
 
     destination=$work/image/samples/$folder
     mkdir "$destination"
-    make -C "$1" -j "$jobs" GEN_XISO= "OUTPUT_DIR=../../$destination"
+    make -C "$1" -j "$jobs" GEN_XISO= OUTPUT_DIR="../../image/samples/$folder" \
+        NXDK_SDL=y "CFLAGS=${CFLAGS:-} -DXBDK_SAMPLE_BUNDLE" "CXXFLAGS=${CXXFLAGS:-} -DXBDK_SAMPLE_BUNDLE"
     test -s "$destination/default.xbe"
     printf '    {"%s", ".\\\\samples\\\\%s\\\\default.xbe"},\n' "$2" "$folder" >> "$work/sample-list.inc"
 }
@@ -57,6 +58,10 @@ if [ "$mode" != standalone ]; then
     work=$(mktemp -d "$output/build.XXXXXX")
     trap 'rm -rf -- "$work"' EXIT
     mkdir -p "$work/image/samples"
+    # Keep the bundle's objects separate from the standalone builds.
+    tar --exclude=bin --exclude='*.obj' --exclude='*.exe' --exclude='*.lib' \
+        --exclude='*.d' --exclude='*.inl' --exclude='*.iso' -cf "$work/sources.tar" samples
+    tar -xf "$work/sources.tar" -C "$work"
 fi
 
 found_samples=false
@@ -69,7 +74,7 @@ for directory in samples/*; do
         make -C "$directory" -j "$jobs"
     fi
     if [ "$mode" != standalone ]; then
-        stage_sample "$directory" "$name"
+        stage_sample "$work/$directory" "$name"
     fi
     end_group
 done

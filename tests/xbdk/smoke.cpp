@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <hal/video.h>
 #include <nxdk/mount.h>
+#include <nxdk/quit.h>
 #include <cstdio>
 
 namespace {
@@ -20,6 +21,33 @@ class FramebufferReserve : public testing::Test {
 };
 
 } // namespace
+
+TEST(XbdkQuit, RequiresAllDefaultButtonsOnTheSameController)
+{
+    constexpr uint32_t chord = NX_QUIT_BUTTON_START | NX_QUIT_BUTTON_BACK |
+                               NX_QUIT_BUTTON_LEFT_TRIGGER | NX_QUIT_BUTTON_RIGHT_TRIGGER |
+                               NX_QUIT_BUTTON_WHITE | NX_QUIT_BUTTON_BLACK;
+    EXPECT_TRUE(nxQuitChordPressed(chord, 0));
+    EXPECT_TRUE(nxQuitChordPressed(chord | NX_QUIT_BUTTON_A, 0));
+    for (uint32_t button = 1; button <= NX_QUIT_BUTTON_BLACK; button <<= 1) {
+        EXPECT_FALSE(nxQuitChordPressed(chord & ~button, 0));
+    }
+    EXPECT_FALSE(nxQuitChordPressed(0, 0));
+}
+
+TEST(XbdkQuit, AcceptsACustomChord)
+{
+    constexpr uint32_t chord = NX_QUIT_BUTTON_START | NX_QUIT_BUTTON_Y;
+    EXPECT_TRUE(nxQuitChordPressed(chord, chord));
+    EXPECT_FALSE(nxQuitChordPressed(NX_QUIT_BUTTON_START, chord));
+    EXPECT_FALSE(nxQuitChordPressed(NX_QUIT_DEFAULT_CHORD, chord));
+}
+
+TEST(XbdkQuit, ReturnsWhenLaunchPathIsMissing)
+{
+    nxQuit(NX_QUIT_LAUNCH_XBE, nullptr);
+    nxQuit(NX_QUIT_LAUNCH_XBE, "");
+}
 
 TEST(XbdkMount, OpensTheRunningXbeThroughTheMountedDrive)
 {
