@@ -1,3 +1,5 @@
+# Maintainer: XbFoundry (https://github.com/XbFoundry/xbdk/issues)
+
 pkgname=googletest
 pkgver=1.18.0
 pkgrel=2
@@ -75,6 +77,7 @@ package() {
     # Keep the upstream module names and make their archive paths relocatable.
     local library
     for library in "${_libraries[@]}"; do
+        # shellcheck disable=SC2016  # pkg-config expands these variables when it reads the file.
         sed -i \
             -e '1i prefix=${pcfiledir}/../..' \
             -e 's|^libdir=.*|libdir=${prefix}/lib|' \

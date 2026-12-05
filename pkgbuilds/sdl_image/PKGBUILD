@@ -1,3 +1,5 @@
+# Maintainer: XbFoundry (https://github.com/XbFoundry/xbdk/issues)
+
 pkgname=sdl_image
 pkgver=3.4.8
 pkgrel=3
@@ -63,6 +65,7 @@ package() {
     # The Xbox linker expects an archive path. Keep the original module name
     # usable by existing Makefile and pkg-config consumers.
     local pc="$prefix/lib/pkgconfig/sdl3-image.pc"
+    # shellcheck disable=SC2016  # pkg-config expands ${libdir} when it reads the file.
     sed -i 's|-L${libdir} -lSDL3_image|${libdir}/libSDL3_image.lib|' "$pc"
     install -m644 "$pc" "$prefix/lib/pkgconfig/SDL3_image.pc"
 }

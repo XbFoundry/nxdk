@@ -1,0 +1,240 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -13,7 +13,15 @@
+ include(CMakePackageConfigHelpers)
+ include(GNUInstallDirs)
+ 
+-find_package(Threads REQUIRED)
++set(CXXMCP_XBOX OFF)
++if(CMAKE_SYSTEM_NAME STREQUAL "Xbox")
++    set(CXXMCP_XBOX ON)
++    # libc++ supplies std::thread through the XBDK runtime.
++    enable_language(C)
++else()
++    find_package(Threads REQUIRED)
++    set(_cxxmcp_threads Threads::Threads)
++endif()
+ 
+ function(cxxmcp_build_option canonical legacy description default_value)
+     if(DEFINED ${legacy} AND NOT DEFINED ${canonical})
+@@ -217,6 +225,11 @@
+     add_library(mcp_protocol STATIC)
+     set_target_properties(mcp_protocol PROPERTIES EXPORT_NAME protocol)
+     target_sources(mcp_protocol PRIVATE sdk/protocol/src/serialization.cpp)
++    if(CXXMCP_XBOX)
++        target_sources(mcp_protocol PRIVATE "${CXXMCP_XBOX_NUMBER_SOURCE}")
++        target_include_directories(mcp_protocol PRIVATE "${CXXMCP_XBOX_YYJSON_INCLUDE}")
++        target_compile_features(mcp_protocol PRIVATE c_std_11)
++    endif()
+     target_include_directories(mcp_protocol PUBLIC
+         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/sdk/include>
+         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/sdk/protocol/include>
+@@ -264,7 +277,7 @@
+             mcp_core
+             mcp_protocol
+         PRIVATE
+-            Threads::Threads
++            ${_cxxmcp_threads}
+     )
+     if(MCP_ENABLE_HTTP)
+         if(CXXMCP_USE_SYSTEM_DEPS)
+@@ -314,7 +327,7 @@
+             mcp_core
+             mcp_protocol
+         PRIVATE
+-            Threads::Threads
++            ${_cxxmcp_threads}
+     )
+     if(MCP_ENABLE_HTTP)
+         if(CXXMCP_USE_SYSTEM_DEPS)
+@@ -546,7 +559,19 @@
+     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+ )
+ 
+-install(DIRECTORY sdk/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++if(CXXMCP_XBOX)
++    install(DIRECTORY sdk/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
++        PATTERN "client.hpp" EXCLUDE
++        PATTERN "handler.hpp" EXCLUDE
++        PATTERN "peer.hpp" EXCLUDE
++        PATTERN "run.hpp" EXCLUDE
++        PATTERN "sdk.hpp" EXCLUDE
++        PATTERN "service.hpp" EXCLUDE
++        PATTERN "transport.hpp" EXCLUDE
++    )
++else()
++    install(DIRECTORY sdk/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++endif()
+ install(DIRECTORY sdk/core/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+ if(TARGET mcp_protocol)
+     install(DIRECTORY sdk/protocol/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+@@ -558,7 +583,16 @@
+     install(DIRECTORY sdk/server/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+ endif()
+ if(TARGET mcp_transport)
+-    install(DIRECTORY sdk/transport/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++    if(CXXMCP_XBOX)
++        install(DIRECTORY sdk/transport/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
++            PATTERN "adapters.hpp" EXCLUDE
++            PATTERN "process_stdio_transport.hpp" EXCLUDE
++            PATTERN "http_transport.hpp" EXCLUDE
++            PATTERN "websocket_transport.hpp" EXCLUDE
++        )
++    else()
++        install(DIRECTORY sdk/transport/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++    endif()
+ endif()
+ if(TARGET mcp_auth)
+     install(DIRECTORY sdk/auth/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+--- a/cmake/cxxmcpConfig.cmake.in
++++ b/cmake/cxxmcpConfig.cmake.in
+@@ -1,7 +1,9 @@
+ @PACKAGE_INIT@
+ 
+ include(CMakeFindDependencyMacro)
+-find_dependency(Threads)
++if(NOT @CXXMCP_XBOX@)
++    find_dependency(Threads)
++endif()
+ 
+ if(@CXXMCP_USE_SYSTEM_DEPS@)
+     find_dependency(tl-expected CONFIG)
+--- a/sdk/server/include/cxxmcp/server/stdio_transport.hpp
++++ b/sdk/server/include/cxxmcp/server/stdio_transport.hpp
+@@ -43,8 +43,10 @@
+ /// loop.
+ class StdioTransport final : public Transport {
+  public:
++#if !defined(NXDK)
+   /// @brief Construct a transport using std::cin and std::cout.
+   StdioTransport();
++#endif
+ 
+   /// @brief Construct a transport over caller-owned streams.
+   /// @param input Stream read by start(); must outlive the transport.
+--- a/sdk/server/src/stdio_transport.cpp
++++ b/sdk/server/src/stdio_transport.cpp
+@@ -162,7 +162,9 @@
+ 
+ }  // namespace
+ 
++#if !defined(NXDK)
+ StdioTransport::StdioTransport() : StdioTransport(std::cin, std::cout) {}
++#endif
+ 
+ StdioTransport::StdioTransport(std::istream& input, std::ostream& output)
+     : input_(&input), output_(&output) {}
+--- a/sdk/server/include/cxxmcp/server/authoring.hpp
++++ b/sdk/server/include/cxxmcp/server/authoring.hpp
+@@ -376,8 +376,10 @@
+     /// @brief Sets the advertised server instructions.
+     Builder& instructions(std::string value);
+ 
++#if !defined(NXDK)
+     /// @brief Adds a stdio server transport.
+     Builder& stdio();
++#endif
+ 
+ #if defined(CXXMCP_ENABLE_HTTP)
+     /// @brief Adds a streamable HTTP server transport.
+--- a/sdk/server/src/server.cpp
++++ b/sdk/server/src/server.cpp
+@@ -1920,10 +1920,12 @@
+   return *this;
+ }
+ 
++#if !defined(NXDK)
+ App::Builder& App::Builder::stdio() {
+   builder_.with_transport(std::make_unique<StdioTransport>());
+   return *this;
+ }
++#endif
+ 
+ #if defined(CXXMCP_ENABLE_HTTP)
+ App::Builder& App::Builder::streamable_http(std::string host,
+--- a/sdk/server/src/task_manager.cpp
++++ b/sdk/server/src/task_manager.cpp
+@@ -11,6 +11,12 @@
+ #include <sstream>
+ #include <utility>
+ 
++#if defined(NXDK)
++#include <windows.h>
++
++#include <cstdio>
++#endif
++
+ namespace mcp::server {
+ 
+ namespace {
+@@ -54,6 +60,17 @@
+ void TaskOperationProcessor::stop() noexcept { executor_.stop(); }
+ 
+ std::string TaskOperationProcessor::now_timestamp() {
++#if defined(NXDK)
++  SYSTEMTIME utc{};
++  GetSystemTime(&utc);
++  char timestamp[32];
++  std::snprintf(
++      timestamp, sizeof(timestamp), "%04u-%02u-%02uT%02u:%02u:%02uZ",
++      static_cast<unsigned>(utc.wYear), static_cast<unsigned>(utc.wMonth),
++      static_cast<unsigned>(utc.wDay), static_cast<unsigned>(utc.wHour),
++      static_cast<unsigned>(utc.wMinute), static_cast<unsigned>(utc.wSecond));
++  return timestamp;
++#else
+   const auto now = std::chrono::system_clock::now();
+   const auto tt = std::chrono::system_clock::to_time_t(now);
+   std::tm tm{};
+@@ -65,6 +82,7 @@
+   std::ostringstream out;
+   out << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
+   return out.str();
++#endif
+ }
+ 
+ bool TaskOperationProcessor::is_terminal(protocol::TaskStatus status) noexcept {
+--- a/third_party/nlohmann/json.hpp
++++ b/third_party/nlohmann/json.hpp
+@@ -7077,6 +7077,10 @@
+ #include <cstddef> // size_t
+ #include <cstdio> // snprintf
+ #include <cstdlib> // strtof, strtod, strtold, strtoll, strtoull
++
++#if defined(NXDK)
++extern "C" double cxxmcp_xbox_parse_number(const char*, char**) noexcept;
++#endif
+ #include <initializer_list> // initializer_list
+ #include <string> // char_traits, string
+ #include <utility> // move
+@@ -7980,19 +7984,31 @@
+     JSON_HEDLEY_NON_NULL(2)
+     static void strtof(float& f, const char* str, char** endptr) noexcept
+     {
++#if defined(NXDK)
++        f = static_cast<float>(::cxxmcp_xbox_parse_number(str, endptr));
++#else
+         f = std::strtof(str, endptr);
++#endif
+     }
+ 
+     JSON_HEDLEY_NON_NULL(2)
+     static void strtof(double& f, const char* str, char** endptr) noexcept
+     {
++#if defined(NXDK)
++        f = ::cxxmcp_xbox_parse_number(str, endptr);
++#else
+         f = std::strtod(str, endptr);
++#endif
+     }
+ 
+     JSON_HEDLEY_NON_NULL(2)
+     static void strtof(long double& f, const char* str, char** endptr) noexcept
+     {
++#if defined(NXDK)
++        f = ::cxxmcp_xbox_parse_number(str, endptr);
++#else
+         f = std::strtold(str, endptr);
++#endif
+     }
+ 
+     /*!

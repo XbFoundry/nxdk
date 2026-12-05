@@ -5,6 +5,7 @@
 #include <hal/video.h>
 #include <hal/debug.h>
 #include <windows.h>
+#include "../quit.h"
 
 static float remap(float in_low, float in_high,
                    float out_low, float out_high,
@@ -115,6 +116,7 @@ static void do_mix_fade(float red, float green, float blue,
     /* Fade to color */
     ts_start = GetTickCount();
     do {
+        sampleQuitPoll();
         t = animate_frame(ts_start, GetTickCount(), duration / 2.0f);
         set_mix_fade(red, green, blue,
                      interpolator(t));
@@ -123,6 +125,7 @@ static void do_mix_fade(float red, float green, float blue,
     /* Fade to image */
     ts_start = GetTickCount();
     do {
+        sampleQuitPoll();
         t = animate_frame(ts_start, GetTickCount(), duration / 2.0f);
         set_mix_fade(red, green, blue,
                      interpolator(1.0f - t));
@@ -141,6 +144,7 @@ static void do_cinematic_fade(float a_black_input, float a_white_input,
     /* Fade to color */
     ts_start = GetTickCount();
     do {
+        sampleQuitPoll();
         t = animate_frame(ts_start, GetTickCount(), duration / 2.0f);
         set_cinematic_fade(a_black_input, a_white_input,
                            a_black_output, a_white_output,
@@ -152,6 +156,7 @@ static void do_cinematic_fade(float a_black_input, float a_white_input,
     /* Fade to image */
     ts_start = GetTickCount();
     do {
+        sampleQuitPoll();
         t = animate_frame(ts_start, GetTickCount(), duration / 2.0f);
         set_cinematic_fade(a_black_input, a_white_input,
                            a_black_output, a_white_output,
@@ -204,56 +209,56 @@ int main(void)
         draw_title("Mix fade to black (Linear)");
         do_mix_fade(0.0f, 0.0f, 0.0f,
                     linear, duration);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Mix fade to black (Smooth)");
         do_mix_fade(0.0f, 0.0f, 0.0f,
                     smooth, duration);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Mix fade to white (Linear)");
         do_mix_fade(1.0f, 1.0f, 1.0f,
                     linear, duration);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Mix fade to white (Smooth)");
         do_mix_fade(1.0f, 1.0f, 1.0f,
                     smooth, duration);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Mix fade to pink (Linear)");
         do_mix_fade(1.0f, 0.0f, 1.0f,
                     linear, duration);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Mix fade to pink (Smooth)");
         do_mix_fade(1.0f, 0.0f, 1.0f,
                     smooth, duration);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Cinematic fade to black (Linear)");
         do_cinematic_fade(0.0f, 1.0f, 0.0f, 1.0f,
                           0.7f, 1.0f, 0.0f, 0.0f,
                           linear, duration);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Cinematic fade to black (Smooth)");
         do_cinematic_fade(0.0f, 1.0f, 0.0f, 1.0f,
                           0.7f, 1.0f, 0.0f, 0.0f,
                           smooth, duration);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Cinematic fade to white (Linear)");
         do_cinematic_fade(0.0f, 1.0f, 0.0f, 1.0f,
                           0.0f, 0.3f, 1.0f, 1.0f,
                           linear, duration);
-        Sleep(1000);
+        sampleQuitDelay(1000);
 
         draw_title("Cinematic fade to white (Smooth)");
         do_cinematic_fade(0.0f, 1.0f, 0.0f, 1.0f,
                           0.0f, 0.3f, 1.0f, 1.0f,
                           smooth, duration);
-        Sleep(1000);
+        sampleQuitDelay(1000);
     }
 
     /* Unreachable */

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <windows.h>
+#include "../quit.h"
 #include <nxdk/mount.h>
 #include <hal/debug.h>
 #include <hal/video.h>
@@ -54,7 +55,7 @@ int main(void)
     FindClose(hFind);
 
     while (1) {
-        Sleep(2000);
+        sampleQuitDelay(2000);
     }
 
     return 0;

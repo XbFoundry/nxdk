@@ -6,6 +6,6 @@ NXDK_PACKAGES = SDL3_ttf
 
 include $(NXDK_DIR)/Makefile
 
-$(GEN_XISO): $(OUTPUT_DIR)/vegur-regular.ttf
+$(OUTPUT_DIR)/default.xbe: $(OUTPUT_DIR)/vegur-regular.ttf
 $(OUTPUT_DIR)/vegur-regular.ttf: $(CURDIR)/vegur-regular.ttf | $(OUTPUT_DIR)
 	$(VE)cp "$<" "$@"

@@ -329,7 +329,7 @@ jobs:
           artifacts: ${{ steps.release-assets.outputs.directory }}/*
           body: Built from ${{ github.sha }}.
           commit: ${{ github.sha }}
-          makeLatest: true
+          makeLatest: false
           name: XBDK packages
           tag: ${{ format('{0}-packages', env.XBOX_ARCH) }}
           token: ${{ secrets.GH_BOT_TOKEN }}

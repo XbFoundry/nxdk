@@ -1,10 +1,15 @@
+# Maintainer: XbFoundry (https://github.com/XbFoundry/xbdk/issues)
+
 pkgname=jitterentropy
 pkgver=3.8.0pre.gfbbe36ed
 pkgrel=2
 pkgdesc='Opt-in CPU jitter entropy provider for Xbox applications'
 arch=('xbox')
 url='https://github.com/smuellerDD/jitterentropy-library'
-license=('BSD-3-Clause OR GPL-2.0-only' 'MIT')
+license=(
+    'BSD-3-Clause OR GPL-2.0-only'
+    'MIT'
+)
 makedepends=(
     'xbdk'
     'clang'

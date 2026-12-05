@@ -1,10 +1,12 @@
 #include <hal/debug.h>
 #include <hal/video.h>
+#include <nxdk/mount.h>
 
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3_image/SDL_image.h>
+#include "../quit.h"
 
 static const int SCREEN_WIDTH = 640;
 static const int SCREEN_HEIGHT = 480;
@@ -12,10 +14,19 @@ static const int SCREEN_HEIGHT = 480;
 int main(void)
 {
     XVideoSetMode(SCREEN_WIDTH, SCREEN_HEIGHT, 32, REFRESH_DEFAULT);
+
+    // The disc's D: drive can point to the bundle root above this sample.
+    if (!nxMountCurrentXbeDirectory('S')) {
+        debugPrint("Could not mount the sample directory.\n");
+        SDL_Delay(5000);
+        return 1;
+    }
+
     SDL_SetMainReady();
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         debugPrint("SDL_Init failed: %s\n", SDL_GetError());
         SDL_Delay(5000);
+        nxUnmountDrive('S');
         return 1;
     }
 
@@ -27,7 +38,7 @@ int main(void)
     }
 
     SDL_Surface *screen = SDL_GetWindowSurface(window);
-    image = IMG_Load("D:\\testimg.jpg");
+    image = IMG_Load("S:\\testimg.jpg");
     if (!screen || !image) {
         goto cleanup;
     }
@@ -37,7 +48,7 @@ int main(void)
     }
 
     bool running = true;
-    while (running) {
+    while (running && !sampleQuitRequested()) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT) {
@@ -58,5 +69,7 @@ cleanup:
         SDL_DestroyWindow(window);
     }
     SDL_Quit();
+    nxUnmountDrive('S');
+    sampleReturnToLauncher();
     return result;
 }

@@ -22,14 +22,7 @@ echo "::group::Building nxdk"
 make -f "$NXDK_DIR/Makefile" NXDK_ONLY=y -j"$NUMCORES"
 echo "::endgroup::"
 
-for dir in samples/*/
-do
-    echo "::group::Building $dir"
-    cd "$dir"
-    make -j"$NUMCORES"
-    cd ../..
-    echo "::endgroup::"
-done
+sh samples/build.sh all "$NUMCORES"
 
 echo "::group::Building CMake samples with the SDK runtime"
 unset XBOX_PACKAGE_PREFIX

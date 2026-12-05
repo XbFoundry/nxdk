@@ -19,6 +19,7 @@
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include "../quit.h"
 
 static void printSDLErrorAndReboot(void)
 {
@@ -315,6 +316,7 @@ void demo(void)
                 break;
             }
         }
+        done = done || sampleQuitRequested();
         MoveSprites(renderer, sprite);
     }
 
@@ -327,5 +329,6 @@ int main(void)
 
     SDL_SetMainReady();
     demo();
+    sampleReturnToLauncher();
     return 0;
 }

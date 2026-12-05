@@ -1,3 +1,5 @@
+# Maintainer: XbFoundry (https://github.com/XbFoundry/xbdk/issues)
+
 pkgname=freetype
 pkgver=2.14.3
 pkgrel=3
@@ -27,7 +29,7 @@ build() {
     export PATH="${NXDK_DIR:?Prepare the XBDK SDK before building this package}/bin:$PATH"
     cmake -S "$srcdir/freetype-$_freetype_tag" -B "$srcdir/build" \
         -DCMAKE_SYSTEM_NAME=Generic \
-        -DCMAKE_SYSTEM_PROCESSOR=i686 \
+        -DCMAKE_SYSTEM_PROCESSOR=i386 \
         -DCMAKE_C_COMPILER=nxdk-cc \
         -DCMAKE_AR=llvm-ar \
         -DCMAKE_RANLIB=llvm-ranlib \

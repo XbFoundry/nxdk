@@ -1,3 +1,5 @@
+# Maintainer: XbFoundry (https://github.com/XbFoundry/xbdk/issues)
+
 pkgname=libjpeg-turbo
 pkgver=2.0.4
 pkgrel=3
@@ -67,6 +69,7 @@ package() {
         "$srcdir/libjpeg-turbo-$pkgver/LICENSE.md" \
         "$srcdir/libjpeg-turbo-$pkgver/README.ijg"
     # Preserve the relocatable Xbox archive path in the upstream module.
+    # shellcheck disable=SC2016  # pkg-config expands these variables when it reads the file.
     sed -i \
         -e 's|^prefix=.*|prefix=${pcfiledir}/../..|' \
         -e 's|^exec_prefix=.*|exec_prefix=${prefix}|' \
