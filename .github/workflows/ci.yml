@@ -16,10 +16,6 @@ concurrency:
 jobs:
   release-setup:
     name: Setup Release
-    if: >-
-      github.event_name == 'push' &&
-      github.repository == 'XbFoundry/xbdk' &&
-      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -27,12 +23,13 @@ jobs:
     outputs:
       publish_release: ${{ steps.setup.outputs.publish_release }}
       release_body: ${{ steps.setup.outputs.release_body }}
-      release_commit: ${{ steps.setup.outputs.release_commit }}
       release_generate_release_notes: ${{ steps.setup.outputs.release_generate_release_notes }}
       release_tag: ${{ steps.setup.outputs.release_tag }}
     steps:
       - name: Setup Release
         id: setup
+        # The action reads PR or push payloads. Manual runs rebuild the Pacman repository.
+        if: github.event_name != 'workflow_dispatch'
         uses: LizardByte/actions/actions/release_setup@81873587bacc6842098865a35bbb32f2f21cee3b  # v2026.1123.33249
         with:
           github_token: ${{ github.token }}
@@ -88,7 +85,11 @@ jobs:
       - release-setup
       - installed-sdk
       - samples
-    if: needs.release-setup.outputs.publish_release == 'true'
+    if: >-
+      needs.release-setup.outputs.publish_release == 'true' &&
+      github.event_name == 'push' &&
+      github.repository == 'XbFoundry/xbdk' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -109,27 +110,44 @@ jobs:
           test -s artifacts/xbdk-samples.zip
           test -s artifacts/xbdk-samples.iso
 
+      - name: Check for a published release
+        id: published-release
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
+        env:
+          RELEASE_TAG: ${{ needs.release-setup.outputs.release_tag }}
+        with:
+          github-token: ${{ secrets.GH_BOT_TOKEN }}
+          script: |
+            try {
+              const { data: release } = await github.rest.repos.getReleaseByTag({
+                ...context.repo,
+                tag: process.env.RELEASE_TAG,
+              });
+              core.setOutput('exists', !release.draft);
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              core.setOutput('exists', false);
+            }
+
       # Keep the release in draft until both assets have uploaded. Reruns can resume a draft.
       - name: Stage release
-        id: release
-        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd  # v1.21.0
+        if: steps.published-release.outputs.exists == 'false'
+        uses: LizardByte/actions/actions/release_create@81873587bacc6842098865a35bbb32f2f21cee3b  # v2026.1123.33249
         with:
           allowUpdates: true
           artifactErrorsFailBuild: true
           artifacts: artifacts/xbdk-samples.zip,artifacts/xbdk-samples.iso
           body: ${{ needs.release-setup.outputs.release_body }}
-          commit: ${{ needs.release-setup.outputs.release_commit }}
+          deleteOtherPreReleases: false
           draft: true
           generateReleaseNotes: ${{ needs.release-setup.outputs.release_generate_release_notes }}
-          makeLatest: false
           name: ${{ needs.release-setup.outputs.release_tag }}
           prerelease: false
-          skipIfReleaseExists: true
           tag: ${{ needs.release-setup.outputs.release_tag }}
           token: ${{ secrets.GH_BOT_TOKEN }}
 
       - name: Publish release
-        if: steps.release.outputs.id != ''
+        if: steps.published-release.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ secrets.GH_BOT_TOKEN }}
           RELEASE_TAG: ${{ needs.release-setup.outputs.release_tag }}
