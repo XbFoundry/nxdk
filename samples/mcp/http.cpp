@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "http.hpp"
+#include "files.hpp"
 
+#include <array>
 #include <cxxmcp/protocol/serialization.hpp>
 #include <cxxmcp/server/server.hpp>
 #include <lwip/inet.h>
@@ -17,6 +19,12 @@
 #include <string_view>
 #include <variant>
 
+struct McpRequestHeaders {
+    std::optional<std::string_view> protocol;
+    std::optional<std::string_view> method;
+    std::optional<std::string_view> name;
+};
+
 namespace {
 
 namespace rpc = mcp::protocol;
@@ -25,6 +33,15 @@ constexpr unsigned int CLIENT_TIMEOUT_MS = 5000;
 constexpr size_t RESPONSE_LIMIT = 65536;
 constexpr int JSON_DEPTH_LIMIT = 16;
 constexpr size_t RPC_ID_LIMIT = 256;
+constexpr int HEADER_MISMATCH = -32020;
+constexpr int UNSUPPORTED_VERSION = -32022;
+constexpr std::string_view MODERN_VERSION = rpc::McpProtocolVersion2026_07_28;
+constexpr std::array<std::string_view, 4> SUPPORTED_VERSIONS = {
+    MODERN_VERSION, rpc::McpProtocolVersion2025_11_25, rpc::McpProtocolVersion2025_06_18, rpc::McpProtocolVersion2025_03_26};
+constexpr char VERSION_META[] = "io.modelcontextprotocol/protocolVersion";
+constexpr char CAPABILITIES_META[] = "io.modelcontextprotocol/clientCapabilities";
+constexpr char CLIENT_INFO_META[] = "io.modelcontextprotocol/clientInfo";
+constexpr char SERVER_INFO_META[] = "io.modelcontextprotocol/serverInfo";
 
 static bool word_character(char c)
 {
@@ -98,7 +115,7 @@ static bool authorize(std::string_view header, std::string_view token)
     return difference == 0;
 }
 
-int parse_http_request(char *headers, std::string_view token, size_t &length, const char *&protocol)
+int parse_http_request(char *headers, std::string_view token, size_t &length, McpRequestHeaders &mcp)
 {
     char *end = strstr(headers, "\r\n");
     if (!end) {
@@ -120,7 +137,6 @@ int parse_http_request(char *headers, std::string_view token, size_t &length, co
     std::optional<std::string_view> authorization;
     std::optional<std::string_view> content_type;
     std::optional<std::string_view> content_length;
-    std::optional<std::string_view> protocol_version;
     char *line = end + 2;
     while (*line) {
         end = strstr(line, "\r\n");
@@ -171,7 +187,11 @@ int parse_http_request(char *headers, std::string_view token, size_t &length, co
         } else if (strcmp(line, "content-length") == 0) {
             field = &content_length;
         } else if (strcmp(line, "mcp-protocol-version") == 0) {
-            field = &protocol_version;
+            field = &mcp.protocol;
+        } else if (strcmp(line, "mcp-method") == 0) {
+            field = &mcp.method;
+        } else if (strcmp(line, "mcp-name") == 0) {
+            field = &mcp.name;
         }
         if (field) {
             if (*field) {
@@ -191,9 +211,6 @@ int parse_http_request(char *headers, std::string_view token, size_t &length, co
     if (!authorization || !authorize(*authorization, token)) {
         return 401;
     }
-    if (protocol_version && !mcp::protocol::is_supported_protocol_version(*protocol_version)) {
-        return 400;
-    }
     if (strcmp(headers, "POST") != 0) {
         return 405;
     }
@@ -212,7 +229,6 @@ int parse_http_request(char *headers, std::string_view token, size_t &length, co
         return 413;
     }
     length = size;
-    protocol = protocol_version ? protocol_version->data() : nullptr;
     return 200;
 }
 
@@ -324,62 +340,195 @@ bool within_depth_limit(std::string_view body)
     return true;
 }
 
-void send_rpc_response(int socket, const rpc::JsonRpcResponse &response)
+int rpc_http_status(int code)
+{
+    if (code == static_cast<int>(rpc::ErrorCode::MethodNotFound)) {
+        return 404;
+    }
+    if (code == static_cast<int>(rpc::ErrorCode::InternalError)) {
+        return 500;
+    }
+    return 400;
+}
+
+void send_rpc_response(int socket, const rpc::JsonRpcResponse &response, bool modern)
 {
     const auto serialized = rpc::serialize_response(response);
     if (serialized && serialized->size() <= RESPONSE_LIMIT) {
-        send_reply(socket, 200, *serialized);
+        int status = modern && response.error ? rpc_http_status(response.error->code) : 200;
+        send_reply(socket, status, *serialized);
     } else {
         send_reply(socket, 500, {});
     }
 }
 
 void send_rpc_error(int socket, int code, const std::string &message,
-                    std::optional<rpc::RequestId> id = std::nullopt)
+                    bool modern, std::optional<rpc::RequestId> id = std::nullopt,
+                    std::optional<rpc::Json> data = std::nullopt)
 {
     rpc::ErrorObject error{};
     error.code = code;
     error.message = message;
-    send_rpc_response(socket, rpc::make_error_response(id, error));
+    error.data = std::move(data);
+    send_rpc_response(socket, rpc::make_error_response(id, error), modern);
 }
 
-void dispatch(int socket, mcp::server::Server &server, std::string_view body, const char *protocol)
+bool legacy_version(std::string_view version)
 {
+    return version == rpc::McpProtocolVersion2025_11_25 ||
+           version == rpc::McpProtocolVersion2025_06_18 ||
+           version == rpc::McpProtocolVersion2025_03_26;
+}
+
+rpc::Json supported_versions()
+{
+    auto versions = rpc::Json::array();
+    for (auto version : SUPPORTED_VERSIONS) {
+        versions.push_back(std::string(version));
+    }
+    return versions;
+}
+
+std::optional<std::string_view> json_string(const rpc::Json &object, const char *key)
+{
+    auto value = object.find(key);
+    if (value == object.end() || !value->is_string()) {
+        return std::nullopt;
+    }
+    return value->get_ref<const std::string &>();
+}
+
+bool header_name_matches(std::string_view header, std::string_view name)
+{
+    constexpr std::string_view prefix = "=?base64?";
+    constexpr std::string_view suffix = "?=";
+    if (header.size() >= prefix.size() + suffix.size() &&
+        header.substr(0, prefix.size()) == prefix && header.substr(header.size() - suffix.size()) == suffix) {
+        header.remove_prefix(prefix.size());
+        header.remove_suffix(suffix.size());
+        unsigned char decoded[MCP_HTTP_HEADER_LIMIT * 3 / 4];
+        DWORD length;
+        return decode_base64(header, decoded, sizeof(decoded), &length) &&
+               std::string_view(reinterpret_cast<const char *>(decoded), length) == name;
+    }
+    for (unsigned char c : header) {
+        if (c < 32 || c > 126) {
+            return false;
+        }
+    }
+    return header == name;
+}
+
+bool validate_modern_request(int socket, const rpc::JsonRpcRequest &request, const McpRequestHeaders &headers)
+{
+    const auto reject = [&](int code, const char *message) {
+        send_rpc_error(socket, code, message, true, request.id);
+        return false;
+    };
+    if (!headers.protocol) {
+        return reject(HEADER_MISMATCH, "MCP-Protocol-Version is required.");
+    }
+    if (*headers.protocol != MODERN_VERSION) {
+        send_rpc_error(socket, UNSUPPORTED_VERSION, "Unsupported protocol version.", true, request.id,
+                       rpc::Json{{"supported", supported_versions()}, {"requested", std::string(*headers.protocol)}});
+        return false;
+    }
+    auto version = request.meta ? json_string(*request.meta, VERSION_META) : std::nullopt;
+    if (version != headers.protocol || !headers.method || *headers.method != request.method) {
+        return reject(HEADER_MISMATCH, "MCP protocol or method headers do not match the request.");
+    }
+    const auto capabilities = request.meta->find(CAPABILITIES_META);
+    if (capabilities == request.meta->end() || !capabilities->is_object()) {
+        return reject(static_cast<int>(rpc::ErrorCode::InvalidParams), "Client capabilities must be an object.");
+    }
+    const auto client = request.meta->find(CLIENT_INFO_META);
+    if (client != request.meta->end() &&
+        (!client->is_object() || !json_string(*client, "name") || !json_string(*client, "version"))) {
+        return reject(static_cast<int>(rpc::ErrorCode::InvalidParams), "Client info must contain a name and version.");
+    }
+
+    const char *name_key = nullptr;
+    if (request.method == rpc::ToolsCallMethod || request.method == "prompts/get") {
+        name_key = "name";
+    } else if (request.method == "resources/read") {
+        name_key = "uri";
+    }
+    if (name_key || headers.name) {
+        auto name = name_key ? json_string(request.params, name_key) : std::nullopt;
+        if (!headers.name || !name || !header_name_matches(*headers.name, *name)) {
+            return reject(HEADER_MISMATCH, "Mcp-Name does not match the request.");
+        }
+    }
+    if (request.method != rpc::ServerDiscoverMethod && request.method != rpc::ToolsListMethod &&
+        request.method != rpc::ToolsCallMethod) {
+        return reject(static_cast<int>(rpc::ErrorCode::MethodNotFound), "Method is unavailable on this server.");
+    }
+    return true;
+}
+
+void dispatch(int socket, mcp::server::Server &server, std::string_view body, const McpRequestHeaders &headers)
+{
+    bool modern = headers.protocol && !legacy_version(*headers.protocol);
     if (!within_depth_limit(body)) {
-        send_rpc_error(socket, static_cast<int>(rpc::ErrorCode::ParseError), "JSON exceeds the nesting limit");
+        send_rpc_error(socket, static_cast<int>(rpc::ErrorCode::ParseError), "JSON exceeds the nesting limit", modern);
         return;
     }
-    const auto message = rpc::parse_message(body);
+    auto message = rpc::parse_message(body);
     if (!message) {
-        send_rpc_error(socket, message.error().code, message.error().message);
+        send_rpc_error(socket, message.error().code, message.error().message, modern);
         return;
     }
 
     mcp::server::SessionContext context;
     context.http_method = "POST";
-    context.headers.emplace("mcp-protocol-version", protocol ? protocol : "2025-03-26");
-    if (const auto *request = std::get_if<rpc::JsonRpcRequest>(&*message)) {
+    context.headers.emplace("mcp-protocol-version", headers.protocol.value_or(rpc::McpProtocolVersion2025_03_26));
+    if (auto *request = std::get_if<rpc::JsonRpcRequest>(&*message)) {
+        modern = modern || request->method == rpc::ServerDiscoverMethod ||
+                 (request->meta && request->meta->contains(VERSION_META));
         if (const auto *id = std::get_if<std::string>(&request->id); id && id->size() > RPC_ID_LIMIT) {
-            send_rpc_error(socket, static_cast<int>(rpc::ErrorCode::InvalidRequest), "Request ID is too long");
+            send_rpc_error(socket, static_cast<int>(rpc::ErrorCode::InvalidRequest), "Request ID is too long", modern);
             return;
         }
-        const auto response = server.handle_request(*request, context);
+        if (modern && !validate_modern_request(socket, *request, headers)) {
+            return;
+        }
+        if (!modern && request->method == rpc::InitializeMethod) {
+            auto requested = json_string(request->params, "protocolVersion");
+            if (requested && !legacy_version(*requested)) {
+                request->params["protocolVersion"] = std::string(rpc::McpProtocolVersion2025_11_25);
+            }
+        }
+        auto response = server.handle_request(*request, context);
         if (response) {
-            send_rpc_response(socket, *response);
+            if (modern && response->result) {
+                auto &result = *response->result;
+                result["_meta"][SERVER_INFO_META] = {{"name", MCP_SERVER_NAME}, {"version", MCP_SERVER_VERSION}};
+                if (request->method == rpc::ServerDiscoverMethod) {
+                    result["supportedVersions"] = supported_versions();
+                    result.erase(std::string("serverInfo"));
+                }
+            }
+            send_rpc_response(socket, *response, modern);
         } else {
-            send_rpc_error(socket, response.error().code, response.error().message, request->id);
+            send_rpc_error(socket, response.error().code, response.error().message, modern, request->id);
         }
         return;
     }
     if (const auto *notification = std::get_if<rpc::JsonRpcNotification>(&*message)) {
+        if (modern || (notification->meta && notification->meta->contains(VERSION_META))) {
+            send_reply(socket, 404, {});
+            return;
+        }
         static_cast<void>(server.handle_notification(*notification, context));
+        send_reply(socket, 202, {});
+        return;
     }
-    send_reply(socket, 202, {});
+    send_rpc_error(socket, static_cast<int>(rpc::ErrorCode::InvalidRequest), "Expected a client request.", modern);
 }
 
 } // namespace
 
-int HttpServer::receive_request(int socket, char *&body, const char *&protocol)
+int HttpServer::receive_request(int socket, std::string_view &body, McpRequestHeaders &headers)
 {
     DWORD start = GetTickCount();
     char *buffer = request_;
@@ -404,14 +553,14 @@ int HttpServer::receive_request(int socket, char *&body, const char *&protocol)
         }
 
         char *end = buffer + delimiter;
-        body = end + 4;
+        char *payload = end + 4;
         end[2] = '\0';
         size_t body_length;
-        int status = parse_http_request(buffer, token_, body_length, protocol);
+        int status = parse_http_request(buffer, token_, body_length, headers);
         if (status != 200) {
             return status;
         }
-        size_t length = body - buffer + body_length;
+        size_t length = payload - buffer + body_length;
         while (received < length) {
             if (!client_ready(socket, false, start)) {
                 return 408;
@@ -422,10 +571,10 @@ int HttpServer::receive_request(int socket, char *&body, const char *&protocol)
             }
             received += count;
         }
-        if (received != length || memchr(body, '\0', body_length)) {
+        if (received != length || memchr(payload, '\0', body_length)) {
             return 400;
         }
-        buffer[length] = '\0';
+        body = std::string_view(payload, body_length);
         return 200;
     }
     return 431;
@@ -483,12 +632,12 @@ int HttpServer::serve(unsigned int wait_ms)
     }
     unsigned long nonblocking = 1;
     if (lwip_ioctl(socket, FIONBIO, &nonblocking) == 0) {
-        char *body;
-        const char *protocol = nullptr;
-        int status = receive_request(socket, body, protocol);
+        std::string_view body;
+        McpRequestHeaders headers;
+        int status = receive_request(socket, body, headers);
         if (status == 200) {
             try {
-                dispatch(socket, server_, body, protocol);
+                dispatch(socket, server_, body, headers);
             } catch (const std::exception &) {
                 send_reply(socket, 500, {});
             }

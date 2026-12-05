@@ -13,7 +13,7 @@ import re
 import sys
 
 
-PROTOCOL = "2025-11-25"
+PROTOCOL = "2026-07-28"
 DEFAULT_PORT = 8765
 NAME = re.compile(r"[a-zA-Z0-9_. ()-]{1,42}\Z")
 
@@ -47,36 +47,34 @@ class McpClient:
             "Authorization": f"Bearer {token}",
             "Accept": "application/json, text/event-stream",
             "Content-Type": "application/json",
+            "MCP-Protocol-Version": PROTOCOL,
         }
         self.request_id = 0
-        result = self.request("initialize", {
-            "protocolVersion": PROTOCOL,
-            "capabilities": {},
-            "clientInfo": {"name": "xbdk-deploy", "version": "0.1.0"},
-        })
-        if result["protocolVersion"] != PROTOCOL:
-            raise ValueError(f"Unexpected MCP protocol version {result['protocolVersion']}")
-        self.headers["MCP-Protocol-Version"] = PROTOCOL
-        self.request("notifications/initialized", notification=True)
+        result = self.request("server/discover")
+        if PROTOCOL not in result["supportedVersions"]:
+            raise ValueError(f"The Xbox does not support MCP protocol {PROTOCOL}")
 
-    def request(self, method, params=None, *, notification=False):
-        message = {"jsonrpc": "2.0", "method": method}
-        if params is not None:
-            message["params"] = params
-        if not notification:
-            self.request_id += 1
-            message["id"] = self.request_id
+    def request(self, method, params=None):
+        headers = {**self.headers, "Mcp-Method": method}
+        params = dict(params or {})
+        params["_meta"] = {
+            "io.modelcontextprotocol/protocolVersion": PROTOCOL,
+            "io.modelcontextprotocol/clientInfo": {"name": "xbdk-deploy", "version": "0.1.0"},
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }
+        if method == "tools/call":
+            headers["Mcp-Name"] = params["name"]
+        self.request_id += 1
+        message = {"jsonrpc": "2.0", "method": method, "id": self.request_id, "params": params}
         connection = http.client.HTTPConnection(self.host, self.port, timeout=10)
         try:
-            connection.request("POST", "/mcp", json.dumps(message).encode(), self.headers)
+            connection.request("POST", "/mcp", json.dumps(message).encode(), headers)
             response = connection.getresponse()
-            if notification and response.status == 202:
-                return None
-            if response.status != 200:
-                raise ValueError(f"Xbox returned HTTP {response.status} {response.reason}")
             payload = response.read(65537)
             if len(payload) > 65536:
                 raise ValueError("Xbox response exceeds the expected size")
+            if response.headers.get_content_type() != "application/json":
+                raise ValueError(f"Xbox returned HTTP {response.status} {response.reason}")
             envelope = json.loads(payload)
         finally:
             connection.close()
@@ -130,7 +128,7 @@ def deployment_files(directory, app):
     return files
 
 
-def deploy(client, directory, app, launch):
+def deploy(client, directory, app, launch, partition="E"):
     if directory.is_symlink():
         raise ValueError("Select a directory containing default.xbe")
     directory = local_path(directory)
@@ -144,7 +142,7 @@ def deploy(client, directory, app, launch):
             while True:
                 chunk = source.read(chunk_size)
                 result = client.call(
-                    "upload_file", app=app, path=remote, offset=offset, size=size,
+                    "upload_file", app=app, partition=partition, path=remote, offset=offset, size=size,
                     data=base64.b64encode(chunk).decode("ascii"),
                 )
                 offset += len(chunk)
@@ -154,20 +152,23 @@ def deploy(client, directory, app, launch):
                     break
                 if not chunk or offset > size:
                     raise ValueError(f"Source file changed during upload: {path}")
-    client.call("finish_install", app=app)
+    client.call("finish_install", app=app, partition=partition)
     if launch:
-        client.call("launch_app", app=app)
-    print(f"Deployment {app} is ready.")
+        client.call("launch_app", app=app, partition=partition)
+    print(f"Deployment {app} on {partition}: is ready.")
 
 
-def download(client, root, path, destination):
+def download(client, root, path, destination, partition=None):
     destination = local_path(destination)
     offset = 0
     expected_size = None
+    args = {"root": root, "path": path}
+    if partition is not None:
+        args["partition"] = partition
     with destination.open("xb") as target:
         try:
             while True:
-                result = client.call("read_file", root=root, path=path, offset=offset)
+                result = client.call("read_file", offset=offset, **args)
                 chunk = base64.b64decode(result["data"], validate=True)
                 offset += len(chunk)
                 size = result["size"]
@@ -193,10 +194,12 @@ def main():
     upload.add_argument("app", help="A new deployment folder name")
     upload.add_argument("directory", type=Path, help="Local directory containing default.xbe")
     upload.add_argument("--launch", action="store_true")
+    upload.add_argument("--partition", choices=("E", "F", "G"), default="E")
     get = commands.add_parser("download", help="Download a binary file to a new local path")
     get.add_argument("root", choices=("apps", "logs", "saves", "title_data"))
     get.add_argument("path")
     get.add_argument("destination", type=Path)
+    get.add_argument("--partition", choices=("E", "F", "G"), help="Partition of the apps root")
     args = parser.parse_args()
     try:
         host, port = configured_endpoint()
@@ -205,9 +208,9 @@ def main():
             raise ValueError("The token must contain 32 to 128 base64url characters")
         client = McpClient(host, port, token)
         if args.command == "deploy":
-            deploy(client, args.directory, args.app, args.launch)
+            deploy(client, args.directory, args.app, args.launch, args.partition)
         else:
-            download(client, args.root, args.path, args.destination)
+            download(client, args.root, args.path, args.destination, args.partition)
     except (OSError, ValueError, KeyError, http.client.HTTPException) as error:
         parser.exit(1, f"{error}\n")
 

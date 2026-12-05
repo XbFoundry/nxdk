@@ -5,6 +5,8 @@
 #include <cxxmcp/protocol/tool.hpp>
 #include <windows.h>
 
+#include <string_view>
+
 #define MCP_HOME "E:\\xbdk-mcp"
 #define MCP_APPS MCP_HOME "\\apps"
 #define MCP_LOGS MCP_HOME "\\logs"
@@ -23,8 +25,11 @@ struct AppContext {
 };
 
 bool ensure_directory(const char *path);
+bool decode_base64(std::string_view input, unsigned char *output, DWORD capacity, DWORD *length);
 ToolResult structured(Json value);
+ToolResult list_partitions(const Json &args, AppContext &app);
 ToolResult list_files(const Json &args, AppContext &app);
+ToolResult directory_size(const Json &args, AppContext &app);
 ToolResult read_file(const Json &args, AppContext &app);
 ToolResult tail_log(const Json &args, AppContext &app);
 ToolResult upload_file(const Json &args, AppContext &app);

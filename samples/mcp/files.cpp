@@ -2,12 +2,15 @@
 
 #include "files.hpp"
 
+#include <xboxkrnl/xboxkrnl.h>
+
 #include <stdio.h>
 #include <string.h>
 
 #include <memory>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #define READY_FILE "\\@ready"
 
@@ -30,7 +33,7 @@ static void encode_base64(const unsigned char *input, size_t length, char *outpu
     *output = '\0';
 }
 
-static bool decode_base64(std::string_view input, unsigned char *output, DWORD *length)
+bool decode_base64(std::string_view input, unsigned char *output, DWORD capacity, DWORD *length)
 {
     size_t size = input.size();
     *length = 0;
@@ -48,12 +51,12 @@ static bool decode_base64(std::string_view input, unsigned char *output, DWORD *
                 continue;
             }
             const char *digit = strchr(base64, c);
-            if (!digit || padding) {
+            if (!c || !digit || padding) {
                 return false;
             }
             value |= digit - base64;
         }
-        if (*length + 3 - padding > FILE_CHUNK || (value & ((1u << (padding * 8)) - 1))) {
+        if (*length + 3 - padding > capacity || (value & ((1u << (padding * 8)) - 1))) {
             return false;
         }
         for (unsigned int j = 0; j < 3 - padding; ++j) {
@@ -151,14 +154,102 @@ static bool read_uint32(const Json &args, const char *name, uint32_t *value)
     return true;
 }
 
-static const char *get_root(const Json &args)
+static bool deployment_partition(char drive)
+{
+    return drive == 'E' || drive == 'F' || drive == 'G';
+}
+
+// Resolve the drive's current BIOS mapping. An extended drive may be on a second disk.
+static bool partition_device(char drive, char (&device)[MAX_PATH])
+{
+    char link_name[] = "\\??\\E:";
+    link_name[4] = drive;
+    ANSI_STRING link;
+    RtlInitAnsiString(&link, link_name);
+    OBJECT_ATTRIBUTES attributes;
+    InitializeObjectAttributes(&attributes, &link, OBJ_CASE_INSENSITIVE, NULL, NULL);
+    HANDLE handle;
+    if (!NT_SUCCESS(NtOpenSymbolicLinkObject(&handle, &attributes))) {
+        return false;
+    }
+
+    ANSI_STRING target{0, sizeof(device) - 1, device};
+    NTSTATUS status = NtQuerySymbolicLinkObject(handle, &target, NULL);
+    NtClose(handle);
+    constexpr std::string_view disk_prefix = "\\Device\\Harddisk";
+    if (!NT_SUCCESS(status) || target.Length >= sizeof(device) ||
+        target.Length <= disk_prefix.size() || _strnicmp(device, disk_prefix.data(), disk_prefix.size()) != 0) {
+        return false;
+    }
+
+    std::string_view suffix(device + disk_prefix.size(), target.Length - disk_prefix.size());
+    size_t disk_end = suffix.find_first_not_of("0123456789");
+    constexpr std::string_view partition_prefix = "\\Partition";
+    if (disk_end == 0 || disk_end == std::string_view::npos ||
+        suffix.size() - disk_end <= partition_prefix.size() ||
+        _strnicmp(suffix.data() + disk_end, partition_prefix.data(), partition_prefix.size()) != 0) {
+        return false;
+    }
+    suffix.remove_prefix(disk_end + partition_prefix.size());
+    size_t partition_end = suffix.find_first_not_of("0123456789");
+    if (partition_end == 0 || (partition_end != std::string_view::npos && suffix.substr(partition_end) != "\\")) {
+        return false;
+    }
+    // XLaunchXBE recognizes a native path by the exact spelling of this prefix.
+    memcpy(device, disk_prefix.data(), disk_prefix.size());
+    device[target.Length - (device[target.Length - 1] == '\\' ? 1 : 0)] = '\0';
+    return true;
+}
+
+ToolResult list_partitions(const Json &, AppContext &)
+{
+    Json partitions = Json::array();
+    for (char drive = 'A'; drive <= 'Z'; ++drive) {
+        char device[MAX_PATH];
+        if (!partition_device(drive, device)) {
+            continue;
+        }
+        char root[] = "E:\\";
+        root[0] = drive;
+        ULARGE_INTEGER free_bytes{};
+        ULARGE_INTEGER total_bytes{};
+        bool available = GetDiskFreeSpaceExA(root, &free_bytes, &total_bytes, NULL);
+        partitions.push_back({{"partition", std::string(1, drive)},
+                              {"device", device},
+                              {"free_bytes", available ? Json(free_bytes.QuadPart) : Json(nullptr)},
+                              {"total_bytes", available ? Json(total_bytes.QuadPart) : Json(nullptr)},
+                              {"can_deploy", available && deployment_partition(drive)}});
+    }
+    return structured({{"partitions", std::move(partitions)}});
+}
+
+static bool apps_root(const Json &args, char (&root)[sizeof(MCP_APPS)])
+{
+    std::string_view partition = "E";
+    if ((args.contains("partition") && !read_string(args, "partition", partition)) ||
+        partition.size() != 1 || !deployment_partition(partition.front())) {
+        return false;
+    }
+    char device[MAX_PATH];
+    if (!partition_device(partition.front(), device)) {
+        return false;
+    }
+    memcpy(root, MCP_APPS, sizeof(root));
+    root[0] = partition.front();
+    return true;
+}
+
+static const char *get_root(const Json &args, char (&apps)[sizeof(MCP_APPS)])
 {
     std::string_view name;
     if (!read_string(args, "root", name)) {
         return NULL;
     }
     if (name == "apps") {
-        return MCP_APPS;
+        return apps_root(args, apps) ? apps : nullptr;
+    }
+    if (args.contains("partition")) {
+        return nullptr;
     }
     if (name == "logs") {
         return MCP_LOGS;
@@ -188,12 +279,18 @@ static bool get_offset(const Json &args, uint32_t *offset)
     return !args.contains("offset") || read_uint32(args, "offset", offset);
 }
 
+static uint64_t file_size(const WIN32_FIND_DATAA &entry)
+{
+    return (static_cast<uint64_t>(entry.nFileSizeHigh) << 32) | entry.nFileSizeLow;
+}
+
 ToolResult list_files(const Json &args, AppContext &)
 {
     enum { ENTRIES_PER_PAGE = 32 };
+    char apps[sizeof(MCP_APPS)];
     char path[MAX_PATH];
     uint32_t offset;
-    if (!get_path(args, get_root(args), path, false) || !get_offset(args, &offset)) {
+    if (!get_path(args, get_root(args, apps), path, false) || !get_offset(args, &offset)) {
         return ToolResult::error_text("Use a valid root, relative FATX path and nonnegative offset.");
     }
     if (!is_directory(GetFileAttributesA(path))) {
@@ -231,14 +328,116 @@ ToolResult list_files(const Json &args, AppContext &)
             more = true;
             break;
         }
-        uint64_t size = (static_cast<uint64_t>(entry.nFileSizeHigh) << 32) | entry.nFileSizeLow;
-        entries.push_back({{"name", name}, {"directory", is_directory(entry.dwFileAttributes)}, {"size", size}});
+        entries.push_back({{"name", name}, {"directory", is_directory(entry.dwFileAttributes)}, {"size", file_size(entry)}});
     } while (FindNextFileA(search, &entry));
     if (!more && GetLastError() != ERROR_NO_MORE_FILES) {
         return ToolResult::error_text("Could not finish listing the directory.");
     }
     Json next_offset = more ? Json(offset + entries.size()) : Json(nullptr);
     return structured({{"entries", std::move(entries)}, {"next_offset", next_offset}});
+}
+
+ToolResult directory_size(const Json &args, AppContext &)
+{
+    char apps[sizeof(MCP_APPS)];
+    char path[MAX_PATH];
+    char volume[] = "E:";
+    const char *root;
+    if (args.contains("root")) {
+        root = get_root(args, apps);
+    } else {
+        std::string_view partition;
+        char device[MAX_PATH];
+        if (!read_string(args, "partition", partition) || partition.size() != 1 ||
+            partition.front() < 'A' || partition.front() > 'Z' || !partition_device(partition.front(), device)) {
+            return ToolResult::error_text("Select a named root or a mounted hard-disk partition.");
+        }
+        volume[0] = partition.front();
+        root = volume;
+    }
+    if (!get_path(args, root, path, false)) {
+        return ToolResult::error_text("Use a valid root and relative FATX directory path.");
+    }
+    // FindFirstFileA below opens a volume root as X:\*. Other paths must be directories.
+    if (path[2] && !is_directory(GetFileAttributesA(path))) {
+        return ToolResult::error_text("Directory does not exist.");
+    }
+
+    struct Directory {
+        std::unique_ptr<void, decltype(&FindClose)> search;
+        size_t length;
+    };
+    enum class SearchResult { entry,
+                              empty,
+                              failure };
+    std::vector<Directory> directories;
+    WIN32_FIND_DATAA entry;
+    const auto open_directory = [&](size_t length) {
+        constexpr char pattern[] = "\\*";
+        if (sizeof(pattern) > sizeof(path) - length) {
+            return SearchResult::failure;
+        }
+        memcpy(path + length, pattern, sizeof(pattern));
+        HANDLE search = FindFirstFileA(path, &entry);
+        path[length] = '\0';
+        if (search == INVALID_HANDLE_VALUE) {
+            DWORD error = GetLastError();
+            return error == ERROR_FILE_NOT_FOUND || error == ERROR_NO_MORE_FILES ? SearchResult::empty : SearchResult::failure;
+        }
+        directories.push_back({std::unique_ptr<void, decltype(&FindClose)>(search, FindClose), length});
+        return SearchResult::entry;
+    };
+    const auto *end = static_cast<const char *>(memchr(path, '\0', sizeof(path)));
+    if (!end) {
+        return ToolResult::error_text("Directory path is too long.");
+    }
+    auto opened = open_directory(end - path);
+    if (opened == SearchResult::failure) {
+        return ToolResult::error_text("Could not read the directory.");
+    }
+
+    uint64_t bytes = 0;
+    uint64_t files = 0;
+    uint64_t subdirectories = 0;
+    bool have_entry = opened == SearchResult::entry;
+    while (!directories.empty()) {
+        size_t length = directories.back().length;
+        path[length] = '\0';
+        if (!have_entry && !FindNextFileA(directories.back().search.get(), &entry)) {
+            if (GetLastError() != ERROR_NO_MORE_FILES) {
+                return ToolResult::error_text("Could not finish reading a directory.");
+            }
+            directories.pop_back();
+            continue;
+        }
+        have_entry = false;
+        const auto *name_end = static_cast<const char *>(memchr(entry.cFileName, '\0', sizeof(entry.cFileName)));
+        if (!name_end) {
+            return ToolResult::error_text("Invalid directory entry.");
+        }
+        std::string_view name(entry.cFileName, name_end - entry.cFileName);
+        if (name == "." || name == "..") {
+            continue;
+        }
+        if (!is_directory(entry.dwFileAttributes)) {
+            bytes += file_size(entry);
+            ++files;
+            continue;
+        }
+        if (name.empty() || name.find_first_of("\\/:") != std::string_view::npos ||
+            name.size() >= sizeof(path) - length - 1) {
+            return ToolResult::error_text("A subdirectory path cannot be read.");
+        }
+        ++subdirectories;
+        path[length++] = '\\';
+        memcpy(path + length, name.data(), name.size());
+        opened = open_directory(length + name.size());
+        if (opened == SearchResult::failure) {
+            return ToolResult::error_text("Could not read a subdirectory.");
+        }
+        have_entry = opened == SearchResult::entry;
+    }
+    return structured({{"size_bytes", bytes}, {"file_count", files}, {"directory_count", subdirectories}});
 }
 
 static bool seek_to(HANDLE file, uint32_t offset)
@@ -256,9 +455,10 @@ static HANDLE open_read(const char *path)
 
 ToolResult read_file(const Json &args, AppContext &app)
 {
+    char apps[sizeof(MCP_APPS)];
     char path[MAX_PATH];
     uint32_t offset;
-    if (!get_path(args, get_root(args), path, true) || !get_offset(args, &offset)) {
+    if (!get_path(args, get_root(args, apps), path, true) || !get_offset(args, &offset)) {
         return ToolResult::error_text("Use a valid root, relative file path and nonnegative offset.");
     }
     HANDLE file = open_read(path);
@@ -316,8 +516,9 @@ ToolResult tail_log(const Json &args, AppContext &app)
 static bool deployment(const Json &args, char (&folder)[MAX_PATH])
 {
     std::string_view name;
-    return read_string(args, "app", name) && path_segment(name) &&
-           rooted_path(folder, MCP_APPS, name);
+    char root[sizeof(MCP_APPS)];
+    return read_string(args, "app", name) && path_segment(name) && apps_root(args, root) &&
+           rooted_path(folder, root, name);
 }
 
 static bool installed(const char *folder)
@@ -378,14 +579,13 @@ ToolResult upload_file(const Json &args, AppContext &app)
         !read_uint32(args, "offset", &offset) ||
         !read_uint32(args, "size", &size) || offset > size ||
         !read_string(args, "data", data) || data.size() >= BASE64_CAPACITY ||
-        !decode_base64(data, app.chunk, &count) || count > size - offset || (!count && size)) {
-        return ToolResult::error_text("Use a valid deployment name, relative FATX file path, offset and base64 chunk.");
+        !decode_base64(data, app.chunk, sizeof(app.chunk), &count) || count > size - offset || (!count && size)) {
+        return ToolResult::error_text("Use a mounted deployment partition, valid name, relative FATX path, offset and base64 chunk.");
     }
     if (installed(folder)) {
         return ToolResult::error_text("This deployment is ready. Choose a new name to upload another build.");
     }
-    const auto *folder_end = static_cast<const char *>(memchr(folder, '\0', sizeof(folder)));
-    if (!folder_end || !create_parents(path, folder_end - folder)) {
+    if (!create_parents(path, sizeof("E:\\") - 1)) {
         return ToolResult::error_text("Could not create the deployment folders.");
     }
     HANDLE file = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, offset ? OPEN_EXISTING : OPEN_ALWAYS,
@@ -439,6 +639,14 @@ ToolResult launch_app(const Json &args, AppContext &app)
     if (!deployment(args, folder) || !installed(folder) || !get_xbe_path(folder, path)) {
         return ToolResult::error_text("Launch requires a finished deployment with default.xbe.");
     }
-    memcpy(app.launch_path, path, sizeof(path));
+    char device[MAX_PATH];
+    if (!partition_device(path[0], device)) {
+        return ToolResult::error_text("Could not resolve the deployment partition.");
+    }
+    int length = snprintf(app.launch_path, sizeof(app.launch_path), "%s%s", device, path + 2);
+    if (length < 0 || static_cast<size_t>(length) >= sizeof(app.launch_path)) {
+        app.launch_path[0] = '\0';
+        return ToolResult::error_text("The native XBE path is too long.");
+    }
     return structured({{"launch_requested", true}});
 }

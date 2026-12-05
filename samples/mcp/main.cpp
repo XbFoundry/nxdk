@@ -2,6 +2,7 @@
 
 #include "files.hpp"
 #include "http.hpp"
+#include "../quit.h"
 
 #include <cxxmcp/server/server.hpp>
 #include <hal/debug.h>
@@ -28,6 +29,7 @@ static constexpr uint16_t MCP_PORT = 8765;
 #define PATH ",\"path\":{\"type\":\"string\"}"
 #define OFFSET ",\"offset\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4294967295}"
 #define APP "\"app\":{\"type\":\"string\",\"description\":\"Deployment folder name\"}"
+#define PARTITION ",\"partition\":{\"enum\":[\"E\",\"F\",\"G\"],\"default\":\"E\",\"description\":\"Deployment or apps partition\"}"
 
 static ToolResult console_info(const Json &, AppContext &app)
 {
@@ -46,20 +48,24 @@ static const struct {
 } tools[] = {
     {"console_info", "Get the Xbox IP address, uptime, free space and transfer chunk limit.",
      OBJECT "}", console_info},
+    {"list_partitions", "List mounted hard-disk partitions, their total and free bytes, and deployment eligibility.",
+     OBJECT "}", list_partitions},
     {"list_files", "List a page of files and directories. Use next_offset to fetch the next page.",
-     PROPERTIES ROOT PATH OFFSET "},\"required\":[\"root\"]}", list_files},
+     PROPERTIES ROOT PARTITION PATH OFFSET "},\"required\":[\"root\"]}", list_files},
+    {"directory_size", "Sum logical file bytes recursively in a directory and count the files and subdirectories. Select a named root or a mounted partition.",
+     PROPERTIES ROOT PATH ",\"partition\":{\"type\":\"string\",\"pattern\":\"^[A-Z]$\",\"description\":\"Hard-disk drive letter\"}}}", directory_size},
     {"read_file", "Read one binary chunk as base64. Use next_offset until eof is true.",
-     PROPERTIES ROOT PATH OFFSET "},\"required\":[\"root\",\"path\"]}", read_file},
+     PROPERTIES ROOT PARTITION PATH OFFSET "},\"required\":[\"root\",\"path\"]}", read_file},
     {"tail_log", "Read up to the last 8192 bytes of a UTF-8 log under the logs root.",
      PROPERTIES "\"path\":{\"type\":\"string\"}},\"required\":[\"path\"]}", tail_log},
     {"upload_file", "Write or retry a base64 chunk in a pending deployment. Start each file at offset zero.",
-     PROPERTIES APP PATH OFFSET ",\"size\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4294967295},"
-                                "\"data\":{\"type\":\"string\"}},\"required\":[\"app\",\"path\",\"offset\",\"size\",\"data\"]}",
+     PROPERTIES APP PARTITION PATH OFFSET ",\"size\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":4294967295},"
+                                          "\"data\":{\"type\":\"string\"}},\"required\":[\"app\",\"path\",\"offset\",\"size\",\"data\"]}",
      upload_file},
     {"finish_install", "Mark a deployment ready after uploading all files including default.xbe.",
-     PROPERTIES APP "},\"required\":[\"app\"]}", finish_install},
+     PROPERTIES APP PARTITION "},\"required\":[\"app\"]}", finish_install},
     {"launch_app", "Start a ready deployment. This closes the MCP server and switches to the XBE.",
-     PROPERTIES APP "},\"required\":[\"app\"]}", launch_app},
+     PROPERTIES APP PARTITION "},\"required\":[\"app\"]}", launch_app},
 };
 
 [[noreturn]] static void fail(const char *message)
@@ -67,7 +73,7 @@ static const struct {
     debugPrint("%s\n", message);
     DbgPrint("XBDK MCP: %s\n", message);
     while (true) {
-        Sleep(1000);
+        sampleQuitDelay(1000);
     }
 }
 
@@ -144,7 +150,7 @@ int main(void)
     app->ip = ip;
 
     mcp::server::ServerBuilder builder;
-    builder.name("xbdk-xbox").version("0.1.0");
+    builder.name(MCP_SERVER_NAME).version(MCP_SERVER_VERSION);
     for (const auto &tool : tools) {
         mcp::protocol::ToolDefinition definition;
         definition.name = tool.name;
@@ -164,11 +170,12 @@ int main(void)
     }
     debugPrint("http://%s:%u/mcp\n\nUse a trusted development network.\n", ip, MCP_PORT);
     DbgPrint("XBDK MCP listening at http://%s:%u/mcp\n", ip, MCP_PORT);
-    while (http->serve(1000) >= 0) {
+    while (http->serve(16) >= 0) {
+        sampleQuitPoll();
         if (app->launch_path[0]) {
             debugPrint("Launching %s\n", app->launch_path);
             /* Give TCP time to deliver the response before the Xbox switches titles. */
-            Sleep(500);
+            sampleQuitDelay(500);
             XLaunchXBE(app->launch_path);
             app->launch_path[0] = '\0';
             debugPrint("Launch failed. The MCP server is still running.\n");

@@ -60,7 +60,7 @@ O + 1 + 2**. [xemu controls](https://xemu.app/docs/controller/)
 sample directory. xbdk supports automatic
 [creation of ISO files](https://github.com/XboxDev/nxdk/wiki/Create-an-XISO).
 
-To build all samples, install `lwip`, `libusbohci`, `sdl_image`, and `sdl_ttf`
+To build all samples, install `cxxmcp`, `lwip`, `libusbohci`, `sdl_image`, and `sdl_ttf`
 alongside the SDK. Activate the SDK, then run `sh samples/build.sh bundle 4`
 from the repository root to write the ZIP and ISO to `.work/samples/`. Use
 `standalone` to build each sample in its own directory or `all` for both builds.

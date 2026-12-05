@@ -10,6 +10,10 @@ namespace mcp::server {
 class Server;
 }
 
+struct McpRequestHeaders;
+
+inline constexpr char MCP_SERVER_NAME[] = "xbdk-xbox";
+inline constexpr char MCP_SERVER_VERSION[] = "0.1.0";
 inline constexpr std::size_t MCP_HTTP_HEADER_LIMIT = 4096;
 inline constexpr std::size_t MCP_BODY_LIMIT = 32768;
 
@@ -29,7 +33,7 @@ class HttpServer {
     int serve(unsigned int wait_ms);
 
   private:
-    int receive_request(int socket, char *&body, const char *&protocol);
+    int receive_request(int socket, std::string_view &body, McpRequestHeaders &headers);
 
     mcp::server::Server &server_;
     std::string_view token_;
