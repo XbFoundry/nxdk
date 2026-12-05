@@ -39,9 +39,8 @@ The [installer](#install-and-use-the-sdk) can set up the host tools. For manual 
 
 ### Run samples
 
-Open a completed pull request or push run of the
-[CI workflow](https://github.com/XbFoundry/xbdk/actions/workflows/ci.yml) and
-download either sample bundle from **Artifacts**.
+Download the sample bundle for your platform from the **Assets** of the
+[latest XBDK release](https://github.com/XbFoundry/xbdk/releases/latest).
 
 - **Original Xbox** — Extract `xbdk-samples.zip`. Copy the extracted files and
   directories together to a folder on an Xbox that can run homebrew. Open the
@@ -53,6 +52,9 @@ Use the D-pad to select a sample and **A** to open it. Press **Start + Back
 (Select) + LT + RT + White + Black** together on one controller to return to the
 launcher. With xemu's default keyboard mapping, use **Enter + Backspace + W +
 O + 1 + 2**. [xemu controls](https://xemu.app/docs/controller/)
+
+To try samples from a pull request, download the bundle from **Artifacts** in
+the corresponding [CI run](https://github.com/XbFoundry/xbdk/actions/workflows/ci.yml).
 
 ### Build samples
 
