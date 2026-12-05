@@ -1,6 +1,6 @@
 # Xbox MCP developer server
 
-Install the `cxxmcp` and `lwip` Xbox packages, activate XBDK, and run
+Install the `cxxmcp`, `jitterentropy`, `lwip`, and `sdl` Xbox packages, activate XBDK, and run
 `make -C samples/mcp`. The sample uses C++17 and requires C++ exceptions.
 Launch the resulting `bin/default.xbe` from a homebrew-capable Xbox dashboard
 or boot its XISO. The sample bundle includes **mcp** in the launcher menu.
@@ -8,19 +8,24 @@ Hold **Start + Back + LT + RT + White + Black** together to return to the launch
 
 ## Connect
 
-1. Generate a token on your development computer. Keep a local copy for your
-   MCP client.
+1. Start the server. On the first run it generates a bearer token and saves it
+   to `E:\xbdk-mcp\token.txt` for later boots. The token starts hidden.
+2. Press **X** on the gamepad to show the token. Copy it as one string, joining
+   any wrapped lines. Press **X** again to hide it.
+3. Use the displayed URL, such as `http://192.168.1.20:8765/mcp`. Configure your
+   MCP client for Streamable HTTP and set `Authorization` to `Bearer <token>`.
 
-   ```sh
-   python -c "import secrets; print(secrets.token_urlsafe(32))" > token.txt
-   ```
+Hold **Y** for two seconds to replace the token. The new token starts hidden
+and takes effect immediately. Press **X** to read it and update your client.
 
-2. Using your dashboard's file transfer feature, copy the file to
-   `E:\xbdk-mcp\token.txt`. The app requires 32 to 128 base64url characters and
-   accepts a trailing newline. It refuses to listen until a token is configured.
-3. Start the sample and use the URL it displays, such as
-   `http://192.168.1.20:8765/mcp`. Configure your MCP client for Streamable HTTP
-   and set its `Authorization` header to `Bearer <token>`.
+If the [CPU jitter source](../../pkgbuilds/jitterentropy/) is unavailable or
+hasn't been validated on your system, generate a token on your development
+computer and transfer it to `E:\xbdk-mcp\token.txt` before starting the server.
+The app accepts 32 to 128 base64url characters and a trailing newline.
+
+```sh
+python -c "import secrets; print(secrets.token_urlsafe(32))" > token.txt
+```
 
 The server uses the Xbox network settings when available and falls back to
 DHCP when the settings cannot be read. Local MCP clients can connect directly
@@ -93,7 +98,7 @@ over lwIP.
 On a console already running Rocky5's Xbox Softmodding Tool:
 
 1. Copy the standalone server XBE from `samples/mcp/bin/default.xbe` to
-   `E:\xbdk-mcp\default.xbe` and the bearer token to `E:\xbdk-mcp\token.txt`.
+   `E:\xbdk-mcp\default.xbe`.
 2. In **NKPatcher Settings → Dashboard Settings → Dual Booting**, choose
    **Enable dual booting**.
 3. Choose **Update Dualboot.settings**. Use Rocky5's **OpenDash

@@ -25,6 +25,7 @@ struct AppContext {
 };
 
 bool ensure_directory(const char *path);
+void encode_base64(const unsigned char *input, size_t length, char *output);
 bool decode_base64(std::string_view input, unsigned char *output, DWORD capacity, DWORD *length);
 ToolResult structured(Json value);
 ToolResult list_partitions(const Json &args, AppContext &app);

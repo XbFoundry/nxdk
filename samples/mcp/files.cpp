@@ -16,7 +16,7 @@
 
 static const char base64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-static void encode_base64(const unsigned char *input, size_t length, char *output)
+void encode_base64(const unsigned char *input, size_t length, char *output)
 {
     while (length) {
         size_t count = length < 3 ? length : 3;

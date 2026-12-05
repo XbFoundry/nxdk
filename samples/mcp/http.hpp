@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace mcp::server {
@@ -23,7 +24,7 @@ bool valid_bearer_token(std::string_view token);
 // are borrowed and must outlive this listener.
 class HttpServer {
   public:
-    HttpServer(mcp::server::Server &server, const char *ip, uint16_t port, std::string_view token);
+    HttpServer(mcp::server::Server &server, const char *ip, uint16_t port, const std::string &token);
     ~HttpServer();
     HttpServer(const HttpServer &) = delete;
     HttpServer &operator=(const HttpServer &) = delete;
@@ -36,7 +37,7 @@ class HttpServer {
     int receive_request(int socket, std::string_view &body, McpRequestHeaders &headers);
 
     mcp::server::Server &server_;
-    std::string_view token_;
+    const std::string &token_;
     int listener_ = -1;
     char request_[MCP_HTTP_HEADER_LIMIT + MCP_BODY_LIMIT + 1];
 };

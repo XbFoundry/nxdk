@@ -101,7 +101,7 @@ static bool numeric_host(std::string_view host)
 static bool authorize(std::string_view header, std::string_view token)
 {
     constexpr std::string_view scheme = "Bearer ";
-    if (header.substr(0, scheme.size()) != scheme) {
+    if (token.empty() || header.substr(0, scheme.size()) != scheme) {
         return false;
     }
     header.remove_prefix(scheme.size());
@@ -593,7 +593,7 @@ bool valid_bearer_token(std::string_view token)
     return true;
 }
 
-HttpServer::HttpServer(mcp::server::Server &server, const char *ip, uint16_t port, std::string_view token)
+HttpServer::HttpServer(mcp::server::Server &server, const char *ip, uint16_t port, const std::string &token)
     : server_(server), token_(token)
 {
     sockaddr_in address{};

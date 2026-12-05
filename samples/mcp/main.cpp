@@ -2,6 +2,8 @@
 
 #include "files.hpp"
 #include "http.hpp"
+#include "token.hpp"
+#include "../gamepads.h"
 #include "../quit.h"
 
 #include <cxxmcp/server/server.hpp>
@@ -13,12 +15,8 @@
 #include <nxdk/mount.h>
 #include <nxdk/net.h>
 
-#include <stdio.h>
-
 #include <memory>
-#include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 
 static constexpr uint16_t MCP_PORT = 8765;
@@ -77,29 +75,6 @@ static const struct {
     }
 }
 
-static std::optional<std::string> load_token()
-{
-    FILE *file = fopen(MCP_HOME "\\token.txt", "rb");
-    if (!file) {
-        return std::nullopt;
-    }
-    char input[132];
-    size_t length = fread(input, 1, sizeof(input), file);
-    bool complete = !ferror(file) && feof(file);
-    fclose(file);
-    if (!complete || length >= sizeof(input)) {
-        return std::nullopt;
-    }
-    std::string_view token(input, length);
-    while (!token.empty() && (token.back() == '\r' || token.back() == '\n')) {
-        token.remove_suffix(1);
-    }
-    if (!valid_bearer_token(token)) {
-        return std::nullopt;
-    }
-    return std::string(token);
-}
-
 static bool start_network(void)
 {
     nx_net_parameters_t network{};
@@ -125,6 +100,71 @@ static bool start_network(void)
     return netif_default && !ip4_addr_isany_val(*netif_ip4_addr(netif_default));
 }
 
+struct TokenDisplay {
+    const char *message;
+    bool visible = false;
+    bool x_down = false;
+    bool y_down = false;
+    Uint64 regenerate_at = 0;
+
+    bool poll(std::string &token)
+    {
+        const SampleGamepads *gamepads = sampleGamepads();
+        bool x = false;
+        bool y = false;
+        for (size_t i = 0; i < gamepads->count; ++i) {
+            x |= SDL_GetGamepadButton(gamepads->pads[i], SDL_GAMEPAD_BUTTON_WEST);
+            y |= SDL_GetGamepadButton(gamepads->pads[i], SDL_GAMEPAD_BUTTON_NORTH);
+        }
+        bool redraw = x && !x_down && !token.empty();
+        x_down = x;
+        if (redraw) {
+            visible = !visible;
+        }
+
+        const Uint64 now = SDL_GetTicks();
+        if (y && !y_down) {
+            regenerate_at = now + 2000;
+        } else if (!y) {
+            regenerate_at = 0;
+        }
+        y_down = y;
+        if (regenerate_at && now >= regenerate_at) {
+            regenerate_at = 0;
+            message = regenerate_token(token);
+            if (!message) {
+                visible = false;
+                message = "Token replaced. Update your MCP client.";
+            }
+            redraw = true;
+        }
+        return redraw;
+    }
+
+    void draw(const std::string &token, const char *ip, const char *network_error) const
+    {
+        debugClearScreen();
+        debugPrint("XBDK MCP Developer Server\n\n");
+        if (network_error) {
+            debugPrint("%s\n", network_error);
+        } else {
+            debugPrint("http://%s:%u/mcp\n", ip, MCP_PORT);
+        }
+        debugPrint("\nX: Show or hide token\nHold Y for 2 seconds: Regenerate token\n\n");
+        if (visible) {
+            for (size_t offset = 0; offset < token.size(); offset += 48) {
+                debugPrint("%.48s\n", token.c_str() + offset);
+            }
+        } else {
+            debugPrint("%s\n", token.empty() ? "No active token. MCP requests are blocked." : "Bearer token hidden.");
+        }
+        if (message) {
+            debugPrint("\n%s\n", message);
+        }
+        debugPrint("\nUse a trusted development network.\n");
+    }
+};
+
 int main(void)
 {
     XVideoSetMode(640, 480, 32, REFRESH_DEFAULT);
@@ -135,19 +175,16 @@ int main(void)
     if (!ensure_directory(MCP_HOME) || !ensure_directory(MCP_APPS) || !ensure_directory(MCP_LOGS)) {
         fail("Could not prepare E:\\xbdk-mcp on the Xbox hard drive.");
     }
-    const auto token = load_token();
-    if (!token) {
-        fail("Place a bearer token in E:\\xbdk-mcp\\token.txt\n"
-             "and restart the app. See samples/mcp/README.md.");
-    }
+    std::string token;
+    TokenDisplay token_display{load_or_create_token(token)};
     debugPrint("Connecting to the network...\n");
-    if (!start_network()) {
-        fail("Could not configure IPv4 networking.");
-    }
-    char ip[16];
-    ip4addr_ntoa_r(netif_ip4_addr(netif_default), ip, sizeof(ip));
+    const bool network_ready = start_network();
     auto app = std::make_unique<AppContext>();
-    app->ip = ip;
+    char ip[16]{};
+    if (network_ready) {
+        ip4addr_ntoa_r(netif_ip4_addr(netif_default), ip, sizeof(ip));
+        app->ip = ip;
+    }
 
     mcp::server::ServerBuilder builder;
     builder.name(MCP_SERVER_NAME).version(MCP_SERVER_VERSION);
@@ -164,24 +201,42 @@ int main(void)
     if (!server) {
         fail("Could not register the MCP tools.");
     }
-    auto http = std::make_unique<HttpServer>(**server, ip, MCP_PORT, *token);
-    if (!http->is_open()) {
-        fail("Could not start the MCP listener.");
+    std::unique_ptr<HttpServer> http;
+    const char *network_error = "Could not configure IPv4 networking.";
+    if (network_ready) {
+        http = std::make_unique<HttpServer>(**server, ip, MCP_PORT, token);
+        if (http->is_open()) {
+            network_error = nullptr;
+            DbgPrint("XBDK MCP listening at http://%s:%u/mcp\n", ip, MCP_PORT);
+        } else {
+            http.reset();
+            network_error = "Could not start the MCP listener.";
+        }
     }
-    debugPrint("http://%s:%u/mcp\n\nUse a trusted development network.\n", ip, MCP_PORT);
-    DbgPrint("XBDK MCP listening at http://%s:%u/mcp\n", ip, MCP_PORT);
-    while (http->serve(16) >= 0) {
+    token_display.draw(token, ip, network_error);
+    for (;;) {
+        if (!http) {
+            Sleep(16);
+        } else if (http->serve(16) < 0) {
+            http.reset();
+            nxNetShutdown();
+            network_error = "The MCP listener stopped.";
+            token_display.draw(token, ip, network_error);
+        }
         sampleQuitPoll();
+        if (token_display.poll(token)) {
+            token_display.draw(token, ip, network_error);
+        }
         if (app->launch_path[0]) {
+            debugClearScreen();
             debugPrint("Launching %s\n", app->launch_path);
             /* Give TCP time to deliver the response before the Xbox switches titles. */
             sampleQuitDelay(500);
             XLaunchXBE(app->launch_path);
             app->launch_path[0] = '\0';
-            debugPrint("Launch failed. The MCP server is still running.\n");
+            token_display.visible = false;
+            token_display.message = "Launch failed. The MCP server is still running.";
+            token_display.draw(token, ip, network_error);
         }
     }
-    http.reset();
-    nxNetShutdown();
-    fail("The MCP listener stopped.");
 }
