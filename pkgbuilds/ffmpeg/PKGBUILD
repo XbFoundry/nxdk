@@ -142,6 +142,7 @@ package() {
     local library
     for library in "${_libraries[@]}"; do
         mv "$prefix/lib/lib$library.a" "$prefix/lib/lib$library.lib"
+        # shellcheck disable=SC2016  # pkg-config expands these variables when it reads the file.
         sed -i 's|^prefix=.*|prefix=${pcfiledir}/../..|;
                 s|^libdir=.*|libdir=${prefix}/lib|;
                 s|^includedir=.*|includedir=${prefix}/include|;

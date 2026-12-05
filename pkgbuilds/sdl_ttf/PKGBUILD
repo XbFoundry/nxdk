@@ -59,6 +59,7 @@ package() {
     # The Xbox linker expects an archive path. Keep the original module name
     # usable by existing Makefile and pkg-config consumers.
     local pc="$prefix/lib/pkgconfig/sdl3-ttf.pc"
+    # shellcheck disable=SC2016  # pkg-config expands ${libdir} when it reads the file.
     sed -i 's|-L${libdir} -lSDL3_ttf|${libdir}/libSDL3_ttf.lib|' "$pc"
     install -m644 "$pc" "$prefix/lib/pkgconfig/SDL3_ttf.pc"
 }
