@@ -19,6 +19,9 @@ AS  = nxdk-as
 CC  = nxdk-cc
 CXX = nxdk-cxx
 
+NXDK_CXX_EXCEPTIONS ?= y
+export NXDK_CXX_EXCEPTIONS
+
 ifeq ($(UNAME_S),Linux)
 ifneq ($(UNAME_M),x86_64)
 CGC          = $(NXDK_DIR)/tools/cg/linux/cgc.i386
@@ -38,6 +41,7 @@ endif
 
 TARGET       = $(OUTPUT_DIR)/default.xbe
 CXBE         = $(NXDK_DIR)/tools/cxbe/cxbe
+CXBE_SOURCES = $(wildcard $(NXDK_DIR)/tools/cxbe/*.cpp $(NXDK_DIR)/tools/cxbe/*.h $(NXDK_DIR)/tools/cxbe/*.inc)
 VP20COMPILER = $(NXDK_DIR)/tools/vp20compiler/vp20compiler
 FP20COMPILER = $(NXDK_DIR)/tools/fp20compiler/fp20compiler
 EXTRACT_XISO = $(NXDK_DIR)/tools/extract-xiso/build/extract-xiso
@@ -69,6 +73,10 @@ all: $(TARGET)
 
 include $(NXDK_DIR)/lib/Makefile
 OBJS = $(addsuffix .obj, $(basename $(SRCS)))
+
+ifneq ($(filter %.cpp,$(SRCS)),)
+NXDK_CXX ?= y
+endif
 
 ifneq ($(NXDK_CXX),)
 include $(NXDK_DIR)/lib/libcxx/Makefile.nxdk
@@ -113,9 +121,20 @@ endif
 DEPS := $(filter %.c.d, $(SRCS:.c=.c.d))
 DEPS += $(filter %.cpp.d, $(SRCS:.cpp=.cpp.d))
 
-$(OUTPUT_DIR)/default.xbe: main.exe $(OUTPUT_DIR) $(CXBE)
+# Pass the ID literally so cxbe can validate the value supplied to Make.
+_xbdk_quoted_title_id = '$(subst ','"'"',$(XBE_TITLE_ID))'
+
+# Revalidate the title when either certificate field changes.
+.PHONY: check-xbe-title
+.xbe-title: check-xbe-title
+	$(VE)title=$$(printf '%s\n' $(_xbdk_quoted_title_id) -TITLE:$(XBE_TITLE)); \
+	if [ ! -f '$@' ] || [ "$$(cat '$@')" != "$$title" ]; then \
+	    printf '%s\n' "$$title" > '$@'; \
+	fi
+
+$(OUTPUT_DIR)/default.xbe: main.exe $(OUTPUT_DIR) $(CXBE) .xbe-title
 	@echo "[ CXBE     ] $@"
-	$(VE)$(CXBE) -OUT:$@ -TITLE:$(XBE_TITLE) $< $(QUIET)
+	$(VE)$(CXBE) -OUT:$@ -TITLE:$(XBE_TITLE) $(if $(XBE_TITLE_ID),-TITLEID:$(_xbdk_quoted_title_id)) $< $(QUIET)
 
 $(OUTPUT_DIR):
 	@mkdir -p $(OUTPUT_DIR);
@@ -169,7 +188,7 @@ tools: $(TOOLS)
 .PHONY: tools $(TOOLS)
 
 cxbe: $(CXBE)
-$(CXBE):
+$(CXBE): $(CXBE_SOURCES) $(NXDK_DIR)/tools/cxbe/Makefile
 	@echo "[ BUILD    ] $@"
 	$(VE)$(MAKE) -C $(NXDK_DIR)/tools/cxbe $(QUIET)
 
@@ -194,7 +213,7 @@ $(EXTRACT_XISO):
 .PHONY: clean
 clean: $(CLEANRULES)
 	$(VE)rm -f $(TARGET) \
-	           main.exe main.exe.manifest main.lib \
+	           main.exe main.exe.manifest main.lib .xbe-title \
 	           $(OBJS) $(SHADER_OBJS) $(DEPS) \
 	           $(GEN_XISO)
 

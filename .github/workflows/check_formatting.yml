@@ -22,11 +22,12 @@ jobs:
 
       - name: Check each commit for CRLF line endings
         env:
-          PR_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          git fetch origin master
+          commits=$(git rev-list "$PR_BASE_SHA..$PR_HEAD_SHA")
           error_found=0
-          for commit in $(git log "origin/master..$PR_SHA" --pretty=format:%H); do
+          for commit in $commits; do
             title=$(git log -1 --pretty=format:%s "$commit")
             echo "Checking commit $commit: $title"
             if git show "$commit" | grep -qP '^\+.*\r$'; then

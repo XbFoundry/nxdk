@@ -57,8 +57,8 @@ adds static archives as link dependencies.
 Create a packaging target after defining and linking the executable:
 
 ~~~cmake
-xbdk_add_xbe(game_xbe TARGET game TITLE "Game" OUTPUT game.xbe)
-xbdk_add_iso(game_iso TARGET game TITLE "Game" OUTPUT game.iso)
+xbdk_add_xbe(game_xbe TARGET game TITLE "Game" TITLE_ID 0x58424B31 OUTPUT game.xbe)
+xbdk_add_iso(game_iso TARGET game TITLE "Game" TITLE_ID 0x58424B31 OUTPUT game.iso)
 ~~~
 
 Run `cmake --build cmake-build-xbox --target game_iso` to build the
@@ -66,8 +66,33 @@ executable and package an ISO containing `default.xbe`. Use `ALL` to
 include a packaging target in the default build. Relative output paths
 are based on the calling directory's CMake build directory.
 
+Both helpers use the legacy `0xFFFF0002` default when `TITLE_ID` is omitted.
+For a new project, set a stable ID of eight hexadecimal digits. The optional
+`0x` prefix and both letter cases are accepted.
+`cxbe` rejects zero. When an ID is in XBDK's [title dictionary](../../tools/cxbe/title-ids.md),
+the `TITLE` must exactly match one of the names recorded for that ID.
+Please submit a pull request to
+[add your project's title ID](../../tools/cxbe/title-ids.md#adding-a-title-id)
+to the dictionary.
+The original Xbox uses this ID for the save directory. Keep the same ID across
+your project's XBE and ISO builds and subsequent releases.
+
 To add assets, set `STAGING_DIR` to the directory containing the disc's
 files. List staged asset files under `DEPENDS` to repack the ISO when they
 change. If a target stages the assets, list it as well to order the build.
 The ISO helper places `default.xbe` in that directory. Its default staging
 directory is `<packaging-target>-disc` under the build directory.
+
+## C++ exception handling
+
+XBDK enables C++ exceptions by default. To disable them, use
+`make NXDK_CXX_EXCEPTIONS=n` or configure CMake with
+`-DXBDK_CXX_EXCEPTIONS=OFF`. Clean a Make project before switching modes.
+Both build systems select the corresponding libc++ archive from the same
+pinned SDK release.
+Set `NXDK_CXX_EXCEPTIONS=n` in the environment when invoking `nxdk-cxx`
+directly without exceptions.
+
+Build every C++ object and static library that exceptions must unwind through
+with exceptions enabled. Keep exception propagation inside those C++ boundaries
+when calling C or libraries compiled with exceptions disabled.

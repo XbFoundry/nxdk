@@ -1,4 +1,4 @@
-XBE_TITLE = XBDK package smoke tests
+XBE_TITLE = XBDK\ package\ smoke\ tests
 SRCS = main.cpp console-serial.c pdclib-file-flush.c $(addsuffix /smoke.cpp,$(GUEST_PACKAGES))
 NXDK_CXX = y
 GEN_XISO = googletest.iso

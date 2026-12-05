@@ -3,7 +3,8 @@ INCLUDES := \
 	Cxbx.h \
 	Error.h \
 	Exe.h \
-	Xbe.h
+	Xbe.h \
+	title-ids.inc
 SRCS := \
 	Main.cpp \
 	Common.cpp \
