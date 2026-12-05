@@ -1,10 +1,14 @@
 # Xbox MCP developer server
 
-Install the `cxxmcp`, `jitterentropy`, `lwip`, `openssl`, and `sdl` Xbox packages, activate XBDK, and run
-`make -C samples/mcp`. The sample uses C++17 and requires C++ exceptions.
-Launch the resulting `bin/default.xbe` from a homebrew-capable Xbox dashboard
-or boot its XISO. The sample bundle includes **mcp** in the launcher menu.
+Download the sample bundle from the [latest XBDK release](https://github.com/XbFoundry/xbdk/releases/latest).
+Follow the [sample launch instructions](../../README.md#run-samples) for your Xbox
+or xemu, then select **mcp** in the launcher menu.
 Hold **Start + Back + LT + RT + White + Black** together to return to the launcher.
+
+To build a standalone copy, install the `cxxmcp`, `jitterentropy`, `lwip`, `openssl`,
+and `sdl` Xbox packages, activate XBDK, and run `make -C samples/mcp`. The sample
+uses C++17 and requires C++ exceptions. Launch the resulting `bin/default.xbe`
+from a homebrew-capable Xbox dashboard or boot its XISO.
 
 ## Connect
 
