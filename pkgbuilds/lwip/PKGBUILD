@@ -1,3 +1,5 @@
+# Maintainer: XbFoundry (https://github.com/XbFoundry/xbdk/issues)
+
 pkgname=lwip
 pkgver=2.2.1
 pkgrel=3

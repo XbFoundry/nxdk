@@ -1,7 +1,9 @@
+# Maintainer: XbFoundry (https://github.com/XbFoundry/xbdk/issues)
+
 pkgname=sdl
 pkgver=3.4.20
 pkgrel=5
-pkgdesc='SDL multimedia library for graphics, audio, and input'
+pkgdesc='Cross-platform multimedia library for graphics, audio, and input'
 arch=('xbox')
 url='https://github.com/libsdl-org/SDL'
 license=(

@@ -1,3 +1,5 @@
+# Maintainer: XbFoundry (https://github.com/XbFoundry/xbdk/issues)
+
 pkgname=libjpeg-turbo
 pkgver=2.0.4
 pkgrel=3
