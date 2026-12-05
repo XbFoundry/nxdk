@@ -30,7 +30,7 @@ jobs:
           for commit in $commits; do
             title=$(git log -1 --pretty=format:%s "$commit")
             echo "Checking commit $commit: $title"
-            if git show "$commit" | grep -qP '^\+.*\r$'; then
+            if git show "$commit" | grep -P '^\+.*\r$' > /dev/null; then
               echo "CRLF line endings added in commit $commit"
               error_found=1
             fi
@@ -38,3 +38,38 @@ jobs:
           if [ $error_found -eq 1 ]; then
             exit 1
           fi
+
+  pkgbuild_arrays:
+    name: Check PKGBUILD array formatting
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install recipe lint tools
+        run: sudo apt-get update && sudo apt-get install -y jq shfmt
+
+      - name: Check PKGBUILD arrays
+        shell: bash
+        run: |
+          shopt -s nullglob
+          error_found=0
+          for recipe in pkgbuilds/*/PKGBUILD; do
+            lines=$(shfmt -ln=bash --to-json --filename="$recipe" < "$recipe" | jq -r '
+              .. | objects | .Array? // empty
+              | (.Elems // []) | group_by(.Pos.Line)[]
+              | select(length > 1) | .[0].Pos.Line
+            ')
+            while IFS= read -r line; do
+              if [[ -n $line ]]; then
+                echo "::error file=$recipe,line=$line::Put each PKGBUILD array item on a separate line."
+                error_found=1
+              fi
+            done <<< "$lines"
+          done
+          exit "$error_found"
