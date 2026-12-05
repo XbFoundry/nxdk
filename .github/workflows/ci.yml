@@ -21,7 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      publish_release: ${{ steps.setup.outputs.publish_release }}
+      publish_release: >-
+        ${{ github.repository == 'XbFoundry/xbdk' &&
+        steps.setup.outputs.publish_release == 'true' }}
       release_body: ${{ steps.setup.outputs.release_body }}
       release_generate_release_notes: ${{ steps.setup.outputs.release_generate_release_notes }}
       release_tag: ${{ steps.setup.outputs.release_tag }}
@@ -85,11 +87,7 @@ jobs:
       - release-setup
       - installed-sdk
       - samples
-    if: >-
-      needs.release-setup.outputs.publish_release == 'true' &&
-      github.event_name == 'push' &&
-      github.repository == 'XbFoundry/xbdk' &&
-      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: ${{ needs.release-setup.outputs.publish_release == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -115,9 +113,7 @@ jobs:
         with:
           allowUpdates: false
           artifactErrorsFailBuild: true
-          artifacts: artifacts/xbdk-samples.zip,artifacts/xbdk-samples.iso
           body: ${{ needs.release-setup.outputs.release_body }}
-          deleteOtherPreReleases: false
           generateReleaseNotes: ${{ needs.release-setup.outputs.release_generate_release_notes }}
           name: ${{ needs.release-setup.outputs.release_tag }}
           prerelease: true
