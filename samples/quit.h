@@ -24,16 +24,17 @@ static inline void sampleReturnToLauncher(void)
     char path[MAX_PATH];
     nxGetCurrentXbeNtPath(path);
     // A bundled demo is at <bundle root>\samples\<demo>\default.xbe.
+    char *rootEnd = path;
     for (int component = 0; component < 3; ++component) {
-        char *separator = strrchr(path, '\\');
-        if (!separator) {
+        rootEnd = strrchr(path, '\\');
+        if (!rootEnd) {
             return;
         }
-        *separator = '\0';
+        *rootEnd = '\0';
     }
 
     const char launcher[] = "\\default.xbe";
-    size_t rootLength = strlen(path);
+    size_t rootLength = (size_t)(rootEnd - path);
     if (rootLength + sizeof(launcher) <= sizeof(path)) {
         memcpy(path + rootLength, launcher, sizeof(launcher));
         nxQuit(NX_QUIT_LAUNCH_XBE, path);
