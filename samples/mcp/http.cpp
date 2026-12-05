@@ -2,6 +2,7 @@
 
 #include "http.hpp"
 #include "files.hpp"
+#include "token.hpp"
 
 #include <array>
 #include <cxxmcp/protocol/serialization.hpp>
@@ -98,24 +99,13 @@ static bool numeric_host(std::string_view host)
     return host.empty();
 }
 
-static bool authorize(std::string_view header, std::string_view token)
+static bool authorize(std::string_view header, const BearerToken &token)
 {
     constexpr std::string_view scheme = "Bearer ";
-    if (token.empty() || header.substr(0, scheme.size()) != scheme) {
-        return false;
-    }
-    header.remove_prefix(scheme.size());
-    if (header.size() != token.size()) {
-        return false;
-    }
-    unsigned int difference = 0;
-    for (size_t i = 0; i < token.size(); ++i) {
-        difference |= (unsigned char)header[i] ^ (unsigned char)token[i];
-    }
-    return difference == 0;
+    return header.substr(0, scheme.size()) == scheme && token.matches(header.substr(scheme.size()));
 }
 
-int parse_http_request(char *headers, std::string_view token, size_t &length, McpRequestHeaders &mcp)
+int parse_http_request(char *headers, const BearerToken &token, size_t &length, McpRequestHeaders &mcp)
 {
     char *end = strstr(headers, "\r\n");
     if (!end) {
@@ -580,20 +570,7 @@ int HttpServer::receive_request(int socket, std::string_view &body, McpRequestHe
     return 431;
 }
 
-bool valid_bearer_token(std::string_view token)
-{
-    if (token.size() < 32 || token.size() > 128) {
-        return false;
-    }
-    for (char c : token) {
-        if (!word_character(c)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-HttpServer::HttpServer(mcp::server::Server &server, const char *ip, uint16_t port, const std::string &token)
+HttpServer::HttpServer(mcp::server::Server &server, const char *ip, uint16_t port, const BearerToken &token)
     : server_(server), token_(token)
 {
     sockaddr_in address{};

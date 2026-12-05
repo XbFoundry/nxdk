@@ -12,6 +12,7 @@ RUN pacman -Syu --needed --noconfirm \
         lld \
         llvm \
         ninja \
+        perl \
         pkgconf \
     && pacman -Scc --noconfirm
 
@@ -37,6 +38,7 @@ COPY pkgbuilds/zlib/ /sdk/pkgbuilds/zlib/
 COPY pkgbuilds/lwip/ /sdk/pkgbuilds/lwip/
 COPY pkgbuilds/cxxmcp/ /sdk/pkgbuilds/cxxmcp/
 COPY pkgbuilds/jitterentropy/ /sdk/pkgbuilds/jitterentropy/
+COPY pkgbuilds/openssl/ /sdk/pkgbuilds/openssl/
 COPY pkgbuilds/libusbohci/ /sdk/pkgbuilds/libusbohci/
 COPY pkgbuilds/libpng/ /sdk/pkgbuilds/libpng/
 COPY pkgbuilds/libjpeg-turbo/ /sdk/pkgbuilds/libjpeg-turbo/
@@ -51,7 +53,7 @@ RUN useradd --create-home packager \
     && runuser -u packager -- env XBOX_BUILD_CONTEXT=docker MAKEFLAGS="-j$(nproc)" bash scripts/build-repo.sh xbox /build/repository \
     && printf '%s\n' '[options]' 'Architecture = xbox' 'SigLevel = Never' \
         '[xbox]' 'Server = file:///build/repository' > /tmp/pacman-xbox.conf \
-    && bash scripts/xbdk-pacman.sh /packages /tmp/pacman-xbox.conf -Sy --noconfirm xbdk cxxmcp jitterentropy libusbohci lwip sdl_image sdl_ttf
+    && bash scripts/xbdk-pacman.sh /packages /tmp/pacman-xbox.conf -Sy --noconfirm xbdk cxxmcp jitterentropy libusbohci lwip openssl sdl_image sdl_ttf
 
 FROM scratch AS xbox-packages
 COPY --from=xbox-package-builder /packages/opt/xbfoundry/xbox/ /

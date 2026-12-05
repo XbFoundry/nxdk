@@ -1,6 +1,6 @@
 # Xbox MCP developer server
 
-Install the `cxxmcp`, `jitterentropy`, `lwip`, and `sdl` Xbox packages, activate XBDK, and run
+Install the `cxxmcp`, `jitterentropy`, `lwip`, `openssl`, and `sdl` Xbox packages, activate XBDK, and run
 `make -C samples/mcp`. The sample uses C++17 and requires C++ exceptions.
 Launch the resulting `bin/default.xbe` from a homebrew-capable Xbox dashboard
 or boot its XISO. The sample bundle includes **mcp** in the launcher menu.
@@ -8,23 +8,36 @@ Hold **Start + Back + LT + RT + White + Black** together to return to the launch
 
 ## Connect
 
-1. Start the server. On the first run it generates a bearer token and saves it
-   to `E:\xbdk-mcp\token.txt` for later boots. The token starts hidden.
-2. Press **X** on the gamepad to show the token. Copy it as one string, joining
-   any wrapped lines. Press **X** again to hide it.
+1. Start the server. On the first run it generates a bearer token and saves a
+   salted SHA-256 verifier to `E:\xbdk-mcp\token.txt` for later boots.
+2. Press **X** on the gamepad to reveal the new token once. Copy it before
+   pressing **X** again to dismiss it. Dismissing it or leaving the app makes
+   the token unavailable for display.
 3. Use the displayed URL, such as `http://192.168.1.20:8765/mcp`. Configure your
    MCP client for Streamable HTTP and set `Authorization` to `Bearer <token>`.
 
-Hold **Y** for two seconds to replace the token. The new token starts hidden
-and takes effect immediately. Press **X** to read it and update your client.
+Hold **Y** for two seconds to replace a lost or exposed token. The new token
+takes effect immediately. Press **X** to reveal it and update your client.
+The server upgrades a legacy plaintext token file in place on startup and
+continues to accept that token.
 
 If the [CPU jitter source](../../pkgbuilds/jitterentropy/) is unavailable or
-hasn't been validated on your system, generate a token on your development
-computer and transfer it to `E:\xbdk-mcp\token.txt` before starting the server.
-The app accepts 32 to 128 base64url characters and a trailing newline.
+hasn't been validated on your system, generate a token and verifier on your
+development computer with Python 3. Keep `token.txt` for your client. Transfer
+`token-verifier.txt` to `E:\xbdk-mcp\token.txt` before starting the server.
 
-```sh
-python -c "import secrets; print(secrets.token_urlsafe(32))" > token.txt
+```python
+import base64
+import hashlib
+import secrets
+from pathlib import Path
+
+token = secrets.token_urlsafe(32)
+salt = secrets.token_bytes(16)
+digest = hashlib.sha256(salt + token.encode("ascii")).digest()
+Path("token.txt").write_text(token + "\n", encoding="ascii")
+verifier = base64.b64encode(salt + digest).decode("ascii")
+Path("token-verifier.txt").write_text("sha256-v1:" + verifier + "\n", encoding="ascii")
 ```
 
 The server uses the Xbox network settings when available and falls back to

@@ -101,13 +101,20 @@ static bool start_network(void)
 }
 
 struct TokenDisplay {
-    const char *message;
+    std::string issued;
+    const char *message = nullptr;
     bool visible = false;
     bool x_down = false;
     bool y_down = false;
     Uint64 regenerate_at = 0;
 
-    bool poll(std::string &token)
+    void dismiss()
+    {
+        visible = false;
+        discard_token(issued);
+    }
+
+    bool poll(BearerToken &token)
     {
         const SampleGamepads *gamepads = sampleGamepads();
         bool x = false;
@@ -116,10 +123,14 @@ struct TokenDisplay {
             x |= SDL_GetGamepadButton(gamepads->pads[i], SDL_GAMEPAD_BUTTON_WEST);
             y |= SDL_GetGamepadButton(gamepads->pads[i], SDL_GAMEPAD_BUTTON_NORTH);
         }
-        bool redraw = x && !x_down && !token.empty();
+        bool redraw = x && !x_down && !issued.empty();
         x_down = x;
         if (redraw) {
-            visible = !visible;
+            if (visible) {
+                dismiss();
+            } else {
+                visible = true;
+            }
         }
 
         const Uint64 now = SDL_GetTicks();
@@ -131,7 +142,7 @@ struct TokenDisplay {
         y_down = y;
         if (regenerate_at && now >= regenerate_at) {
             regenerate_at = 0;
-            message = regenerate_token(token);
+            message = token.regenerate(issued);
             if (!message) {
                 visible = false;
                 message = "Token replaced. Update your MCP client.";
@@ -141,7 +152,7 @@ struct TokenDisplay {
         return redraw;
     }
 
-    void draw(const std::string &token, const char *ip, const char *network_error) const
+    void draw(const BearerToken &token, const char *ip, const char *network_error) const
     {
         debugClearScreen();
         debugPrint("XBDK MCP Developer Server\n\n");
@@ -150,13 +161,15 @@ struct TokenDisplay {
         } else {
             debugPrint("http://%s:%u/mcp\n", ip, MCP_PORT);
         }
-        debugPrint("\nX: Show or hide token\nHold Y for 2 seconds: Regenerate token\n\n");
+        debugPrint("\nX: Reveal token once or dismiss it\nHold Y for 2 seconds: Regenerate token\n\n");
         if (visible) {
-            for (size_t offset = 0; offset < token.size(); offset += 48) {
-                debugPrint("%.48s\n", token.c_str() + offset);
-            }
+            debugPrint("%s\n", issued.c_str());
+        } else if (!issued.empty()) {
+            debugPrint("New token ready. Press X to reveal it.\n");
+        } else if (token.configured()) {
+            debugPrint("Token saved. Hold Y to issue a new token.\n");
         } else {
-            debugPrint("%s\n", token.empty() ? "No active token. MCP requests are blocked." : "Bearer token hidden.");
+            debugPrint("No active token. MCP requests are blocked.\n");
         }
         if (message) {
             debugPrint("\n%s\n", message);
@@ -175,8 +188,9 @@ int main(void)
     if (!ensure_directory(MCP_HOME) || !ensure_directory(MCP_APPS) || !ensure_directory(MCP_LOGS)) {
         fail("Could not prepare E:\\xbdk-mcp on the Xbox hard drive.");
     }
-    std::string token;
-    TokenDisplay token_display{load_or_create_token(token)};
+    BearerToken token;
+    TokenDisplay token_display;
+    token_display.message = token.load_or_create(token_display.issued);
     debugPrint("Connecting to the network...\n");
     const bool network_ready = start_network();
     auto app = std::make_unique<AppContext>();
@@ -223,18 +237,23 @@ int main(void)
             network_error = "The MCP listener stopped.";
             token_display.draw(token, ip, network_error);
         }
-        sampleQuitPoll();
+        if (sampleQuitRequested()) {
+            token_display.dismiss();
+            debugClearScreen();
+            sampleReturnToLauncher();
+            token_display.draw(token, ip, network_error);
+        }
         if (token_display.poll(token)) {
             token_display.draw(token, ip, network_error);
         }
         if (app->launch_path[0]) {
+            token_display.dismiss();
             debugClearScreen();
             debugPrint("Launching %s\n", app->launch_path);
             /* Give TCP time to deliver the response before the Xbox switches titles. */
             sampleQuitDelay(500);
             XLaunchXBE(app->launch_path);
             app->launch_path[0] = '\0';
-            token_display.visible = false;
             token_display.message = "Launch failed. The MCP server is still running.";
             token_display.draw(token, ip, network_error);
         }
