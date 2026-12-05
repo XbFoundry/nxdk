@@ -159,7 +159,8 @@ struct TokenDisplay {
         if (network_error) {
             debugPrint("%s\n", network_error);
         } else {
-            debugPrint("http://%s:%u/mcp\n", ip, MCP_PORT);
+            // cpp:S5332. The sample documents HTTP for trusted development networks.
+            debugPrint("http://%s:%u/mcp\n", ip, MCP_PORT); // NOSONAR
         }
         debugPrint("\nX: Reveal token once or dismiss it\nHold Y for 2 seconds: Regenerate token\n\n");
         if (visible) {

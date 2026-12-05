@@ -11,8 +11,8 @@
 
 #include <algorithm>
 
-static constexpr char TOKEN_PATH[] = MCP_HOME "\\token.txt";
-static constexpr char TOKEN_TEMP_PATH[] = MCP_HOME "\\token.tmp";
+static constexpr char VERIFIER_PATH[] = MCP_HOME "\\token.txt";
+static constexpr char PENDING_VERIFIER_PATH[] = MCP_HOME "\\token.tmp";
 static constexpr std::string_view VERIFIER_PREFIX = "sha256-v1:";
 
 static bool valid_bearer_token(std::string_view token)
@@ -27,9 +27,9 @@ void discard_token(std::string &token)
     token.clear();
 }
 
-static bool save_token(const std::string &token)
+static bool save_verifier(const std::string &record)
 {
-    HANDLE file = CreateFileA(TOKEN_TEMP_PATH, GENERIC_WRITE | DELETE, 0, nullptr,
+    HANDLE file = CreateFileA(PENDING_VERIFIER_PATH, GENERIC_WRITE | DELETE, 0, nullptr,
                               CREATE_ALWAYS, FILE_FLAG_WRITE_THROUGH, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         return false;
@@ -38,17 +38,17 @@ static bool save_token(const std::string &token)
     FILE_RENAME_INFORMATION rename{};
     rename.ReplaceIfExists = TRUE;
     rename.RootDirectory = ObDosDevicesDirectory();
-    RtlInitAnsiString(&rename.FileName, TOKEN_PATH);
+    RtlInitAnsiString(&rename.FileName, VERIFIER_PATH);
 
     DWORD written = 0;
     IO_STATUS_BLOCK status;
     // Rename the complete file in place before changing the live credential.
-    const bool saved = WriteFile(file, token.data(), token.size(), &written, nullptr) &&
-                       written == token.size() &&
+    const bool saved = WriteFile(file, record.data(), record.size(), &written, nullptr) &&
+                       written == record.size() &&
                        NT_SUCCESS(NtSetInformationFile(file, &status, &rename, sizeof(rename), FileRenameInformation));
     CloseHandle(file);
     if (!saved) {
-        DeleteFileA(TOKEN_TEMP_PATH);
+        DeleteFileA(PENDING_VERIFIER_PATH);
     }
     return saved;
 }
@@ -80,7 +80,7 @@ const char *BearerToken::install(Record &replacement, std::string_view candidate
     encode_base64(replacement.data(), replacement.size(), encoded);
     std::string file(VERIFIER_PREFIX);
     file += encoded;
-    if (!save_token(file)) {
+    if (!save_verifier(file)) {
         return "Could not save the new token verifier.";
     }
     verifier_ = replacement;
@@ -119,7 +119,7 @@ const char *BearerToken::regenerate(std::string &issued)
 
 const char *BearerToken::load_or_create(std::string &issued)
 {
-    HANDLE file = CreateFileA(TOKEN_PATH, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE file = CreateFileA(VERIFIER_PATH, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         if (GetLastError() == ERROR_FILE_NOT_FOUND) {
             return regenerate(issued);
