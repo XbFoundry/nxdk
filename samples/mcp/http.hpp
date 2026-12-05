@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace mcp::server {
 class Server;
@@ -12,13 +13,13 @@ class Server;
 inline constexpr std::size_t MCP_HTTP_HEADER_LIMIT = 4096;
 inline constexpr std::size_t MCP_BODY_LIMIT = 32768;
 
-bool valid_bearer_token(const char *token);
+bool valid_bearer_token(std::string_view token);
 
 // Synchronous Streamable HTTP over the Xbox lwIP sockets. The server and token
 // are borrowed and must outlive this listener.
 class HttpServer {
   public:
-    HttpServer(mcp::server::Server &server, const char *ip, uint16_t port, const char *token);
+    HttpServer(mcp::server::Server &server, const char *ip, uint16_t port, std::string_view token);
     ~HttpServer();
     HttpServer(const HttpServer &) = delete;
     HttpServer &operator=(const HttpServer &) = delete;
@@ -31,7 +32,7 @@ class HttpServer {
     int receive_request(int socket, char *&body, const char *&protocol);
 
     mcp::server::Server &server_;
-    const char *token_;
+    std::string_view token_;
     int listener_ = -1;
     char request_[MCP_HTTP_HEADER_LIMIT + MCP_BODY_LIMIT + 1];
 };

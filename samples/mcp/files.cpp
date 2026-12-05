@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include <memory>
+#include <string_view>
 #include <utility>
 
 #define READY_FILE "\\@ready"
@@ -29,9 +30,9 @@ static void encode_base64(const unsigned char *input, size_t length, char *outpu
     *output = '\0';
 }
 
-static bool decode_base64(const char *input, unsigned char *output, DWORD *length)
+static bool decode_base64(std::string_view input, unsigned char *output, DWORD *length)
 {
-    size_t size = strlen(input);
+    size_t size = input.size();
     *length = 0;
     if (size % 4 != 0) {
         return false;
@@ -73,13 +74,12 @@ bool ensure_directory(const char *path)
 }
 
 /* Only portable FATX names and forward slash separators are accepted from clients. */
-static bool path_segment(const char *name, size_t length)
+static bool path_segment(std::string_view name)
 {
-    if (!length || length > 42 || name[0] == ' ' || name[length - 1] == '.' || name[length - 1] == ' ') {
+    if (name.empty() || name.size() > 42 || name.front() == ' ' || name.back() == '.' || name.back() == ' ') {
         return false;
     }
-    for (size_t i = 0; i < length; ++i) {
-        char c = name[i];
+    for (char c : name) {
         if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
               c == '-' || c == '_' || c == '.' || c == ' ' || c == '(' || c == ')')) {
             return false;
@@ -88,28 +88,31 @@ static bool path_segment(const char *name, size_t length)
     return true;
 }
 
-static bool rooted_path(char path[MAX_PATH], const char *root, const char *relative)
+static bool rooted_path(char (&path)[MAX_PATH], std::string_view root, std::string_view relative)
 {
-    size_t length = strlen(root);
-    memcpy(path, root, length + 1);
-    while (*relative) {
-        const char *slash = strchr(relative, '/');
-        size_t segment = slash ? (size_t)(slash - relative) : strlen(relative);
-        if (!path_segment(relative, segment) || length + 1 + segment >= MAX_PATH) {
+    size_t length = root.size();
+    if (length >= sizeof(path)) {
+        return false;
+    }
+    memcpy(path, root.data(), length);
+    while (!relative.empty()) {
+        size_t slash = relative.find('/');
+        auto segment = relative.substr(0, slash);
+        if (!path_segment(segment) || segment.size() >= sizeof(path) - length - 1) {
             return false;
         }
         path[length++] = '\\';
-        memcpy(path + length, relative, segment);
-        length += segment;
-        path[length] = '\0';
-        if (!slash) {
+        memcpy(path + length, segment.data(), segment.size());
+        length += segment.size();
+        if (slash == std::string_view::npos) {
             break;
         }
-        relative = slash + 1;
-        if (!*relative) {
+        relative.remove_prefix(slash + 1);
+        if (relative.empty()) {
             return false;
         }
     }
+    path[length] = '\0';
     return true;
 }
 
@@ -120,17 +123,17 @@ ToolResult structured(Json value)
     return result;
 }
 
-static bool read_string(const Json &args, const char *name, char *value, size_t capacity)
+static bool read_string(const Json &args, const char *name, std::string_view &value)
 {
     const auto field = args.find(name);
     if (field == args.end() || !field->is_string()) {
         return false;
     }
     const auto &text = field->get_ref<const std::string &>();
-    if (text.size() >= capacity || text.find('\0') != std::string::npos) {
+    if (text.find('\0') != std::string::npos) {
         return false;
     }
-    memcpy(value, text.c_str(), text.size() + 1);
+    value = text;
     return true;
 }
 
@@ -150,30 +153,30 @@ static bool read_uint32(const Json &args, const char *name, uint32_t *value)
 
 static const char *get_root(const Json &args)
 {
-    char name[16];
-    if (!read_string(args, "root", name, sizeof(name))) {
+    std::string_view name;
+    if (!read_string(args, "root", name)) {
         return NULL;
     }
-    if (strcmp(name, "apps") == 0) {
+    if (name == "apps") {
         return MCP_APPS;
     }
-    if (strcmp(name, "logs") == 0) {
+    if (name == "logs") {
         return MCP_LOGS;
     }
-    if (strcmp(name, "saves") == 0) {
+    if (name == "saves") {
         return "E:\\UDATA";
     }
-    if (strcmp(name, "title_data") == 0) {
+    if (name == "title_data") {
         return "E:\\TDATA";
     }
     return NULL;
 }
 
-static bool get_path(const Json &args, const char *root, char path[MAX_PATH], bool required)
+static bool get_path(const Json &args, const char *root, char (&path)[MAX_PATH], bool required)
 {
-    char relative[MAX_PATH] = "";
+    std::string_view relative;
     if ((required || args.contains("path")) &&
-        (!read_string(args, "path", relative, sizeof(relative)) || (required && !relative[0]))) {
+        (!read_string(args, "path", relative) || (required && relative.empty()))) {
         return false;
     }
     return root && rooted_path(path, root, relative);
@@ -190,14 +193,18 @@ ToolResult list_files(const Json &args, AppContext &)
     enum { ENTRIES_PER_PAGE = 32 };
     char path[MAX_PATH];
     uint32_t offset;
-    if (!get_path(args, get_root(args), path, false) || !get_offset(args, &offset) ||
-        strlen(path) >= sizeof(path) - 2) {
+    if (!get_path(args, get_root(args), path, false) || !get_offset(args, &offset)) {
         return ToolResult::error_text("Use a valid root, relative FATX path and nonnegative offset.");
     }
     if (!is_directory(GetFileAttributesA(path))) {
         return ToolResult::error_text("Directory does not exist.");
     }
-    strcat(path, "\\*");
+    constexpr char pattern[] = "\\*";
+    auto *end = static_cast<char *>(memchr(path, '\0', sizeof(path)));
+    if (!end || sizeof(pattern) > sizeof(path) - static_cast<size_t>(end - path)) {
+        return ToolResult::error_text("Directory path is too long.");
+    }
+    memcpy(end, pattern, sizeof(pattern));
     WIN32_FIND_DATAA entry;
     HANDLE search = FindFirstFileA(path, &entry);
     if (search == INVALID_HANDLE_VALUE) {
@@ -213,7 +220,11 @@ ToolResult list_files(const Json &args, AppContext &)
     bool more = false;
     do {
         const char *name = entry.cFileName;
-        if (!path_segment(name, strlen(name)) || index++ < offset) {
+        const auto *name_end = static_cast<const char *>(memchr(name, '\0', sizeof(entry.cFileName)));
+        if (!name_end || !path_segment(std::string_view(name, name_end - name))) {
+            continue;
+        }
+        if (index++ < offset) {
             continue;
         }
         if (entries.size() == ENTRIES_PER_PAGE) {
@@ -302,10 +313,10 @@ ToolResult tail_log(const Json &args, AppContext &app)
     return ToolResult::text(Json::parse(escaped).get<std::string>());
 }
 
-static bool deployment(const Json &args, char folder[MAX_PATH])
+static bool deployment(const Json &args, char (&folder)[MAX_PATH])
 {
-    char name[43];
-    return read_string(args, "app", name, sizeof(name)) && path_segment(name, strlen(name)) &&
+    std::string_view name;
+    return read_string(args, "app", name) && path_segment(name) &&
            rooted_path(folder, MCP_APPS, name);
 }
 
@@ -362,17 +373,19 @@ ToolResult upload_file(const Json &args, AppContext &app)
     uint32_t offset;
     uint32_t size;
     DWORD count;
+    std::string_view data;
     if (!deployment(args, folder) || !get_path(args, folder, path, true) ||
         !read_uint32(args, "offset", &offset) ||
         !read_uint32(args, "size", &size) || offset > size ||
-        !read_string(args, "data", app.encoded, sizeof(app.encoded)) ||
-        !decode_base64(app.encoded, app.chunk, &count) || count > size - offset || (!count && size)) {
+        !read_string(args, "data", data) || data.size() >= BASE64_CAPACITY ||
+        !decode_base64(data, app.chunk, &count) || count > size - offset || (!count && size)) {
         return ToolResult::error_text("Use a valid deployment name, relative FATX file path, offset and base64 chunk.");
     }
     if (installed(folder)) {
         return ToolResult::error_text("This deployment is ready. Choose a new name to upload another build.");
     }
-    if (!create_parents(path, strlen(folder))) {
+    const auto *folder_end = static_cast<const char *>(memchr(folder, '\0', sizeof(folder)));
+    if (!folder_end || !create_parents(path, folder_end - folder)) {
         return ToolResult::error_text("Could not create the deployment folders.");
     }
     HANDLE file = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, offset ? OPEN_EXISTING : OPEN_ALWAYS,
@@ -422,10 +435,10 @@ ToolResult finish_install(const Json &args, AppContext &)
 ToolResult launch_app(const Json &args, AppContext &app)
 {
     char folder[MAX_PATH];
-    char path[MAX_PATH];
+    char path[MAX_PATH]{};
     if (!deployment(args, folder) || !installed(folder) || !get_xbe_path(folder, path)) {
         return ToolResult::error_text("Launch requires a finished deployment with default.xbe.");
     }
-    strcpy(app.launch_path, path);
+    memcpy(app.launch_path, path, sizeof(path));
     return structured({{"launch_requested", true}});
 }

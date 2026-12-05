@@ -13,9 +13,11 @@
 #include <nxdk/net.h>
 
 #include <stdio.h>
-#include <string.h>
 
 #include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
 #include <utility>
 
 static constexpr uint16_t MCP_PORT = 8765;
@@ -69,26 +71,27 @@ static const struct {
     }
 }
 
-static bool load_token(char token[129])
+static std::optional<std::string> load_token()
 {
     FILE *file = fopen(MCP_HOME "\\token.txt", "rb");
     if (!file) {
-        return false;
+        return std::nullopt;
     }
     char input[132];
     size_t length = fread(input, 1, sizeof(input), file);
     bool complete = !ferror(file) && feof(file);
     fclose(file);
-    while (length && (input[length - 1] == '\r' || input[length - 1] == '\n')) {
-        --length;
+    if (!complete || length >= sizeof(input)) {
+        return std::nullopt;
     }
-    if (!complete || length < 32 || length > 128 ||
-        memchr(input, '\0', length) || memchr(input, '\n', length) || memchr(input, '\r', length)) {
-        return false;
+    std::string_view token(input, length);
+    while (!token.empty() && (token.back() == '\r' || token.back() == '\n')) {
+        token.remove_suffix(1);
     }
-    memcpy(token, input, length);
-    token[length] = '\0';
-    return valid_bearer_token(token);
+    if (!valid_bearer_token(token)) {
+        return std::nullopt;
+    }
+    return std::string(token);
 }
 
 static bool start_network(void)
@@ -126,8 +129,8 @@ int main(void)
     if (!ensure_directory(MCP_HOME) || !ensure_directory(MCP_APPS) || !ensure_directory(MCP_LOGS)) {
         fail("Could not prepare E:\\xbdk-mcp on the Xbox hard drive.");
     }
-    char token[129];
-    if (!load_token(token)) {
+    const auto token = load_token();
+    if (!token) {
         fail("Place a bearer token in E:\\xbdk-mcp\\token.txt\n"
              "and restart the app. See samples/mcp/README.md.");
     }
@@ -155,7 +158,7 @@ int main(void)
     if (!server) {
         fail("Could not register the MCP tools.");
     }
-    auto http = std::make_unique<HttpServer>(**server, ip, MCP_PORT, token);
+    auto http = std::make_unique<HttpServer>(**server, ip, MCP_PORT, *token);
     if (!http->is_open()) {
         fail("Could not start the MCP listener.");
     }

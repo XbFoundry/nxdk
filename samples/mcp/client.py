@@ -7,6 +7,7 @@ import base64
 import http.client
 import ipaddress
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -15,6 +16,27 @@ import sys
 PROTOCOL = "2025-11-25"
 DEFAULT_PORT = 8765
 NAME = re.compile(r"[a-zA-Z0-9_. ()-]{1,42}\Z")
+
+
+def configured_endpoint():
+    endpoint = os.environ.get("XBDK_MCP_ENDPOINT")
+    if not endpoint:
+        raise ValueError("Set XBDK_MCP_ENDPOINT to the Xbox IPv4 address and optional port")
+    host, separator, port = endpoint.partition(":")
+    port = int(port) if separator else DEFAULT_PORT
+    if not 1 <= port <= 65535:
+        raise ValueError("The Xbox MCP port must be between 1 and 65535")
+    return str(ipaddress.IPv4Address(host)), port
+
+
+def local_path(path):
+    workspace = os.path.realpath(os.getcwd())
+    resolved = os.path.realpath(path)
+    parent = os.path.normcase(workspace)
+    target = os.path.normcase(resolved)
+    if target != parent and not target.startswith(parent.rstrip(os.sep) + os.sep):
+        raise ValueError(f"Local path is outside the working directory: {path}")
+    return Path(resolved)
 
 
 class McpClient:
@@ -78,7 +100,7 @@ def check_name(name):
 
 def deployment_files(directory, app):
     check_name(app)
-    if not directory.is_dir() or directory.is_symlink():
+    if not directory.is_dir():
         raise ValueError("Select a directory containing default.xbe")
     files = []
     seen = set()
@@ -109,6 +131,9 @@ def deployment_files(directory, app):
 
 
 def deploy(client, directory, app, launch):
+    if directory.is_symlink():
+        raise ValueError("Select a directory containing default.xbe")
+    directory = local_path(directory)
     files = deployment_files(directory, app)
     chunk_size = client.call("console_info")["file_chunk_bytes"]
     for path, remote in files:
@@ -136,6 +161,7 @@ def deploy(client, directory, app, launch):
 
 
 def download(client, root, path, destination):
+    destination = local_path(destination)
     offset = 0
     expected_size = None
     with destination.open("xb") as target:
@@ -161,8 +187,6 @@ def download(client, root, path, destination):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("host", help="Xbox IPv4 address")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--token-file", type=Path, required=True)
     commands = parser.add_subparsers(dest="command", required=True)
     upload = commands.add_parser("deploy", help="Upload a build and mark it ready")
@@ -175,10 +199,11 @@ def main():
     get.add_argument("destination", type=Path)
     args = parser.parse_args()
     try:
-        token = args.token_file.read_text(encoding="ascii").rstrip("\r\n")
+        host, port = configured_endpoint()
+        token = local_path(args.token_file).read_text(encoding="ascii").rstrip("\r\n")
         if not re.fullmatch(r"[a-zA-Z0-9_-]{32,128}", token):
             raise ValueError("The token must contain 32 to 128 base64url characters")
-        client = McpClient(args.host, args.port, token)
+        client = McpClient(host, port, token)
         if args.command == "deploy":
             deploy(client, args.directory, args.app, args.launch)
         else:

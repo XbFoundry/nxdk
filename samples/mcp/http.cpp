@@ -32,14 +32,14 @@ static bool word_character(char c)
            c == '-' || c == '_';
 }
 
-static bool decimal(const char *text, size_t length, uint32_t *value)
+static bool decimal(std::string_view text, uint32_t *value)
 {
-    if (!length) {
+    if (text.empty()) {
         return false;
     }
     *value = 0;
-    for (size_t i = 0; i < length; ++i) {
-        unsigned int digit = (unsigned int)(text[i] - '0');
+    for (char c : text) {
+        unsigned int digit = (unsigned int)(c - '0');
         if (digit > 9 || *value > (UINT32_MAX - digit) / 10) {
             return false;
         }
@@ -58,47 +58,47 @@ static void lowercase(char *text)
 }
 
 /* Numeric authorities also work through xemu's localhost port forwarding. */
-static bool numeric_host(const char *host)
+static bool numeric_host(std::string_view host)
 {
-    if (!host) {
-        return false;
-    }
     for (unsigned int i = 0; i < 4; ++i) {
-        size_t length = strspn(host, "0123456789");
+        auto digits = host.substr(0, host.find_first_not_of("0123456789"));
         uint32_t octet;
-        if (length > 3 || !decimal(host, length, &octet) || octet > 255) {
+        if (digits.size() > 3 || !decimal(digits, &octet) || octet > 255) {
             return false;
         }
-        host += length;
-        if (i < 3 && *host++ != '.') {
-            return false;
+        host.remove_prefix(digits.size());
+        if (i < 3) {
+            if (host.empty() || host.front() != '.') {
+                return false;
+            }
+            host.remove_prefix(1);
         }
     }
-    if (*host == ':') {
+    if (!host.empty() && host.front() == ':') {
         uint32_t port;
-        return decimal(host + 1, strlen(host + 1), &port) && port > 0 && port <= UINT16_MAX;
+        return decimal(host.substr(1), &port) && port > 0 && port <= UINT16_MAX;
     }
-    return *host == '\0';
+    return host.empty();
 }
 
-static bool authorize(const char *header, const char *token)
+static bool authorize(std::string_view header, std::string_view token)
 {
-    if (!header || strncmp(header, "Bearer ", 7) != 0) {
+    constexpr std::string_view scheme = "Bearer ";
+    if (header.substr(0, scheme.size()) != scheme) {
         return false;
     }
-    header += 7;
-    size_t length = strlen(token);
-    if (strlen(header) != length) {
+    header.remove_prefix(scheme.size());
+    if (header.size() != token.size()) {
         return false;
     }
     unsigned int difference = 0;
-    for (size_t i = 0; i < length; ++i) {
+    for (size_t i = 0; i < token.size(); ++i) {
         difference |= (unsigned char)header[i] ^ (unsigned char)token[i];
     }
     return difference == 0;
 }
 
-int parse_http_request(char *headers, const char *token, size_t &length, const char *&protocol)
+int parse_http_request(char *headers, std::string_view token, size_t &length, const char *&protocol)
 {
     char *end = strstr(headers, "\r\n");
     if (!end) {
@@ -116,10 +116,11 @@ int parse_http_request(char *headers, const char *token, size_t &length, const c
     }
     *version = '\0';
 
-    const char *host = NULL;
-    const char *authorization = NULL;
-    const char *content_type = NULL;
-    const char *content_length = NULL;
+    std::optional<std::string_view> host;
+    std::optional<std::string_view> authorization;
+    std::optional<std::string_view> content_type;
+    std::optional<std::string_view> content_length;
+    std::optional<std::string_view> protocol_version;
     char *line = end + 2;
     while (*line) {
         end = strstr(line, "\r\n");
@@ -160,7 +161,7 @@ int parse_http_request(char *headers, const char *token, size_t &length, const c
             return 400;
         }
 
-        const char **field = NULL;
+        std::optional<std::string_view> *field = nullptr;
         if (strcmp(line, "host") == 0) {
             field = &host;
         } else if (strcmp(line, "authorization") == 0) {
@@ -170,47 +171,48 @@ int parse_http_request(char *headers, const char *token, size_t &length, const c
         } else if (strcmp(line, "content-length") == 0) {
             field = &content_length;
         } else if (strcmp(line, "mcp-protocol-version") == 0) {
-            field = &protocol;
+            field = &protocol_version;
         }
         if (field) {
             if (*field) {
                 return 400;
             }
-            *field = value;
+            field->emplace(value, last - value);
         }
         line = end + 2;
     }
 
-    if (!numeric_host(host)) {
+    if (!host || !numeric_host(*host)) {
         return 403;
     }
     if (strcmp(path, "/mcp") != 0) {
         return 404;
     }
-    if (!authorize(authorization, token)) {
+    if (!authorization || !authorize(*authorization, token)) {
         return 401;
     }
-    if (protocol && !mcp::protocol::is_supported_protocol_version(protocol)) {
+    if (protocol_version && !mcp::protocol::is_supported_protocol_version(*protocol_version)) {
         return 400;
     }
     if (strcmp(headers, "POST") != 0) {
         return 405;
     }
-    if (!content_type || strncmp(content_type, "application/json", 16) != 0 ||
-        (content_type[16] && content_type[16] != ';')) {
+    constexpr std::string_view json_content_type = "application/json";
+    if (!content_type || content_type->substr(0, content_type->find(';')) != json_content_type) {
         return 415;
     }
     if (!content_length) {
         return 411;
     }
     uint32_t size;
-    if (!decimal(content_length, strlen(content_length), &size) || size == 0) {
+    if (!decimal(*content_length, &size) || size == 0) {
         return 400;
     }
     if (size > MCP_BODY_LIMIT) {
         return 413;
     }
     length = size;
+    protocol = protocol_version ? protocol_version->data() : nullptr;
     return 200;
 }
 
@@ -392,14 +394,16 @@ int HttpServer::receive_request(int socket, char *&body, const char *&protocol)
         }
         received += count;
         buffer[received] = '\0';
-        char *end = strstr(buffer, "\r\n\r\n");
-        if (!end) {
-            if (strlen(buffer) != received) {
-                return 400;
-            }
+        const std::string_view bytes(buffer, received);
+        size_t delimiter = bytes.find("\r\n\r\n");
+        if (bytes.substr(0, delimiter).find('\0') != std::string_view::npos) {
+            return 400;
+        }
+        if (delimiter == std::string_view::npos) {
             continue;
         }
 
+        char *end = buffer + delimiter;
         body = end + 4;
         end[2] = '\0';
         size_t body_length;
@@ -427,21 +431,20 @@ int HttpServer::receive_request(int socket, char *&body, const char *&protocol)
     return 431;
 }
 
-bool valid_bearer_token(const char *token)
+bool valid_bearer_token(std::string_view token)
 {
-    size_t length = strlen(token);
-    if (length < 32 || length > 128) {
+    if (token.size() < 32 || token.size() > 128) {
         return false;
     }
-    for (; *token; ++token) {
-        if (!word_character(*token)) {
+    for (char c : token) {
+        if (!word_character(c)) {
             return false;
         }
     }
     return true;
 }
 
-HttpServer::HttpServer(mcp::server::Server &server, const char *ip, uint16_t port, const char *token)
+HttpServer::HttpServer(mcp::server::Server &server, const char *ip, uint16_t port, std::string_view token)
     : server_(server), token_(token)
 {
     sockaddr_in address{};
